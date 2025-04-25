@@ -1,0 +1,30 @@
+package com.example.motorsportstats.ui.theme
+
+import androidx.compose.ui.unit.dp
+
+val XSPadding = 2.dp
+val SPadding = 4.dp
+val MPadding = 8.dp
+val LPadding = 16.dp
+val XLPadding = 32.dp
+
+val XSSpacing = 2.dp
+val SSpacing = 4.dp
+val MSpacing = 8.dp
+val LSpacing = 16.dp
+val XLSpacing = 32.dp
+
+val XSRadius = 2.dp
+val SRadius = 4.dp
+val MRadius = 8.dp
+val LRadius = 16.dp
+val XLRadius = 32.dp
+
+val XSLineWidth = 2.dp
+val SLineWidth = 4.dp
+val MLineWidth = 8.dp
+val LLineWidth = 16.dp
+val XLLineWidth = 32.dp
+
+val ImageSize = 125.dp
+

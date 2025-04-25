@@ -1,0 +1,26 @@
+package com.example.motorsportstats.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+val red100 = Color(0xFFEE9999)
+val red200 = Color(0xFFE56666)
+val red300 = Color(0xFFDD3333)
+val red400 = Color(0xFFD40000)
+val red500 = Color(0xFFAA0000)
+val red600 = Color(0xFF7F0000)
+val red700 = Color(0xFF550000)
+
+//used for separators
+val grey400 = Color(0xFFB3ACA8)
+val grey600 = Color(0xFF6B6765)
+
+//used for text in light color theme
+val charcoal = Color(0xFF1D1F23)
+
+//used for background in light color theme
+val seaShell = Color(0xFFFFF1E7)
+
+//details
+val gold = Color(0xFFDAA520)
+
+val black = Color(0xFF000000)

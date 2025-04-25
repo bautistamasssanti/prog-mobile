@@ -1,0 +1,62 @@
+package com.example.motorsportstats.apiManager
+
+import com.example.motorsportstats.data.f1.response.constructor.ConstructorResponse
+import com.example.motorsportstats.data.f1.response.constructorsStandings.ConstructorStandingsResponse
+import com.example.motorsportstats.data.f1.response.driver.DriverResponse
+import com.example.motorsportstats.data.f1.response.driversStandings.DriverStandingsResponse
+import com.example.motorsportstats.data.f1.response.lastRound.LastRoundResponse
+import com.example.motorsportstats.data.f1.response.season.raceWeekends.SeasonRaceWeekendsResponse
+import com.example.motorsportstats.data.f1.response.seasons.SeasonsResponse
+import com.example.motorsportstats.data.wikipedia.WikipediaSummary
+import retrofit.Call
+import retrofit.http.GET
+import retrofit.http.Path
+import retrofit.http.Query
+
+interface ApiService {
+
+    @GET("{year}/driverstandings")
+    fun getSeasonDriverStandings(
+        @Path("year") year:Int,
+        @Query("limit") limit:Int,
+        @Query("offset") offset:Int
+    ): Call<DriverStandingsResponse>
+
+    @GET("{year}/constructorstandings")
+    fun getSeasonConstructorStandings(
+        @Path("year") year:Int,
+        @Query("limit") limit:Int
+    ): Call<ConstructorStandingsResponse>
+
+    @GET("current/last/results")
+    fun getLastRoundResults(
+        @Query("limit") limit:Int
+    ): Call<LastRoundResponse>
+
+    @GET("seasons")
+    fun getSeasons(
+        @Query("limit") limit: Int,
+        @Query("offset") offset:Int
+    ): Call<SeasonsResponse>
+
+    @GET("{year}/races")
+    fun getSeasonRaceWeekends(
+        @Path("year") year:Int,
+        @Query("limit") limit:Int,
+    ): Call<SeasonRaceWeekendsResponse>
+
+    @GET("drivers/{driverId}")
+    fun getDriver(
+        @Path("driverId") driverId: String
+    ): Call<DriverResponse>
+
+    @GET("constructors/{constructorId}")
+    fun getConstructor(
+        @Path("constructorId") constructorId: String
+    ): Call<ConstructorResponse>
+
+    @GET("{id}")
+    fun getWikipediaSummary(
+        @Path("id") id: String
+    ): Call<WikipediaSummary>
+}

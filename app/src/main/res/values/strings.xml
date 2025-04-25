@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">Motorsport stats</string>
+    <string name="championship">Championship</string>
+    <string name="constructor_standings">Constructors</string>
+    <string name="date_grand_prix">Race date:</string>
+    <string name="date_of_birth">Born in:</string>
+    <string name="default_driver_number">Driver number: </string>
+    <string name="driver_standings">Drivers</string>
+    <string name="f1_constructor">Formula 1 team</string>
+    <string name="f1_driver">Formula 1 driver</string>
+    <string name="first_grand_prix">First Grand Prix:</string>
+    <string name="full_name">Full name:</string>
+    <string name="last_grand_prix">Last Grand Prix:</string>
+    <string name="leader">Leader</string>
+    <string name="load_error_message">Something failed while loading data</string>
+    <string name="loading">Loading</string>
+    <string name="nationality">Nationality: </string>
+    <string name="not_available">N/A</string>
+    <string name="not_qualified">NQ</string>
+    <string name="retry">Retry</string>
+    <string name="season">Season</string>
+    <string name="standings">Standings after round</string>
+    <string name="winner">Winner</string>
+
+</resources>
