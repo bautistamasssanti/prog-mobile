@@ -37,7 +37,6 @@ import com.example.motorsportstats.ui.theme.SPadding
 import com.example.motorsportstats.ui.theme.SSpacing
 import com.example.motorsportstats.ui.theme.XLPadding
 import com.example.motorsportstats.ui.theme.XSLineWidth
-import com.example.motorsportstats.ui.theme.charcoal
 import com.example.motorsportstats.ui.theme.grey600
 import com.example.motorsportstats.ui.theme.red400
 
@@ -82,7 +81,7 @@ fun ConstructorCard(
             .fillMaxWidth()
             .padding(horizontal = SPadding),
         colors = CardDefaults.cardColors(
-            containerColor = charcoal.copy(alpha = 0.2f),
+            containerColor = MaterialTheme.colorScheme.surface,
         ),
     ){
         Column (
@@ -95,10 +94,8 @@ fun ConstructorCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(
-                            top = 0.dp,
-                            bottom = 0.dp,
-                            start = XLPadding,
-                            end = XLPadding
+                            vertical = 0.dp,
+                            horizontal = XLPadding,
                         ),
                     verticalArrangement = Arrangement.spacedBy(SSpacing),
                 ) {
@@ -119,7 +116,6 @@ fun ConstructorCard(
                         color = red400
                     )
                 }
-
             }
             Column (
                 modifier = Modifier
@@ -140,9 +136,7 @@ fun ConstructorCard(
                     color = grey600
                 )
             }
-
         }
-
     }
 }
 

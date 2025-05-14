@@ -157,7 +157,11 @@ class ApiServiceImpl @Inject constructor(){
                 loadingFinished()
                 if (response.isSuccess) {
                     val responseBody: LastRoundResponse = response.body()
-                    onSuccess(responseBody.MRData.RaceTable.Races[0])
+                    if(responseBody.MRData.RaceTable.Races.isNotEmpty()){
+                        onSuccess(responseBody.MRData.RaceTable.Races[0])
+                    } else {
+                        onFail()
+                    }
                 } else {
                     onFail()
                 }

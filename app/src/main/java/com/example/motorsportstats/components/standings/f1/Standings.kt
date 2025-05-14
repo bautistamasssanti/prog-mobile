@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -35,6 +36,7 @@ import com.example.motorsportstats.ui.theme.MPadding
 import com.example.motorsportstats.ui.theme.MSpacing
 import com.example.motorsportstats.ui.theme.LRadius
 import com.example.motorsportstats.ui.theme.XLPadding
+import com.example.motorsportstats.ui.theme.charcoal
 import com.example.motorsportstats.ui.theme.red400
 
 
@@ -56,6 +58,10 @@ fun Standings(
         if (showRounds) {
             Text(text = stringResource(R.string.standings) + " " + roundNumber,
                 style = MaterialTheme.typography.titleLarge,
+            )
+            HorizontalDivider(
+                thickness = XSLineWidth,
+                color = red400
             )
         }
         Row (

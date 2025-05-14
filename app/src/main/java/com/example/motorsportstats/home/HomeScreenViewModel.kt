@@ -10,6 +10,7 @@ import com.example.motorsportstats.data.f1.race.Race
 import com.example.motorsportstats.data.f1.standings.ConstructorStanding
 import com.example.motorsportstats.data.f1.standings.DriverStanding
 import com.example.motorsportstats.data.f1.standings.StandingEnum
+import com.example.motorsportstats.functions.getUrlEnd
 
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -41,6 +42,9 @@ class HomeScreenViewModel @Inject constructor(
     private var _constructorStandings = MutableStateFlow(listOf<ConstructorStanding>())
     val constructorStandings: StateFlow<List<ConstructorStanding>> = _constructorStandings.asStateFlow()
 
+    private var _driverImageUrl = MutableStateFlow("")
+    val driverImageUrl = _driverImageUrl.asStateFlow()
+
     private var _loading = MutableStateFlow(true)
     val loading = _loading.asStateFlow()
 
@@ -48,14 +52,14 @@ class HomeScreenViewModel @Inject constructor(
     val showRetry = _showRetry.asStateFlow()
 
     init {
-        loadStandings()
+        getStandings()
     }
 
     fun retryApiCall() {
         viewModelScope.launch{
             _showRetry.emit(false)
         }
-        loadStandings()
+        getStandings()
     }
 
 
@@ -75,22 +79,24 @@ class HomeScreenViewModel @Inject constructor(
         }
     }
 
-    private fun loadStandings() {
+    private fun getStandings() {
         viewModelScope.launch {
             try {
                 _loading.value = true
-                val loadLastRaceDeferred = async { loadLastRace() }
+                val loadLastRaceDeferred = async { getLastRace() }
                 loadLastRaceDeferred.await()
 
                 // Esperar solo el primer valor válido de _lastRace
                 val race = _lastRace.first { it.season.isNotEmpty() }
 
-                val driversDeferred = async { loadDriversStandings(race.season.toInt()) }
-                val constructorsDeferred = async { loadConstructorStandings(race.season.toInt()) }
+                val driversDeferred = async { getDriversStandings(race.season.toInt()) }
+                val constructorsDeferred = async { getConstructorStandings(race.season.toInt()) }
                 driversDeferred.await()
                 constructorsDeferred.await()
                 val drivers = _driverStandings.first { it.isNotEmpty() }
                 val constructors = _constructorStandings.first { it.isNotEmpty() }
+                val getLastRaceWinnerImageUrlDeferred = async { getLastRaceWinnerImageUrl() }
+                getLastRaceWinnerImageUrlDeferred.await()
             } catch (e: Exception) {
                 _showRetry.value = true
             } finally {
@@ -99,7 +105,7 @@ class HomeScreenViewModel @Inject constructor(
         }
     }
 
-    private fun loadDriversStandings(year: Int) {
+    private fun getDriversStandings(year: Int) {
         apiServiceImpl.getDriverStandings(
             year = year,
             context = context,
@@ -116,7 +122,7 @@ class HomeScreenViewModel @Inject constructor(
         )
     }
 
-    private fun loadConstructorStandings(year: Int) {
+    private fun getConstructorStandings(year: Int) {
         apiServiceImpl.getConstructorStandings(
             year = year,
             context = context,
@@ -133,7 +139,7 @@ class HomeScreenViewModel @Inject constructor(
         )
     }
 
-    private fun loadLastRace() {
+    private fun getLastRace() {
         apiServiceImpl.getLastRoundResponse(
             context = context,
             onSuccess = {
@@ -147,6 +153,25 @@ class HomeScreenViewModel @Inject constructor(
             loadingFinished = {
             }
         )
+    }
+
+    private fun getLastRaceWinnerImageUrl() {
+        val id = getUrlEnd(_lastRace.value.Results.first().Driver.url)
+        if (id.isNotEmpty()){
+            apiServiceImpl.getWikipediaThumbnailUrl(
+                id = id,
+                context = context,
+                onSuccess = {
+                    viewModelScope.launch {
+                        _driverImageUrl.emit(it)
+                    }
+                },
+                onFail = {
+                },
+                loadingFinished = {
+                }
+            )
+        }
     }
 
 }

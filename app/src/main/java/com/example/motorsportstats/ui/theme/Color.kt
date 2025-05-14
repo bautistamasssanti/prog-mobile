@@ -11,11 +11,15 @@ val red600 = Color(0xFF7F0000)
 val red700 = Color(0xFF550000)
 
 //used for separators
+val grey200 = Color(0xFFCDCECF)
 val grey400 = Color(0xFFB3ACA8)
 val grey600 = Color(0xFF6B6765)
+val grey800 = Color(0xFF484543)
 
 //used for text in light color theme
 val charcoal = Color(0xFF1D1F23)
+
+val beige = Color(0xFFD1C6C0)
 
 //used for background in light color theme
 val seaShell = Color(0xFFFFF1E7)

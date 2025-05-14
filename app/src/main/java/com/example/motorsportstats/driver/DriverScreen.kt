@@ -44,6 +44,7 @@ import com.example.motorsportstats.ui.theme.ImageSize
 import com.example.motorsportstats.ui.theme.LPadding
 import com.example.motorsportstats.ui.theme.LRadius
 import com.example.motorsportstats.ui.theme.MPadding
+import com.example.motorsportstats.ui.theme.MRadius
 import com.example.motorsportstats.ui.theme.XSLineWidth
 import com.example.motorsportstats.ui.theme.SPadding
 import com.example.motorsportstats.ui.theme.SSpacing
@@ -98,7 +99,7 @@ fun DriverCard(
             .fillMaxWidth()
             .padding(horizontal = SPadding),
         colors = CardDefaults.cardColors(
-            containerColor = charcoal.copy(alpha = 0.2f),
+            containerColor = MaterialTheme.colorScheme.surface,
         ),
     ){
         Row (
@@ -120,11 +121,11 @@ fun DriverCard(
                     modifier = Modifier
                         .width(ImageSize)
                         .height(ImageSize * 1.5f)
-                        .clip(RoundedCornerShape(topStart = LRadius)),
+                        .clip(RoundedCornerShape(topStart = MRadius)),
                 )
                 Row (
                     modifier = Modifier
-                        .padding(start = MPadding, end = SPadding, bottom = SPadding, top = SPadding),
+                        .padding(start = MPadding, end = 0.dp, bottom = 0.dp, top = SPadding),
                 ){
                     if (driver.permanentNumber.isNotEmpty()) {
                         Text(
