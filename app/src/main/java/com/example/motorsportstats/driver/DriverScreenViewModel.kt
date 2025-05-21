@@ -100,8 +100,6 @@ class DriverScreenViewModel @Inject constructor(
         }
     }
 
-
-
     fun retryApiCall() {
         getDriver(driverId.value)
     }

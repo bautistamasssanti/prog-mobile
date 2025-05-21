@@ -5,8 +5,11 @@ import com.example.motorsportstats.data.f1.response.constructorsStandings.Constr
 import com.example.motorsportstats.data.f1.response.driver.DriverResponse
 import com.example.motorsportstats.data.f1.response.driversStandings.DriverStandingsResponse
 import com.example.motorsportstats.data.f1.response.lastRound.LastRoundResponse
+import com.example.motorsportstats.data.f1.response.qualifyingResults.QualifyingResultsResponse
+import com.example.motorsportstats.data.f1.response.raceResults.RaceResultsResponse
 import com.example.motorsportstats.data.f1.response.season.raceWeekends.SeasonRaceWeekendsResponse
 import com.example.motorsportstats.data.f1.response.seasons.SeasonsResponse
+import com.example.motorsportstats.data.f1.response.sprintResults.SprintResultsResponse
 import com.example.motorsportstats.data.wikipedia.WikipediaSummary
 import retrofit.Call
 import retrofit.http.GET
@@ -17,33 +20,61 @@ interface ApiService {
 
     @GET("{year}/driverstandings")
     fun getSeasonDriverStandings(
-        @Path("year") year:Int,
-        @Query("limit") limit:Int,
-        @Query("offset") offset:Int
+        @Path("year") year: Int,
+        @Query("limit") limit: Int,
+        @Query("offset") offset: Int
     ): Call<DriverStandingsResponse>
 
     @GET("{year}/constructorstandings")
     fun getSeasonConstructorStandings(
-        @Path("year") year:Int,
-        @Query("limit") limit:Int
+        @Path("year") year: Int,
+        @Query("limit") limit: Int
     ): Call<ConstructorStandingsResponse>
 
     @GET("current/last/results")
     fun getLastRoundResults(
-        @Query("limit") limit:Int
+        @Query("limit") limit: Int
     ): Call<LastRoundResponse>
+
+    @GET("{year}/{round}/results")
+    fun getRaceResults(
+        @Path("year") year: Int,
+        @Path("round") round: Int,
+        @Query("limit") limit: Int
+    ): Call<RaceResultsResponse>
+
+    @GET("{year}/{round}/qualifying")
+    fun getQualifyingResults(
+        @Path("year") year: Int,
+        @Path("round") round: Int,
+        @Query("limit") limit: Int
+    ): Call<QualifyingResultsResponse>
+
+    @GET("{year}/{round}/sprint")
+    fun getSprintResults(
+        @Path("year") year: Int,
+        @Path("round") round: Int,
+        @Query("limit") limit: Int
+    ): Call<SprintResultsResponse>
 
     @GET("seasons")
     fun getSeasons(
         @Query("limit") limit: Int,
-        @Query("offset") offset:Int
+        @Query("offset") offset: Int
     ): Call<SeasonsResponse>
 
     @GET("{year}/races")
     fun getSeasonRaceWeekends(
-        @Path("year") year:Int,
-        @Query("limit") limit:Int,
+        @Path("year") year: Int,
+        @Query("limit") limit: Int,
     ): Call<SeasonRaceWeekendsResponse>
+
+    @GET("{year}/{round}")
+    fun getRaceWeekend(
+        @Path("year") year: Int,
+        @Path("round") round: Int,
+        @Query("limit") limit: Int
+    ) : Call<SeasonRaceWeekendsResponse>
 
     @GET("drivers/{driverId}")
     fun getDriver(

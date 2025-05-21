@@ -29,4 +29,13 @@
     <string name="driver">Driver</string>
     <string name="race_link">See race results</string>
     <string name="latest">Latest:</string>
+    <string name="FP1">Free practice 1</string>
+    <string name="FP2">Free practice 2</string>
+    <string name="FP3">Free practice 3</string>
+    <string name="feature_race">Feature race</string>
+    <string name="qualifying">Qualifying</string>
+    <string name="sprint_race">Sprint race</string>
+    <string name="sprint_qualifying">Sprint qualifying</string>
+    <string name="session_progress" >In progress</string>
+    <string name="date">Date</string>
 </resources>

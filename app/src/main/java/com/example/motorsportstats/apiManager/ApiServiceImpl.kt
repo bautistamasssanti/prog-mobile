@@ -12,6 +12,7 @@ import android.widget.Toast
 import com.example.motorsportstats.data.f1.Constructor
 import com.example.motorsportstats.data.f1.Driver
 import com.example.motorsportstats.data.f1.Season
+import com.example.motorsportstats.data.f1.qualifying.QualifyingResults
 import com.example.motorsportstats.data.f1.race.Race
 import com.example.motorsportstats.data.f1.response.constructor.ConstructorResponse
 import com.example.motorsportstats.data.f1.standings.ConstructorStanding
@@ -19,8 +20,12 @@ import com.example.motorsportstats.data.f1.response.constructorsStandings.Constr
 import com.example.motorsportstats.data.f1.response.driver.DriverResponse
 import com.example.motorsportstats.data.f1.response.driversStandings.DriverStandingsResponse
 import com.example.motorsportstats.data.f1.response.lastRound.LastRoundResponse
+import com.example.motorsportstats.data.f1.response.qualifyingResults.QualifyingResultsResponse
+import com.example.motorsportstats.data.f1.response.raceResults.RaceResultsResponse
 import com.example.motorsportstats.data.f1.response.season.raceWeekends.SeasonRaceWeekendsResponse
 import com.example.motorsportstats.data.f1.response.seasons.SeasonsResponse
+import com.example.motorsportstats.data.f1.response.sprintResults.SprintResultsResponse
+import com.example.motorsportstats.data.f1.sprint.SprintResults
 import com.example.motorsportstats.data.f1.weekend.RaceWeekend
 import com.example.motorsportstats.data.wikipedia.WikipediaSummary
 
@@ -259,6 +264,175 @@ class ApiServiceImpl @Inject constructor(){
                     if (responseBody != null) {
                         val raceWeekends = responseBody.MRData.RaceTable.Races
                         onSuccess(raceWeekends)
+                    } else {
+                        onFail()
+                    }
+                } else {
+                    onFail()
+                }
+            }
+
+            override fun onFailure(t: Throwable) {
+                Toast.makeText(context, "Error: ${t.message}", Toast.LENGTH_LONG).show()
+                loadingFinished()
+                onFail()
+            }
+        })
+    }
+
+    fun getRaceWeekend(
+        year: Int,
+        round: Int,
+        context: Context,
+        onSuccess: (RaceWeekend) -> Unit,
+        onFail: () -> Unit,
+        loadingFinished: () -> Unit
+    ) {
+        val retrofit = Retrofit.Builder()
+            .baseUrl(context.getString(R.string.base_f1_url))
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+        val service: ApiService = retrofit.create(ApiService::class.java)
+
+        val call: Call<SeasonRaceWeekendsResponse> = service.getRaceWeekend(year, round, limit)
+
+        call.enqueue(object : Callback<SeasonRaceWeekendsResponse> {
+            override fun onResponse(
+                response: retrofit.Response<SeasonRaceWeekendsResponse>,
+                retrofit: Retrofit?
+            ) {
+                loadingFinished()
+                if (response.isSuccess) {
+                    val responseBody = response.body()
+                    if (responseBody != null) {
+                        val raceWeekends = responseBody.MRData.RaceTable.Races.first()
+                        onSuccess(raceWeekends)
+                    } else {
+                        onFail()
+                    }
+                } else {
+                    onFail()
+                }
+            }
+
+            override fun onFailure(t: Throwable) {
+                Toast.makeText(context, "Error: ${t.message}", Toast.LENGTH_LONG).show()
+                loadingFinished()
+                onFail()
+            }
+        })
+    }
+
+    fun getRaceResults(
+        year: Int,
+        round: Int,
+        context: Context,
+        onSuccess: (Race) -> Unit,
+        onFail: () -> Unit,
+        loadingFinished: () -> Unit
+    ) {
+        val retrofit = Retrofit.Builder()
+            .baseUrl(context.getString(R.string.base_f1_url))
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+        val service: ApiService = retrofit.create(ApiService::class.java)
+
+        val call: Call<RaceResultsResponse> = service.getRaceResults(year, round, limit)
+
+        call.enqueue(object : Callback<RaceResultsResponse> {
+            override fun onResponse(
+                response: retrofit.Response<RaceResultsResponse>,
+                retrofit: Retrofit?
+            ) {
+                loadingFinished()
+                if (response.isSuccess) {
+                    val responseBody: RaceResultsResponse = response.body()
+                    if(responseBody.MRData.RaceTable.Races.isNotEmpty()){
+                        onSuccess(responseBody.MRData.RaceTable.Races[0])
+                    } else {
+                        onFail()
+                    }
+                } else {
+                    onFail()
+                }
+            }
+
+            override fun onFailure(t: Throwable) {
+                Toast.makeText(context, "Error: ${t.message}", Toast.LENGTH_LONG).show()
+                loadingFinished()
+                onFail()
+            }
+        })
+    }
+
+    fun getQualifyingResults(
+        year: Int,
+        round: Int,
+        context: Context,
+        onSuccess: (QualifyingResults) -> Unit,
+        onFail: () -> Unit,
+        loadingFinished: () -> Unit
+    ) {
+        val retrofit = Retrofit.Builder()
+            .baseUrl(context.getString(R.string.base_f1_url))
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+        val service: ApiService = retrofit.create(ApiService::class.java)
+
+        val call: Call<QualifyingResultsResponse> = service.getQualifyingResults(year, round, limit)
+
+        call.enqueue(object : Callback<QualifyingResultsResponse> {
+            override fun onResponse(
+                response: retrofit.Response<QualifyingResultsResponse>,
+                retrofit: Retrofit?
+            ) {
+                loadingFinished()
+                if (response.isSuccess) {
+                    val responseBody: QualifyingResultsResponse = response.body()
+                    if (responseBody.MRData.RaceTable.Races.isNotEmpty()) {
+                        onSuccess(responseBody.MRData.RaceTable.Races[0])
+                    } else {
+                        onFail()
+                    }
+                } else {
+                    onFail()
+                }
+            }
+
+            override fun onFailure(t: Throwable) {
+                Toast.makeText(context, "Error: ${t.message}", Toast.LENGTH_LONG).show()
+                loadingFinished()
+                onFail()
+            }
+        })
+    }
+
+    fun getSprintResults(
+        year: Int,
+        round: Int,
+        context: Context,
+        onSuccess: (SprintResults) -> Unit,
+        onFail: () -> Unit,
+        loadingFinished: () -> Unit
+    ) {
+        val retrofit = Retrofit.Builder()
+            .baseUrl(context.getString(R.string.base_f1_url))
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+        val service: ApiService = retrofit.create(ApiService::class.java)
+
+        val call: Call<SprintResultsResponse> = service.getSprintResults(year, round, limit)
+
+        call.enqueue(object : Callback<SprintResultsResponse> {
+            override fun onResponse(
+                response: retrofit.Response<SprintResultsResponse>,
+                retrofit: Retrofit?
+            ) {
+                loadingFinished()
+                if (response.isSuccess) {
+                    val responseBody: SprintResultsResponse = response.body()
+                    if (responseBody.MRData.RaceTable.Races.isNotEmpty()) {
+                        onSuccess(responseBody.MRData.RaceTable.Races[0])
                     } else {
                         onFail()
                     }

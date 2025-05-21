@@ -133,7 +133,7 @@ fun ConstructorCard(
                 Text(
                     text = "${constructor.nationality} ${stringResource(R.string.f1_constructor)}",
                     style = MaterialTheme.typography.titleMedium,
-                    color = grey600
+                    color = MaterialTheme.colorScheme.secondary
                 )
             }
         }

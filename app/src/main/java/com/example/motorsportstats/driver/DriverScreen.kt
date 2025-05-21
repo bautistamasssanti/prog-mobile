@@ -169,7 +169,7 @@ fun DriverCard(
                         Text(
                             text = "${driver.nationality} ${stringResource(R.string.f1_driver)}",
                             style = MaterialTheme.typography.titleMedium,
-                            color = grey600
+                            color = MaterialTheme.colorScheme.secondary
                         )
                     }
 

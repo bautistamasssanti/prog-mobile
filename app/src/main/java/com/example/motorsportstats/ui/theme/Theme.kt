@@ -12,7 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
     primary = red400,
-    secondary = red200,
+    secondary = grey400,
     tertiary = red600,
     background = black,
     surface = grey800,
@@ -20,7 +20,7 @@ private val DarkColorScheme = darkColorScheme(
 
 private val LightColorScheme = lightColorScheme(
     primary = red400,
-    secondary = red200,
+    secondary = grey600,
     tertiary = red600,
     background = seaShell,
     surface = beige,

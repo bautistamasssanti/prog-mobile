@@ -20,6 +20,7 @@ val grey800 = Color(0xFF484543)
 val charcoal = Color(0xFF1D1F23)
 
 val beige = Color(0xFFD1C6C0)
+val beigeDark = Color(0xFF8D8682)
 
 //used for background in light color theme
 val seaShell = Color(0xFFFFF1E7)
