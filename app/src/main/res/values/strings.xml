@@ -38,4 +38,7 @@
     <string name="sprint_qualifying">Sprint qualifying</string>
     <string name="session_progress" >In progress</string>
     <string name="date">Date</string>
+    <string name="best_time">Best time in</string>
+    <string name="circuit">Circuit</string>
+
 </resources>

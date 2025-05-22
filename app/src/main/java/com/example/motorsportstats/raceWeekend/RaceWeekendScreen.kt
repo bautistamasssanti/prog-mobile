@@ -1,14 +1,21 @@
 package com.example.motorsportstats.raceWeekend
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,7 +25,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil3.compose.SubcomposeAsyncImage
@@ -33,19 +42,26 @@ import com.example.motorsportstats.data.f1.weekend.OptionalSession
 import com.example.motorsportstats.data.f1.weekend.RaceWeekend
 import com.example.motorsportstats.data.f1.weekend.Session
 import com.example.motorsportstats.data.f1.weekend.SessionState
-import com.example.motorsportstats.data.f1.weekend.SessionStateInfo
+import com.example.motorsportstats.data.f1.weekend.info.SessionStateInfo
+import com.example.motorsportstats.data.f1.weekend.info.SessionWinnerInfo
 import com.example.motorsportstats.functions.adjustDateTimeToDeviceTimeZoneString
+import com.example.motorsportstats.navigation.MotorsportStatsScreen
 import com.example.motorsportstats.ui.theme.LRadius
+import com.example.motorsportstats.ui.theme.MPadding
+import com.example.motorsportstats.ui.theme.MSpacing
 import com.example.motorsportstats.ui.theme.SPadding
+import com.example.motorsportstats.ui.theme.SSpacing
 import com.example.motorsportstats.ui.theme.XLPadding
 import com.example.motorsportstats.ui.theme.XSLineWidth
+import com.example.motorsportstats.ui.theme.XXSLineWidth
 import com.example.motorsportstats.ui.theme.red400
+import java.util.Locale
 
 @Composable
 fun RaceWeekendScreen(
     season: Int,
     round: Int,
-    onNavigate: () -> Unit,
+    onNavigate: (String) -> Unit,
 ) {
     val viewModel = hiltViewModel<RaceWeekendScreenViewModel>()
     LaunchedEffect (key1 = season, key2 = round) {
@@ -54,6 +70,7 @@ fun RaceWeekendScreen(
 
     val raceWeekend by viewModel.raceWeekend.collectAsState()
     val raceResults by viewModel.raceResults.collectAsState()
+    val constructorsRaceResults by viewModel.constructorsRaceResults.collectAsState()
     val qualifyingResults by viewModel.qualifyingResults.collectAsState()
     val sprintResults by viewModel.sprintResults.collectAsState()
     val showSessions by viewModel.showSessions.collectAsState()
@@ -71,7 +88,19 @@ fun RaceWeekendScreen(
             }
         } else {
             LazyColumn {
-
+                item {
+                    RaceWeekendInfoCard(
+                        raceWeekend = raceWeekend,
+                        raceWinner = raceResults.firstOrNull()?.Driver,
+                        poleMan = qualifyingResults.firstOrNull()?.Driver,
+                        sprintWinner = sprintResults.firstOrNull()?.Driver,
+                        constructorWinner = constructorsRaceResults.firstOrNull()?.constructor,
+                        showSessions = showSessions,
+                        sessionStates = sessionStates,
+                        imageUrl = imageUrl,
+                        onNavigate = onNavigate
+                    )
+                }
             }
         }
     }
@@ -87,6 +116,7 @@ fun RaceWeekendInfoCard(
     showSessions: Map<OptionalSession, Boolean>,
     sessionStates: Map<SessionState, Boolean>,
     imageUrl: String = "",
+    onNavigate: (String) -> Unit
 ) {
     val sessionsInProgress: Map<String, SessionStateInfo> = mapOf(
         stringResource(R.string.feature_race) to SessionStateInfo(
@@ -126,6 +156,24 @@ fun RaceWeekendInfoCard(
         OptionalSession.FREE_PRACTICE2 to Triple(stringResource(R.string.FP2), raceWeekend.SecondPractice?.date, raceWeekend.SecondPractice?.time),
         OptionalSession.FREE_PRACTICE3 to Triple(stringResource(R.string.FP3), raceWeekend.ThirdPractice?.date, raceWeekend.ThirdPractice?.time),
     )
+    val sessionWinnersList = listOf(
+        SessionWinnerInfo(
+            sessionName = "${stringResource(R.string.feature_race)} ${stringResource(R.string.winner).lowercase(Locale.getDefault())}",
+            driver = raceWinner
+        ),
+        SessionWinnerInfo(
+            sessionName = "${stringResource(R.string.sprint_race)} ${stringResource(R.string.winner).lowercase(Locale.getDefault())}",
+            driver = sprintWinner
+        ),
+        SessionWinnerInfo(
+            sessionName = "${stringResource(R.string.constructor_standings)} ${stringResource(R.string.winner).lowercase(Locale.getDefault())}",
+            constructor = constructorWinner
+        ),
+        SessionWinnerInfo(
+            sessionName = "${stringResource(R.string.best_time)} ${stringResource(R.string.qualifying).lowercase(Locale.getDefault())}",
+            driver = poleMan
+        )
+    ).filter { it.driver != null || it.constructor != null }
     Card (
         modifier = Modifier
             .fillMaxWidth()
@@ -135,62 +183,106 @@ fun RaceWeekendInfoCard(
         ),
     ){
         Column (
-            modifier = Modifier.fillMaxWidth(),
-
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = SPadding),
+            verticalArrangement = Arrangement.spacedBy(SSpacing),
         ){
-            if(imageUrl.isNotEmpty()) {
-                SubcomposeAsyncImage(
-                    model = imageUrl,
-                    contentDescription = null,
-                    loading = {
-                        CircularLoader()
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(XLPadding)
-                        .clip(RoundedCornerShape(topStart = LRadius, topEnd = LRadius)),
-                )
-            }
             Column (
                 modifier = Modifier
-                    .wrapContentWidth()
+                    .fillMaxWidth()
                     .padding(
                         horizontal = XLPadding,
-                    )
+                    ),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
             ){
+                if(imageUrl.isNotEmpty()) {
+                    SubcomposeAsyncImage(
+                        model = imageUrl,
+                        contentDescription = null,
+                        loading = {
+                            CircularLoader()
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(XLPadding)
+                            .clip(RoundedCornerShape(topStart = LRadius, topEnd = LRadius)),
+                        contentScale = ContentScale.FillWidth,
+                    )
+                }
                 Text(
                     text = "${raceWeekend.season} ${raceWeekend.raceName}",
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                    style = MaterialTheme.typography.displaySmall,
+                    textAlign = TextAlign.Center
                 )
                 sessionsInProgress.forEach { (sessionName, stateInfo) ->
                     SessionInProgress(
                         hasSessionStarted = stateInfo.started,
                         hasSessionFinished = stateInfo.finished,
                         sessionName = sessionName,
-                        modifier = Modifier.align(Alignment.CenterHorizontally)
                     )
                 }
-                HorizontalDivider(
-                    thickness = XSLineWidth,
-                    color = red400
-                )
             }
-            SessionDate(
-                sessionName = stringResource(R.string.feature_race),
-                date = raceWeekend.date,
-                time = raceWeekend.time,
+            HorizontalDivider(
+                thickness = XSLineWidth,
+                color = red400
             )
-            sessionInfoMap.entries
-                .filter { (session, _) -> showSessions[session] == true }
-                .forEach { (_, sessionInfo) ->
-                    val (sessionName, date, time) = sessionInfo
-                    SessionDate(
-                        sessionName = sessionName,
-                        date = date,
-                        time = time,
+            Column (
+                modifier = Modifier.padding(horizontal = MPadding),
+                verticalArrangement = Arrangement.spacedBy(MSpacing),
+            ){
+                SessionDate(
+                    sessionName = stringResource(R.string.feature_race),
+                    date = raceWeekend.date,
+                    time = raceWeekend.time,
+                )
+                sessionInfoMap.entries
+                    .filter { (session, _) -> showSessions[session] == true }
+                    .forEach { (_, sessionInfo) ->
+                        val (sessionName, date, time) = sessionInfo
+                        SessionDate(
+                            sessionName = sessionName,
+                            date = date,
+                            time = time,
+                        )
+                    }
+            }
+            HorizontalDivider(
+                thickness = XSLineWidth,
+                color = red400
+            )
+            Column (
+                modifier = Modifier
+                    .padding(horizontal = MPadding),
+                verticalArrangement = Arrangement.spacedBy(MSpacing)
+            ) {
+                RaceCircuit(
+                    circuit = raceWeekend.Circuit,
+                    onNavigate = onNavigate
+                )
+                if(sessionWinnersList.isNotEmpty()){
+                    HorizontalDivider(
+                        thickness = XXSLineWidth,
+                        color = MaterialTheme.colorScheme.secondary
                     )
+                    sessionWinnersList.forEachIndexed { index, info ->
+                        SessionWinner(
+                            sessionName = info.sessionName,
+                            driver = info.driver,
+                            constructor = info.constructor,
+                            onNavigate = onNavigate
+                        )
+                        if (index < sessionWinnersList.lastIndex) {
+                            HorizontalDivider(
+                                thickness = XXSLineWidth,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                        }
+                    }
                 }
+            }
+            Spacer(modifier = Modifier.height(SSpacing))
         }
     }
 }
@@ -213,6 +305,31 @@ fun SessionInProgress(
 }
 
 @Composable
+fun RaceCircuit(
+    circuit: Circuit,
+    onNavigate: (String) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable {
+                onNavigate(MotorsportStatsScreen.Circuit.name + "/${circuit.circuitId}")
+            },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = "${stringResource(R.string.circuit)}: ${circuit.circuitName}",
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+        )
+    }
+}
+
+@Composable
 fun SessionDate(
     sessionName: String,
     date: String?,
@@ -223,8 +340,43 @@ fun SessionDate(
     val dateTime = adjustDateTimeToDeviceTimeZoneString(safeDate, safeTime)
     Text(
         text = "$sessionName ${stringResource(R.string.date).replaceFirstChar { it.lowercase() }}: $dateTime",
-        style = MaterialTheme.typography.bodyLarge
+        style = MaterialTheme.typography.bodyLarge,
     )
+}
+
+@Composable
+fun SessionWinner(
+    sessionName: String,
+    driver: Driver?,
+    constructor: Constructor?,
+    onNavigate: (String) -> Unit
+) {
+    val name = if (driver != null) {
+        "${driver.givenName} ${driver.familyName}"
+    } else constructor?.name ?: stringResource(R.string.not_available)
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable {
+                if (driver != null) {
+                    onNavigate(MotorsportStatsScreen.Driver.name + "/${driver.driverId}")
+                } else if (constructor != null) {
+                    onNavigate(MotorsportStatsScreen.Constructor.name + "/${constructor.constructorId}")
+                }
+            },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = "$sessionName: $name",
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+        )
+    }
 }
 
 @Preview(showBackground = true)
@@ -310,7 +462,8 @@ fun RaceWeekendInfoCardPreview() {
             SessionState.SPRINT_QUALIFYING_STARTED to true,
             SessionState.SPRINT_QUALIFYING_FINISHED to true
         ),
-        imageUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Monte_Carlo_Formula_1_track_map.svg/330px-Monte_Carlo_Formula_1_track_map.svg.png"
+        imageUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Monte_Carlo_Formula_1_track_map.svg/330px-Monte_Carlo_Formula_1_track_map.svg.png",
+        onNavigate = {}
     )
 }
 
@@ -326,10 +479,49 @@ fun SessionInProgressPreview() {
 
 @Preview(showBackground = true)
 @Composable
+fun RaceCircuitPreview() {
+    RaceCircuit(
+        circuit = Circuit(
+            circuitId = "monaco",
+            url = "https://en.wikipedia.org/wiki/Circuit_de_Monaco",
+            circuitName = "Circuit de Monaco",
+            Location = Location(
+                lat = "43.7347",
+                long = "7.42056",
+                locality = "Monte-Carlo",
+                country = "Monaco"
+            )
+        ),
+        onNavigate = {}
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
 fun SessionDatePreview() {
     SessionDate(
         sessionName = stringResource((R.string.feature_race)),
         date = "2025-03-23",
         time = "13:00:00Z"
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+fun SessionWinnerPreview() {
+    SessionWinner(
+        sessionName = "${stringResource(R.string.feature_race)} ${stringResource(R.string.winner).lowercase(Locale.getDefault())}",
+        driver = Driver(
+            driverId = "piastri",
+            permanentNumber = "81",
+            code = "PIA",
+            url = "http://en.wikipedia.org/wiki/Oscar_Piastri",
+            givenName = "Oscar",
+            familyName = "Piastri",
+            dateOfBirth = "2001-04-06",
+            nationality = "Australian"
+        ),
+        constructor = null,
+        onNavigate = {}
     )
 }

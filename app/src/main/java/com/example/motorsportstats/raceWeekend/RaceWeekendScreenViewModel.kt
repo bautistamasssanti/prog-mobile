@@ -5,11 +5,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.motorsportstats.apiManager.ApiServiceImpl
 import com.example.motorsportstats.data.f1.qualifying.QualifyingResult
+import com.example.motorsportstats.data.f1.race.ConstructorResult
 import com.example.motorsportstats.data.f1.race.Result
 import com.example.motorsportstats.data.f1.weekend.OptionalSession
 import com.example.motorsportstats.data.f1.weekend.RaceWeekend
 import com.example.motorsportstats.data.f1.weekend.SessionState
 import com.example.motorsportstats.functions.adjustDateTime
+import com.example.motorsportstats.functions.getConstructorRaceResults
 import com.example.motorsportstats.functions.getUrlEnd
 import com.example.motorsportstats.functions.hasDateTimePassed
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -17,7 +19,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -41,7 +42,7 @@ class RaceWeekendScreenViewModel @Inject constructor(
     private var _raceWeekend = MutableStateFlow(RaceWeekend())
     val raceWeekend = _raceWeekend.asStateFlow()
 
-    private var _loading = MutableStateFlow(false)
+    private var _loading = MutableStateFlow(true)
     val loading = _loading.asStateFlow()
 
     private var _showRetry = MutableStateFlow(false)
@@ -49,6 +50,9 @@ class RaceWeekendScreenViewModel @Inject constructor(
 
     private var _raceResults = MutableStateFlow(listOf<Result>())
     val raceResults = _raceResults.asStateFlow()
+
+    private var _constructorsRaceResults = MutableStateFlow(listOf<ConstructorResult>())
+    val constructorsRaceResults = _constructorsRaceResults.asStateFlow()
 
     private var _qualifyingResults = MutableStateFlow(listOf<QualifyingResult>())
     val qualifyingResults = _qualifyingResults.asStateFlow()
@@ -127,6 +131,13 @@ class RaceWeekendScreenViewModel @Inject constructor(
                 }
                 if ((_showSessions[OptionalSession.SPRINT]?.value == true) && (_sessionStates[SessionState.SPRINT_FINISHED]?.value == true)) {
                     val sprintResults = _sprintResults.first { it.isNotEmpty() }
+                }
+                if (_year.value >= 1958) {
+                    val constructorsRaceResultsDeferred = async {
+                        getConstructorsRaceResults()
+                    }
+                    constructorsRaceResultsDeferred.await()
+                    val constructorsRaceResults = _constructorsRaceResults.first { it.isNotEmpty() }
                 }
                 val imageUrl = _imageUrl.first { it.isNotEmpty() }
             } catch (e: Exception) {
@@ -259,6 +270,16 @@ class RaceWeekendScreenViewModel @Inject constructor(
             loadingFinished = {
             }
         )
+    }
+
+    private fun getConstructorsRaceResults() {
+        viewModelScope.launch {
+            _constructorsRaceResults.emit(getConstructorRaceResults(
+                _raceResults.value,
+                _sprintResults.value
+                , _year.value
+            ))
+        }
     }
 
     private fun getRaceWeekendImage() {

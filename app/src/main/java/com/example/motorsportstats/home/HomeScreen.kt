@@ -85,7 +85,7 @@ fun HomeScreen(
         } else {
             if(lastRaceResults.Results.isNotEmpty()){
                 LastRaceReport(
-                    onNavigate = {},
+                    onNavigate = onNavigate,
                     race = lastRaceResults,
                     imageUrl = lastWinnerImageUrl
                 )
@@ -256,7 +256,7 @@ fun LastRaceReport(
                             .fillMaxWidth()
                             .height(IntrinsicSize.Min)
                             .clickable {
-                                onNavigate
+                                onNavigate(MotorsportStatsScreen.RaceWeekend.name + "/${race.season.toInt()}/${race.round.toInt()}")
                             }
                     ){
                         Text(

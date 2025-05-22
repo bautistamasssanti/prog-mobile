@@ -20,6 +20,7 @@ val MRadius = 8.dp
 val LRadius = 16.dp
 val XLRadius = 32.dp
 
+val XXSLineWidth = 1.dp
 val XSLineWidth = 2.dp
 val SLineWidth = 4.dp
 val MLineWidth = 8.dp
