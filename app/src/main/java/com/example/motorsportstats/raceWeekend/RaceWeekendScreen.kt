@@ -29,9 +29,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil3.compose.SubcomposeAsyncImage
 import com.example.motorsportstats.R
+import com.example.motorsportstats.components.carousel.Carousel
 import com.example.motorsportstats.components.commons.CircularLoader
 import com.example.motorsportstats.components.commons.RetryLoad
 import com.example.motorsportstats.data.f1.Constructor
@@ -52,6 +54,7 @@ import com.example.motorsportstats.ui.theme.MSpacing
 import com.example.motorsportstats.ui.theme.SPadding
 import com.example.motorsportstats.ui.theme.SSpacing
 import com.example.motorsportstats.ui.theme.XLPadding
+import com.example.motorsportstats.ui.theme.XLSpacing
 import com.example.motorsportstats.ui.theme.XSLineWidth
 import com.example.motorsportstats.ui.theme.XXSLineWidth
 import com.example.motorsportstats.ui.theme.red400
@@ -79,7 +82,7 @@ fun RaceWeekendScreen(
     val isRetry by viewModel.showRetry.collectAsState()
     val imageUrl by viewModel.imageUrl.collectAsState()
 
-    Column {
+    Column (){
         if (isLoading) {
             CircularLoader()
         } else if (isRetry) {
@@ -87,7 +90,9 @@ fun RaceWeekendScreen(
                 viewModel.retryApiCall()
             }
         } else {
-            LazyColumn {
+            LazyColumn (
+                verticalArrangement = Arrangement.spacedBy(XLSpacing),
+            ){
                 item {
                     RaceWeekendInfoCard(
                         raceWeekend = raceWeekend,
@@ -99,6 +104,26 @@ fun RaceWeekendScreen(
                         sessionStates = sessionStates,
                         imageUrl = imageUrl,
                         onNavigate = onNavigate
+                    )
+                }
+                item {
+                    Carousel(
+                        items = listOf(
+                            {
+                                Card {
+                                    Text(text = "Maxi autoriza")
+                                }
+                            },
+                            {
+                                Card {
+                                    Text(text = "Información real de autorizaciones, dada por el Formula 1 AWS Gran Premio del Made in Italy e dell'Emilia-Romagna 2025")
+                                }
+                            },
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = SPadding),
+                        pageSize = 600.dp
                     )
                 }
             }
@@ -259,7 +284,7 @@ fun RaceWeekendInfoCard(
             ) {
                 RaceCircuit(
                     circuit = raceWeekend.Circuit,
-                    onNavigate = onNavigate
+                    onNavigate = {}//pasar un navigate cuando este la pantalla circuit
                 )
                 if(sessionWinnersList.isNotEmpty()){
                     HorizontalDivider(
