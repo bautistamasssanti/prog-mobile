@@ -40,5 +40,13 @@
     <string name="date">Date</string>
     <string name="best_time">Best time in</string>
     <string name="circuit">Circuit</string>
+    <string name="sessions_results">Sessions results</string>
+    <string name="DNF">DNF</string>
+    <string name="DNS">DNS</string>
+    <string name="DSQ">DSQ</string>
+    <string name="time">Time</string>
+    <string name="fastest_lap">Fastest lap</string>
+    <string name="lapped">Lapped</string>
+    <string name="results">Results</string>
 
 </resources>

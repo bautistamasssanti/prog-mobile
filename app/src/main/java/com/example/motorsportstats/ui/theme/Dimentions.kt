@@ -29,3 +29,10 @@ val XLLineWidth = 32.dp
 
 val ImageSize = 125.dp
 
+val XSCarouselCardHeight = 200.dp
+val SCarouselCardHeight = 300.dp
+val MCarouselCardHeight = 400.dp
+val LCarouselCardHeight = 500.dp
+val XLCarouselCardHeight = 600.dp
+
+

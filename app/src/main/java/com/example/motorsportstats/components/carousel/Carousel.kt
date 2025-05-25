@@ -3,7 +3,9 @@ package com.example.motorsportstats.components.carousel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -13,6 +15,8 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,55 +26,64 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import com.example.motorsportstats.ui.theme.MCarouselCardHeight
 import com.example.motorsportstats.ui.theme.MPadding
 import com.example.motorsportstats.ui.theme.SPadding
 import kotlin.math.absoluteValue
 
 @Composable
 fun Carousel(
-    items : List<@Composable () -> Unit>,
-    modifier:Modifier = Modifier,
-    pageSize: Dp = 200.dp
+    items: List<@Composable () -> Unit>,
+    modifier: Modifier = Modifier,
+    pageSize: Dp = MCarouselCardHeight,
+    color: Color = Color.Transparent
 ) {
     val pagerState = rememberPagerState(pageCount = { items.size })
 
-    Box(modifier = modifier) {
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(pageSize)
-        ) { page ->
-            Card (
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Box {
+            HorizontalPager(
+                state = pagerState,
                 modifier = Modifier
-                    .size(pageSize)
-                    .graphicsLayer {
-                        val pageOffset = (
-                                (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
-                                ).absoluteValue
+                    .fillMaxWidth()
+                    .height(pageSize)
+            ) { page ->
+                Card(
+                    modifier = Modifier
+                        .size(pageSize)
+                        .graphicsLayer {
+                            val pageOffset = (
+                                    (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
+                                    ).absoluteValue
 
-                        alpha = lerp(
-                            start = 0.5f,
-                            stop = 1f,
-                            fraction = 1f - pageOffset.coerceIn(0f, 1f)
-                        )
-                    }
-            ) {
-                LazyColumn (
-                    modifier = modifier.fillMaxWidth()
-                ){
-                    item {
-                        items[page]()
+                            alpha = lerp(
+                                start = 0.5f,
+                                stop = 1f,
+                                fraction = 1f - pageOffset.coerceIn(0f, 1f)
+                            )
+                        },
+                    colors = CardDefaults.cardColors(
+                        containerColor = color,
+                    )
+                ) {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(MPadding)
+                    ) {
+                        item {
+                            items[page]()
+                        }
                     }
                 }
             }
         }
+
+        // Indicadores por fuera, debajo del carrusel
         Row(
             modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 8.dp),
+                .padding(top = MPadding),
             horizontalArrangement = Arrangement.Center
         ) {
             repeat(pagerState.pageCount) { index ->
@@ -86,6 +99,7 @@ fun Carousel(
         }
     }
 }
+
 
 @Preview(showBackground = true)
 @Composable
@@ -106,6 +120,7 @@ fun CarouselPreview() {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = SPadding),
-        pageSize = 400.dp
+        pageSize = MCarouselCardHeight,
+        color = MaterialTheme.colorScheme.surface
     )
 }

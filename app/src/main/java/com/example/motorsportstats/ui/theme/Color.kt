@@ -27,5 +27,9 @@ val seaShell = Color(0xFFFFF1E7)
 
 //details
 val gold = Color(0xFFDAA520)
+val silver = Color(0xFFA0A0A0)
+val bronze = Color(0xFFCD7F32)
+
+val purple = Color(0xFFAF39DD)
 
 val black = Color(0xFF000000)

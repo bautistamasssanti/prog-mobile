@@ -29,13 +29,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil3.compose.SubcomposeAsyncImage
 import com.example.motorsportstats.R
 import com.example.motorsportstats.components.carousel.Carousel
 import com.example.motorsportstats.components.commons.CircularLoader
 import com.example.motorsportstats.components.commons.RetryLoad
+import com.example.motorsportstats.components.sessionResults.RaceResults
 import com.example.motorsportstats.data.f1.Constructor
 import com.example.motorsportstats.data.f1.Driver
 import com.example.motorsportstats.data.f1.circuit.Circuit
@@ -49,12 +49,13 @@ import com.example.motorsportstats.data.f1.weekend.info.SessionWinnerInfo
 import com.example.motorsportstats.functions.adjustDateTimeToDeviceTimeZoneString
 import com.example.motorsportstats.navigation.MotorsportStatsScreen
 import com.example.motorsportstats.ui.theme.LRadius
+import com.example.motorsportstats.ui.theme.LSpacing
 import com.example.motorsportstats.ui.theme.MPadding
 import com.example.motorsportstats.ui.theme.MSpacing
 import com.example.motorsportstats.ui.theme.SPadding
 import com.example.motorsportstats.ui.theme.SSpacing
+import com.example.motorsportstats.ui.theme.XLCarouselCardHeight
 import com.example.motorsportstats.ui.theme.XLPadding
-import com.example.motorsportstats.ui.theme.XLSpacing
 import com.example.motorsportstats.ui.theme.XSLineWidth
 import com.example.motorsportstats.ui.theme.XXSLineWidth
 import com.example.motorsportstats.ui.theme.red400
@@ -82,6 +83,9 @@ fun RaceWeekendScreen(
     val isRetry by viewModel.showRetry.collectAsState()
     val imageUrl by viewModel.imageUrl.collectAsState()
 
+    val showResults = raceResults.isNotEmpty() || constructorsRaceResults.isNotEmpty() ||
+            qualifyingResults.isNotEmpty() || sprintResults.isNotEmpty()
+
     Column (){
         if (isLoading) {
             CircularLoader()
@@ -91,7 +95,7 @@ fun RaceWeekendScreen(
             }
         } else {
             LazyColumn (
-                verticalArrangement = Arrangement.spacedBy(XLSpacing),
+                verticalArrangement = Arrangement.spacedBy(LSpacing),
             ){
                 item {
                     RaceWeekendInfoCard(
@@ -106,25 +110,49 @@ fun RaceWeekendScreen(
                         onNavigate = onNavigate
                     )
                 }
-                item {
-                    Carousel(
-                        items = listOf(
-                            {
-                                Card {
-                                    Text(text = "Maxi autoriza")
-                                }
-                            },
-                            {
-                                Card {
-                                    Text(text = "Información real de autorizaciones, dada por el Formula 1 AWS Gran Premio del Made in Italy e dell'Emilia-Romagna 2025")
-                                }
-                            },
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = SPadding),
-                        pageSize = 600.dp
-                    )
+                if (showResults) {
+                    item {
+                        Column (
+                            verticalArrangement = Arrangement.spacedBy(LSpacing)
+                        ){
+                            Column {
+                                Text(text = stringResource(R.string.sessions_results),
+                                    style = MaterialTheme.typography.titleLarge,
+                                )
+                                HorizontalDivider(
+                                    thickness = XSLineWidth,
+                                    color = red400
+                                )
+                            }
+                            Carousel(
+                                items = listOfNotNull(
+                                    if (raceResults.isNotEmpty()) {
+                                        {
+                                            RaceResults(
+                                                titleText = stringResource(R.string.feature_race),
+                                                results = raceResults,
+                                                onNavigate = onNavigate,
+                                            )
+                                        }
+                                    } else null,
+                                    if (sprintResults.isNotEmpty()) {
+                                        {
+                                            RaceResults(
+                                                titleText = stringResource(R.string.sprint_race),
+                                                results = sprintResults,
+                                                onNavigate = onNavigate,
+                                            )
+                                        }
+                                    } else null,
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = SPadding),
+                                pageSize = XLCarouselCardHeight,
+                                color = MaterialTheme.colorScheme.surface
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -212,7 +240,7 @@ fun RaceWeekendInfoCard(
                 .fillMaxWidth()
                 .padding(horizontal = SPadding),
             verticalArrangement = Arrangement.spacedBy(SSpacing),
-        ){
+        ) {
             Column (
                 modifier = Modifier
                     .fillMaxWidth()
@@ -221,7 +249,7 @@ fun RaceWeekendInfoCard(
                     ),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
-            ){
+            ) {
                 if(imageUrl.isNotEmpty()) {
                     SubcomposeAsyncImage(
                         model = imageUrl,

@@ -107,7 +107,11 @@ fun DriverStanding(
                 .height(IntrinsicSize.Min)
                 .weight(0.6f)
         ){
-            Column (modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)){
+            Column (
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min)
+            ) {
                 Text(
                     text = standing.Driver.givenName + " " + standing.Driver.familyName,
                     style = MaterialTheme.typography.titleLarge
