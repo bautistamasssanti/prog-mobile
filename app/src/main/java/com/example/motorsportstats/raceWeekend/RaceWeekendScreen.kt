@@ -2,11 +2,13 @@ package com.example.motorsportstats.raceWeekend
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,10 +40,12 @@ import com.example.motorsportstats.components.commons.RetryLoad
 import com.example.motorsportstats.components.sessionResults.ConstructorResults
 import com.example.motorsportstats.components.sessionResults.QualifyingSessionResults
 import com.example.motorsportstats.components.sessionResults.RaceResults
+import com.example.motorsportstats.components.standings.f1.Standings
 import com.example.motorsportstats.data.f1.Constructor
 import com.example.motorsportstats.data.f1.Driver
 import com.example.motorsportstats.data.f1.circuit.Circuit
 import com.example.motorsportstats.data.f1.circuit.Location
+import com.example.motorsportstats.data.f1.standings.StandingEnum
 import com.example.motorsportstats.data.f1.weekend.OptionalSession
 import com.example.motorsportstats.data.f1.weekend.RaceWeekend
 import com.example.motorsportstats.data.f1.weekend.Session
@@ -57,6 +61,7 @@ import com.example.motorsportstats.ui.theme.MSpacing
 import com.example.motorsportstats.ui.theme.SPadding
 import com.example.motorsportstats.ui.theme.SSpacing
 import com.example.motorsportstats.ui.theme.XLCarouselCardHeight
+import com.example.motorsportstats.ui.theme.XLListHeight
 import com.example.motorsportstats.ui.theme.XLPadding
 import com.example.motorsportstats.ui.theme.XSLineWidth
 import com.example.motorsportstats.ui.theme.XXSLineWidth
@@ -79,8 +84,11 @@ fun RaceWeekendScreen(
     val constructorsRaceResults by viewModel.constructorsRaceResults.collectAsState()
     val qualifyingResults by viewModel.qualifyingResults.collectAsState()
     val sprintResults by viewModel.sprintResults.collectAsState()
+    val constructorStandings by viewModel.constructorStandings.collectAsState()
+    val driverStandings by viewModel.driverStandings.collectAsState()
     val showSessions by viewModel.showSessions.collectAsState()
     val sessionStates by viewModel.sessionStates.collectAsState()
+    val showDriversOrConstructors by viewModel.showDriversOrConstructors.collectAsState()
     val isLoading by viewModel.loading.collectAsState()
     val isRetry by viewModel.showRetry.collectAsState()
     val imageUrl by viewModel.imageUrl.collectAsState()
@@ -169,6 +177,34 @@ fun RaceWeekendScreen(
                                     .padding(horizontal = SPadding),
                                 pageSize = XLCarouselCardHeight,
                                 color = MaterialTheme.colorScheme.surface
+                            )
+                        }
+                    }
+                }
+                if (!(driverStandings.isEmpty() || constructorStandings.isEmpty())) {
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = XLListHeight)
+                        ) {
+                            Standings(
+                                onNavigate = onNavigate,
+                                showDriversOrConstructors = showDriversOrConstructors,
+                                roundNumber = round.toString(),
+                                driverStandings = driverStandings,
+                                constructorStandings = constructorStandings,
+                                showDrivers = {
+                                    if(showDriversOrConstructors != StandingEnum.Driver){
+                                        viewModel.showDrivers()
+                                    }
+                                },
+                                showConstructors = {
+                                    if(showDriversOrConstructors != StandingEnum.Constructor){
+                                        viewModel.showConstructors()
+                                    }
+                                },
+                                showRounds = true
                             )
                         }
                     }

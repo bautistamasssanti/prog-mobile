@@ -7,6 +7,9 @@ import com.example.motorsportstats.apiManager.ApiServiceImpl
 import com.example.motorsportstats.data.f1.qualifying.QualifyingResult
 import com.example.motorsportstats.data.f1.race.ConstructorResult
 import com.example.motorsportstats.data.f1.race.Result
+import com.example.motorsportstats.data.f1.standings.ConstructorStanding
+import com.example.motorsportstats.data.f1.standings.DriverStanding
+import com.example.motorsportstats.data.f1.standings.StandingEnum
 import com.example.motorsportstats.data.f1.weekend.OptionalSession
 import com.example.motorsportstats.data.f1.weekend.RaceWeekend
 import com.example.motorsportstats.data.f1.weekend.SessionState
@@ -19,6 +22,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -48,6 +52,9 @@ class RaceWeekendScreenViewModel @Inject constructor(
     private var _showRetry = MutableStateFlow(false)
     val showRetry = _showRetry.asStateFlow()
 
+    private var _showDriversOrConstructors = MutableStateFlow(StandingEnum.Driver)
+    val showDriversOrConstructors: StateFlow<StandingEnum> = _showDriversOrConstructors.asStateFlow()
+
     private var _raceResults = MutableStateFlow(listOf<Result>())
     val raceResults = _raceResults.asStateFlow()
 
@@ -69,6 +76,12 @@ class RaceWeekendScreenViewModel @Inject constructor(
     val sessionStates = combine(_sessionStates.values) {
             statesArray -> SessionState.entries.zip(statesArray).toMap()
     }.stateIn(viewModelScope, SharingStarted.Eagerly, _sessionStates.mapValues { false })
+
+    private var _constructorStandings = MutableStateFlow(listOf<ConstructorStanding>())
+    val constructorStandings = _constructorStandings.asStateFlow()
+
+    private var _driverStandings = MutableStateFlow(listOf<DriverStanding>())
+    val driverStandings = _driverStandings.asStateFlow()
 
     private var _imageUrl = MutableStateFlow("")
     val imageUrl = _imageUrl.asStateFlow()
@@ -116,6 +129,20 @@ class RaceWeekendScreenViewModel @Inject constructor(
                 } else {
                     null
                 }
+                val constructorStandingsDeferred = if (_sessionStates[SessionState.RACE_FINISHED]?.value == true) {
+                    async {
+                        getConstructorStandings()
+                    }
+                } else {
+                    null
+                }
+                val driverStandingsDeferred = if (_sessionStates[SessionState.RACE_FINISHED]?.value == true) {
+                    async {
+                        getDriverStandings()
+                    }
+                } else {
+                    null
+                }
                 val imageUrlDeferred = async {
                     getRaceWeekendImage()
                 }
@@ -123,8 +150,12 @@ class RaceWeekendScreenViewModel @Inject constructor(
                 raceResultsDeferred?.await()
                 qualifyingResultsDeferred?.await()
                 sprintResultsDeferred?.await()
+                constructorStandingsDeferred?.await()
+                driverStandingsDeferred?.await()
                 if (_sessionStates[SessionState.RACE_FINISHED]?.value == true) {
                     val raceResults = _raceResults.first { it.isNotEmpty() }
+                    val constructorStandings = _constructorStandings.first { it.isNotEmpty() }
+                    val driverStandings = _driverStandings.first { it.isNotEmpty() }
                 }
                 if ((_showSessions[OptionalSession.QUALIFYING]?.value == true) && (_sessionStates[SessionState.QUALIFYING_FINISHED]?.value == true)) {
                     val qualifyingResults = _qualifyingResults.first { it.isNotEmpty() }
@@ -283,6 +314,38 @@ class RaceWeekendScreenViewModel @Inject constructor(
         }
     }
 
+    private fun getConstructorStandings() {
+        apiServiceImpl.getConstructorStandings(
+            year = year.value,
+            context = context,
+            onSuccess = {
+                viewModelScope.launch {
+                    _constructorStandings.emit(it)
+                }
+            },
+            onFail = {
+            },
+            loadingFinished = {
+            }
+        )
+    }
+
+    private fun getDriverStandings() {
+        apiServiceImpl.getDriverStandings(
+            year = year.value,
+            context = context,
+            onSuccess = {
+                viewModelScope.launch {
+                    _driverStandings.emit(it)
+                }
+            },
+            onFail = {
+            },
+            loadingFinished = {
+            }
+        )
+    }
+
     private fun getRaceWeekendImage() {
         val id = getUrlEnd(raceWeekend.value.url)
         if (id.isNotEmpty()) {
@@ -298,6 +361,22 @@ class RaceWeekendScreenViewModel @Inject constructor(
                 },
                 loadingFinished = {
                 }
+            )
+        }
+    }
+
+    fun showDrivers() {
+        viewModelScope.launch {
+            _showDriversOrConstructors.emit(
+                StandingEnum.Driver
+            )
+        }
+    }
+
+    fun showConstructors() {
+        viewModelScope.launch {
+            _showDriversOrConstructors.emit(
+                StandingEnum.Constructor
             )
         }
     }

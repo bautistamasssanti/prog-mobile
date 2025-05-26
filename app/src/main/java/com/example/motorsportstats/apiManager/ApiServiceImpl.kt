@@ -97,6 +97,50 @@ class ApiServiceImpl @Inject constructor(){
         fetchPage(0)
     }
 
+    fun getRoundDriverStandings(
+        year: Int,
+        round: Int,
+        context: Context,
+        onSuccess: (List<DriverStanding>) -> Unit,
+        onFail: () -> Unit,
+        loadingFinished: () -> Unit
+    ) {
+        val retrofit = Retrofit.Builder()
+            .baseUrl(context.getString(R.string.base_f1_url))
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+        val service: ApiService = retrofit.create(ApiService::class.java)
+
+        val call: Call<DriverStandingsResponse> = service.getRoundDriverStandings(year, round, limit)
+
+        call.enqueue(object : Callback<DriverStandingsResponse> {
+            override fun onResponse(
+                response: retrofit.Response<DriverStandingsResponse>,
+                retrofit: Retrofit?
+            ) {
+                loadingFinished()
+                if (response.isSuccess) {
+                    val responseBody: DriverStandingsResponse = response.body()
+                    val driverStandings = responseBody.MRData.StandingsTable.StandingsLists[0].DriverStandings
+
+                    if (driverStandings.isNotEmpty()) {
+                        onSuccess(driverStandings)
+                    } else {
+                        onFail()
+                    }
+                } else {
+                    onFail()
+                }
+            }
+
+            override fun onFailure(t: Throwable) {
+                Toast.makeText(context, "Error: ${t.message}", Toast.LENGTH_LONG).show()
+                loadingFinished()
+                onFail()
+            }
+        })
+    }
+
     fun getConstructorStandings(
         year: Int,
         context: Context,
@@ -111,6 +155,50 @@ class ApiServiceImpl @Inject constructor(){
         val service: ApiService = retrofit.create(ApiService::class.java)
 
         val call: Call<ConstructorStandingsResponse> = service.getSeasonConstructorStandings(year, limit)
+
+        call.enqueue(object : Callback<ConstructorStandingsResponse> {
+            override fun onResponse(
+                response: retrofit.Response<ConstructorStandingsResponse>,
+                retrofit: Retrofit?
+            ) {
+                loadingFinished()
+                if (response.isSuccess) {
+                    val responseBody: ConstructorStandingsResponse = response.body()
+                    val constructorStandings = responseBody.MRData.StandingsTable.StandingsLists[0].ConstructorStandings
+
+                    if (constructorStandings.isNotEmpty()) {
+                        onSuccess(constructorStandings)
+                    } else {
+                        onFail()
+                    }
+                } else {
+                    onFail()
+                }
+            }
+
+            override fun onFailure(t: Throwable) {
+                Toast.makeText(context, "Error: ${t.message}", Toast.LENGTH_LONG).show()
+                loadingFinished()
+                onFail()
+            }
+        })
+    }
+
+    fun getRoundConstructorStandings(
+        year: Int,
+        round: Int,
+        context: Context,
+        onSuccess: (List<ConstructorStanding>) -> Unit,
+        onFail: () -> Unit,
+        loadingFinished: () -> Unit
+    ) {
+        val retrofit = Retrofit.Builder()
+            .baseUrl(context.getString(R.string.base_f1_url))
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+        val service: ApiService = retrofit.create(ApiService::class.java)
+
+        val call: Call<ConstructorStandingsResponse> = service.getRoundConstructorStandings(year, round, limit)
 
         call.enqueue(object : Callback<ConstructorStandingsResponse> {
             override fun onResponse(

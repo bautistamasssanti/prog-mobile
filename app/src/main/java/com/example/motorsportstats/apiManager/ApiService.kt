@@ -18,16 +18,30 @@ import retrofit.http.Query
 
 interface ApiService {
 
-    @GET("{year}/driverstandings")
+    @GET("{year}/driverStandings")
     fun getSeasonDriverStandings(
         @Path("year") year: Int,
         @Query("limit") limit: Int,
         @Query("offset") offset: Int
     ): Call<DriverStandingsResponse>
 
-    @GET("{year}/constructorstandings")
+    @GET("{year}/{round}/driverStandings")
+    fun getRoundDriverStandings(
+        @Path("year") year: Int,
+        @Path("round") round: Int,
+        @Query("limit") limit: Int
+    ): Call<DriverStandingsResponse>
+
+    @GET("{year}/constructorStandings")
     fun getSeasonConstructorStandings(
         @Path("year") year: Int,
+        @Query("limit") limit: Int
+    ): Call<ConstructorStandingsResponse>
+
+    @GET("{year}/{round}/constructorStandings")
+    fun getRoundConstructorStandings(
+        @Path("year") year: Int,
+        @Path("round") round: Int,
         @Query("limit") limit: Int
     ): Call<ConstructorStandingsResponse>
 

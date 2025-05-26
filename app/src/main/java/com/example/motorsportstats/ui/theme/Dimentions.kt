@@ -35,4 +35,9 @@ val MCarouselCardHeight = 400.dp
 val LCarouselCardHeight = 500.dp
 val XLCarouselCardHeight = 600.dp
 
+val XSListHeight = 200.dp
+val SListHeight = 300.dp
+val MListHeight = 400.dp
+val LListHeight = 500.dp
+val XLListHeight = 600.dp
 
