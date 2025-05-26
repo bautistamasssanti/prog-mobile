@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -66,11 +68,11 @@ fun RaceResults(
                 color = red400
             )
         }
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
         ) {
-            results.forEachIndexed { index, result ->
+            itemsIndexed(results) { index, result ->
                 RaceResult(result = result, onNavigate = onNavigate)
                 if (index < results.lastIndex) {
                     HorizontalDivider(
@@ -80,7 +82,6 @@ fun RaceResults(
                 }
             }
         }
-
     }
 }
 
@@ -103,7 +104,7 @@ fun RaceResult(
         else
             MaterialTheme.typography.titleLarge
 
-    val resultColor =
+    val color =
         when (result.positionText) {
             "1" -> {
                 gold
@@ -143,7 +144,7 @@ fun RaceResult(
         }
         VerticalDivider(
             thickness = XSLineWidth,
-            color = resultColor
+            color = color
         )
         Column (
             modifier = Modifier
@@ -160,13 +161,13 @@ fun RaceResult(
         }
         ResultTimes (
             result = result,
-            color = resultColor,
+            color = color,
         )
         Box(
             modifier = Modifier
                 .weight(0.15f)
                 .clip(RoundedCornerShape(MRadius))
-                .background(color = resultColor)
+                .background(color = color)
                 .padding(horizontal = XSPadding, vertical = MPadding),
             contentAlignment = Alignment.Center
         ) {
@@ -227,7 +228,6 @@ fun ResultTimes(
                 HorizontalDivider(
                     thickness = XSLineWidth,
                     color = color,
-
                 )
             }
         }
@@ -256,7 +256,8 @@ fun ResultTimes(
                     Text(
                         text = result.FastestLap.Time.time,
                         maxLines = 1,
-                        softWrap = false
+                        softWrap = false,
+                        color = if (result.FastestLap.rank == "1") seaShell else Color.Unspecified
                     )
                 }
             }

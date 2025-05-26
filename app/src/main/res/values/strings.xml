@@ -49,5 +49,9 @@
     <string name="lapped">Lapped</string>
     <string name="results">Results</string>
     <string name="lap_placeholder">0:00:000</string>
+    <string name="Q1">Q1</string>
+    <string name="Q2">Q2</string>
+    <string name="Q3">Q3</string>
+
 
 </resources>

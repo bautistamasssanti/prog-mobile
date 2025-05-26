@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.util.lerp
+import com.example.motorsportstats.ui.theme.LPadding
 import com.example.motorsportstats.ui.theme.MCarouselCardHeight
 import com.example.motorsportstats.ui.theme.MPadding
 import com.example.motorsportstats.ui.theme.SPadding
@@ -67,14 +68,12 @@ fun Carousel(
                         containerColor = color,
                     )
                 ) {
-                    LazyColumn(
+                    Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(MPadding)
+                            .padding(LPadding)
                     ) {
-                        item {
-                            items[page]()
-                        }
+                        items[page]()
                     }
                 }
             }

@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -59,11 +61,11 @@ fun ConstructorResults(
                 color = red400
             )
         }
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
         ) {
-            results.forEachIndexed { index, result ->
+            itemsIndexed(results) { index, result ->
                 ConstructorResultItem(
                     result = result,
                     position = index + 1,

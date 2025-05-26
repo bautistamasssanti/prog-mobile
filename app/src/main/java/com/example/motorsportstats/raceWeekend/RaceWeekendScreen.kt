@@ -36,6 +36,7 @@ import com.example.motorsportstats.components.carousel.Carousel
 import com.example.motorsportstats.components.commons.CircularLoader
 import com.example.motorsportstats.components.commons.RetryLoad
 import com.example.motorsportstats.components.sessionResults.ConstructorResults
+import com.example.motorsportstats.components.sessionResults.QualifyingSessionResults
 import com.example.motorsportstats.components.sessionResults.RaceResults
 import com.example.motorsportstats.data.f1.Constructor
 import com.example.motorsportstats.data.f1.Driver
@@ -132,6 +133,15 @@ fun RaceWeekendScreen(
                                             RaceResults(
                                                 titleText = stringResource(R.string.feature_race),
                                                 results = raceResults,
+                                                onNavigate = onNavigate,
+                                            )
+                                        }
+                                    } else null,
+                                    if (qualifyingResults.isNotEmpty()) {
+                                        {
+                                            QualifyingSessionResults(
+                                                titleText = stringResource(R.string.qualifying),
+                                                results = qualifyingResults,
                                                 onNavigate = onNavigate,
                                             )
                                         }
