@@ -32,7 +32,7 @@ fun getConstructorRaceResults(
                 ConstructorResult(
                     constructor = constructor,
                     points = bestResult.points,
-                    driverResults = listOf(bestResult)
+                    driverResults = results
                 )
             }.sortedByDescending { it.points.toDoubleOrNull() ?: 0.0 }
         }

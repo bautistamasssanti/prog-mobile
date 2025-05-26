@@ -1,5 +1,6 @@
 package com.example.motorsportstats.season
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -33,6 +34,7 @@ import com.example.motorsportstats.data.f1.circuit.Location
 import com.example.motorsportstats.data.f1.standings.StandingEnum
 import com.example.motorsportstats.data.f1.weekend.RaceWeekend
 import com.example.motorsportstats.data.f1.weekend.Session
+import com.example.motorsportstats.navigation.MotorsportStatsScreen
 import com.example.motorsportstats.ui.theme.LPadding
 import com.example.motorsportstats.ui.theme.MPadding
 import com.example.motorsportstats.ui.theme.SSpacing
@@ -101,13 +103,13 @@ fun SeasonCard(
     raceWeekends: List<RaceWeekend>,
 ) {
     Card (
-        colors = CardDefaults.cardColors(
-            containerColor = charcoal.copy(alpha = 0.2f),
-        ),
         modifier = Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
             .padding(MPadding),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+        ),
     ){
         Column(
             modifier = Modifier
@@ -124,29 +126,39 @@ fun SeasonCard(
                 thickness = XSLineWidth,
                 color = red400
             )
-            Column {
-                Text(
-                    text = "${stringResource(R.string.first_grand_prix)} ${raceWeekends.first().raceName}",
-                    style = MaterialTheme.typography.titleLarge,
+            if (raceWeekends.isNotEmpty()) {
+                Column (
+                    modifier = Modifier.clickable {
+                        onNavigate(MotorsportStatsScreen.RaceWeekend.name + "/${raceWeekends.first().season.toInt()}/${raceWeekends.first().round.toInt()}")
+                    }
+                ) {
+                    Text(
+                        text = "${stringResource(R.string.first_grand_prix)} ${raceWeekends.first().raceName}",
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    Text(
+                        text = "${stringResource(R.string.date_grand_prix)} ${raceWeekends.first().date}",
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+                HorizontalDivider(
+                    thickness = XSLineWidth,
+                    color = red400
                 )
-                Text(
-                    text = "${stringResource(R.string.date_grand_prix)} ${raceWeekends.first().date}",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            }
-            HorizontalDivider(
-                thickness = XSLineWidth,
-                color = red400
-            )
-            Column {
-                Text(
-                    text = "${stringResource(R.string.last_grand_prix)} ${raceWeekends.last().raceName}",
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                Text(
-                    text = "${stringResource(R.string.date_grand_prix)} ${raceWeekends.last().date}",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
+                Column (
+                    modifier = Modifier.clickable {
+                        onNavigate(MotorsportStatsScreen.RaceWeekend.name + "/${raceWeekends.last().season.toInt()}/${raceWeekends.last().round.toInt()}")
+                    }
+                ) {
+                    Text(
+                        text = "${stringResource(R.string.last_grand_prix)} ${raceWeekends.last().raceName}",
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    Text(
+                        text = "${stringResource(R.string.date_grand_prix)} ${raceWeekends.last().date}",
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
             }
         }
     }

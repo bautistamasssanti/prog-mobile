@@ -24,7 +24,7 @@
     <string name="report">Report</string>
     <string name="race_winner">Was the winner of the</string>
     <string name="race_place">That took place in</string>
-    <string name="race_podium">The rest of the podium is made up of</string>
+    <string name="race_podium">The rest of the podium is composed by</string>
     <string name="and">And</string>
     <string name="driver">Driver</string>
     <string name="race_link">See race results</string>
@@ -48,5 +48,6 @@
     <string name="fastest_lap">Fastest lap</string>
     <string name="lapped">Lapped</string>
     <string name="results">Results</string>
+    <string name="lap_placeholder">0:00:000</string>
 
 </resources>

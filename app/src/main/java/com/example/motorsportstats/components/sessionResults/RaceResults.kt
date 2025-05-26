@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -27,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.toLowerCase
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.motorsportstats.R
 import com.example.motorsportstats.data.f1.Constructor
@@ -38,7 +35,6 @@ import com.example.motorsportstats.data.f1.race.Time
 import com.example.motorsportstats.navigation.MotorsportStatsScreen
 import com.example.motorsportstats.ui.theme.MPadding
 import com.example.motorsportstats.ui.theme.MRadius
-import com.example.motorsportstats.ui.theme.MSpacing
 import com.example.motorsportstats.ui.theme.SPadding
 import com.example.motorsportstats.ui.theme.SSpacing
 import com.example.motorsportstats.ui.theme.XSLineWidth
@@ -93,25 +89,19 @@ fun RaceResult(
     result: Result,
     onNavigate: (String) -> Unit,
 ) {
-    val resultText =
-        if (result.positionText != "-") {
-            when (result.positionText) {
-                "W" -> {
-                    stringResource(R.string.DNS)
-                }
-                "R" -> {
-                    stringResource(R.string.DNF)
-                }
-                "D" -> {
-                    stringResource(R.string.DSQ)
-                }
-                else -> {
-                    result.positionText
-                }
-        }
-        } else {
-            stringResource(R.string.not_qualified)
-        }
+    val resultText = when (result.positionText) {
+        "W" -> stringResource(R.string.DNS)
+        "R" -> stringResource(R.string.DNF)
+        "D" -> stringResource(R.string.DSQ)
+        "-" -> stringResource(R.string.not_qualified)
+        else -> result.positionText
+    }
+
+    val resultTextSize =
+        if (result.positionText in listOf("W", "R", "D", "-"))
+            MaterialTheme.typography.titleMedium
+        else
+            MaterialTheme.typography.titleLarge
 
     val resultColor =
         when (result.positionText) {
@@ -143,11 +133,12 @@ fun RaceResult(
             modifier = Modifier
                 .weight(0.15f)
                 .fillMaxHeight(),
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.Center,
+
         ) {
             Text(
                 text = resultText,
-                style = MaterialTheme.typography.titleLarge
+                style = resultTextSize
             )
         }
         VerticalDivider(
@@ -269,10 +260,39 @@ fun ResultTimes(
                     )
                 }
             }
+        } else {
+            // Invisible row for mantaining layout consistency
+            Row(
+                modifier = Modifier.wrapContentWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(SSpacing),
+            ) {
+                Text(
+                    text = "${stringResource(R.string.fastest_lap)}:",
+                    maxLines = 1,
+                    softWrap = false,
+                    color = Color.Transparent
+                )
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(MRadius))
+                        .background(
+                            Color.Transparent
+                        )
+                        .padding(SPadding)
+                ) {
+                    Text(
+                        //dummy value that will not be shown
+                        text = stringResource(R.string.lap_placeholder),
+                        maxLines = 1,
+                        softWrap = false,
+                        color = Color.Transparent
+                    )
+                }
+            }
         }
     }
 }
-
 
 val previewResult =
     Result(
@@ -312,6 +332,16 @@ val previewResult =
             ),
         )
     )
+
+@Preview(showBackground = true)
+@Composable
+fun RaceResultsPreview() {
+    RaceResults(
+        titleText = "Sprint",
+        results = listOf(previewResult, previewResult),
+        onNavigate = {}
+    )
+}
 
 @Preview(showBackground = true)
 @Composable

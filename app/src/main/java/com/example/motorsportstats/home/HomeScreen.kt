@@ -128,7 +128,7 @@ fun LastRaceReport(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
         ),
-    ){
+    ) {
         Column (
             modifier = Modifier
                 .fillMaxWidth()

@@ -35,6 +35,7 @@ import com.example.motorsportstats.R
 import com.example.motorsportstats.components.carousel.Carousel
 import com.example.motorsportstats.components.commons.CircularLoader
 import com.example.motorsportstats.components.commons.RetryLoad
+import com.example.motorsportstats.components.sessionResults.ConstructorResults
 import com.example.motorsportstats.components.sessionResults.RaceResults
 import com.example.motorsportstats.data.f1.Constructor
 import com.example.motorsportstats.data.f1.Driver
@@ -86,7 +87,7 @@ fun RaceWeekendScreen(
     val showResults = raceResults.isNotEmpty() || constructorsRaceResults.isNotEmpty() ||
             qualifyingResults.isNotEmpty() || sprintResults.isNotEmpty()
 
-    Column (){
+    Column {
         if (isLoading) {
             CircularLoader()
         } else if (isRetry) {
@@ -140,6 +141,14 @@ fun RaceWeekendScreen(
                                             RaceResults(
                                                 titleText = stringResource(R.string.sprint_race),
                                                 results = sprintResults,
+                                                onNavigate = onNavigate,
+                                            )
+                                        }
+                                    } else null,
+                                    if (constructorsRaceResults.isNotEmpty()) {
+                                        {
+                                            ConstructorResults(
+                                                results = constructorsRaceResults,
                                                 onNavigate = onNavigate,
                                             )
                                         }

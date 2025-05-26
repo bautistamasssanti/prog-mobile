@@ -106,7 +106,7 @@ fun DecadeCard(
                 thickness = XSLineWidth,
                 color = red400
             )
-            seasons.reversed().forEach(
+            seasons.forEach(
             ) { season ->
                 SeasonCard(
                     onNavigate = onNavigate,

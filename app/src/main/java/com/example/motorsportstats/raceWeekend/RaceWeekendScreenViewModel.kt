@@ -141,6 +141,7 @@ class RaceWeekendScreenViewModel @Inject constructor(
                 }
                 val imageUrl = _imageUrl.first { it.isNotEmpty() }
             } catch (e: Exception) {
+                e.printStackTrace()
                 _showRetry.value = true
             } finally {
                 _loading.value = false
@@ -213,8 +214,8 @@ class RaceWeekendScreenViewModel @Inject constructor(
         time: String?,
         offsetHours: Int = 0
     ): Boolean {
-        val safeDate = date ?: "2000-01-01"
-        val safeTime = time ?: "00:00:00Z"
+        val safeDate = date?.takeIf { it.isNotEmpty() } ?: "2000-01-01"
+        val safeTime = time?.takeIf { it.isNotEmpty() } ?: "00:00:00Z"
         return hasDateTimePassed(adjustDateTime(safeDate, safeTime, offsetHours))
     }
 
