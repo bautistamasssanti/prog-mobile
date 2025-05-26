@@ -50,6 +50,7 @@ fun ConstructorStandings(
     onNavigate: (String) -> Unit,
     standings: List<ConstructorStanding>
 ) {
+    val isConstructorStandingsAvailable = standings.firstOrNull()?.positionText != "-"
     LazyColumn (
         modifier = Modifier
         .fillMaxHeight()
@@ -57,7 +58,8 @@ fun ConstructorStandings(
         itemsIndexed(standings) { index, standing ->
             ConstructorStanding(
                 onNavigate,
-                standing = standing
+                standing = standing,
+                championshipAvailable = isConstructorStandingsAvailable
             )
             if (index != standings.lastIndex) {
                 HorizontalDivider(
@@ -72,10 +74,12 @@ fun ConstructorStandings(
 @Composable
 fun ConstructorStanding(
     onNavigate: (String) -> Unit,
-    standing: ConstructorStanding) {
+    standing: ConstructorStanding,
+    championshipAvailable: Boolean = true
+) {
     Row (
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MSpacing),
+        horizontalArrangement = if (championshipAvailable) Arrangement.spacedBy(MSpacing) else Arrangement.SpaceBetween,
         modifier = Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
@@ -84,23 +88,27 @@ fun ConstructorStanding(
                 onNavigate(MotorsportStatsScreen.Constructor.name + "/${standing.Constructor.constructorId}")
             }
     ) {
-        Box(
-            modifier = Modifier
-                .weight(0.1f)
-                .fillMaxHeight(),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = if (standing.positionText != "-") {standing.positionText} else {
-                    stringResource(R.string.not_qualified)
-                },
-                style = MaterialTheme.typography.titleLarge
+        if (championshipAvailable) {
+            Box(
+                modifier = Modifier
+                    .weight(0.1f)
+                    .fillMaxHeight(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = when {
+                        standing.positionText != "-" && standing.positionText != "E" && standing.positionText != "D"-> standing.positionText
+                        standing.positionText == "E" || standing.positionText == "D" -> stringResource(R.string.DSQ)
+                        else -> stringResource(R.string.not_qualified)
+                    },
+                    style = if(standing.positionText == "E" || standing.positionText == "D") MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge
+                )
+            }
+            VerticalDivider(
+                thickness = XSLineWidth,
+                color = red400
             )
         }
-        VerticalDivider(
-            thickness = XSLineWidth,
-            color = red400
-        )
         Row (
             modifier = Modifier
                 .height(IntrinsicSize.Min)
@@ -113,30 +121,37 @@ fun ConstructorStanding(
                 )
             }
         }
-        Row (
-            modifier = Modifier
-                .height(IntrinsicSize.Min)
-                .weight(0.3f),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
+        if (championshipAvailable) {
+            Row (
                 modifier = Modifier
-                    .clip(RoundedCornerShape(MRadius))
-                    .background(color = red400)
-                    .padding(SPadding)
-                    .weight(0.5f),
-                contentAlignment = Alignment.Center
+                    .height(IntrinsicSize.Min)
+                    .weight(0.3f),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = standing.points,
-                    color = seaShell
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(MRadius))
+                        .background(color = red400)
+                        .padding(SPadding)
+                        .weight(0.5f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = standing.points,
+                        color = seaShell
+                    )
+                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .weight(0.4f)
                 )
             }
+        } else {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                modifier = Modifier
-                    .weight(0.4f)
             )
         }
     }
