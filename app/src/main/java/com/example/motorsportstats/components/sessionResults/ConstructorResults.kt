@@ -1,5 +1,6 @@
 package com.example.motorsportstats.components.sessionResults
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -155,7 +156,7 @@ fun ConstructorResultItem(
 fun ConstructorDrivers(
     results: List<Result>,
     dividerColor: Color = red400,
-    modifier: Modifier = Modifier
+    @SuppressLint("ModifierParameter") modifier: Modifier = Modifier
 ) {
     Column (
         modifier = modifier,

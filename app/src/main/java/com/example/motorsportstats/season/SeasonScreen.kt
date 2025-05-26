@@ -39,7 +39,6 @@ import com.example.motorsportstats.ui.theme.LPadding
 import com.example.motorsportstats.ui.theme.MPadding
 import com.example.motorsportstats.ui.theme.SSpacing
 import com.example.motorsportstats.ui.theme.XSLineWidth
-import com.example.motorsportstats.ui.theme.charcoal
 import com.example.motorsportstats.ui.theme.red400
 
 
