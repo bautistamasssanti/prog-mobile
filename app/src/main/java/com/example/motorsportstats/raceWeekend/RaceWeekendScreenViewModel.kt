@@ -2,8 +2,10 @@ package com.example.motorsportstats.raceWeekend
 
 import android.content.Context
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.asFlow
 import androidx.lifecycle.viewModelScope
 import com.example.motorsportstats.apiManager.ApiServiceImpl
+import com.example.motorsportstats.data.entity.FavoriteRaceWeekend
 import com.example.motorsportstats.data.f1.qualifying.QualifyingResult
 import com.example.motorsportstats.data.f1.race.ConstructorResult
 import com.example.motorsportstats.data.f1.race.Result
@@ -17,6 +19,7 @@ import com.example.motorsportstats.functions.adjustDateTime
 import com.example.motorsportstats.functions.getConstructorRaceResults
 import com.example.motorsportstats.functions.getUrlEnd
 import com.example.motorsportstats.functions.hasDateTimePassed
+import com.example.motorsportstats.storage.MotorsportStatsDatabase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.async
@@ -36,11 +39,48 @@ class RaceWeekendScreenViewModel @Inject constructor(
     private val apiServiceImpl: ApiServiceImpl,
 ): ViewModel() {
 
+    private val database = MotorsportStatsDatabase.getDatabase(context)
+
+    val favoritesRaceWeekends = database.favoriteRaceWeekendDao().getAllRaceWeekendsFavorites().asFlow()
+
+    fun addRaceWeekendToFavorites(
+        season: Int,
+        round: Int,
+        name: String,
+        raceDate: String
+    ) {
+        viewModelScope.launch {
+            if (!(favoritesRaceWeekends.first().any { it.season == season && it.round == round })) {
+                val raceWeekend = FavoriteRaceWeekend(
+                    season = season,
+                    round = round,
+                    name = name,
+                    raceDate = raceDate
+                )
+                database.favoriteRaceWeekendDao().addFavorite(raceWeekend)
+            }
+        }
+    }
+
+    fun removeRaceWeekendFromFavorites(
+        season: Int,
+        round: Int
+    ) {
+        viewModelScope.launch {
+            if (favoritesRaceWeekends.first().any { it.season == season && it.round == round }) {
+                database.favoriteRaceWeekendDao().deleteFavoriteBySeasonAndRound(season, round)
+            }
+        }
+    }
+
     private var _year = MutableStateFlow(1950)
     private val year = _year.asStateFlow()
 
     private var _round = MutableStateFlow(1)
     val round = _round.asStateFlow()
+
+    private var _lastRoundOfSeason = MutableStateFlow(1)
+    val lastRoundOfSeason = _lastRoundOfSeason.asStateFlow()
 
     //where i get the data of which stuff to show, sprint, qualifying, free practice
     private var _raceWeekend = MutableStateFlow(RaceWeekend())
@@ -98,8 +138,13 @@ class RaceWeekendScreenViewModel @Inject constructor(
                 val raceWeekendDeferred = async {
                     getRaceWeekend()
                 }
+                val lastRoundDeferred = async {
+                    getSeasonLastRound()
+                }
                 raceWeekendDeferred.await()
+                lastRoundDeferred.await()
                 val raceWeekend = _raceWeekend.first { it.raceName.isNotEmpty() }
+                val lastRound = _lastRoundOfSeason.first { it > 1 } //should always return a value greater than 1
                 setShows(raceWeekend)
                 setTimeStates(raceWeekend)
                 //secure that the race has ended
@@ -163,7 +208,7 @@ class RaceWeekendScreenViewModel @Inject constructor(
                 if ((_showSessions[OptionalSession.SPRINT]?.value == true) && (_sessionStates[SessionState.SPRINT_FINISHED]?.value == true)) {
                     val sprintResults = _sprintResults.first { it.isNotEmpty() }
                 }
-                if (_year.value >= 1958) {
+                if (_year.value >= 1958 && _raceResults.value.isNotEmpty()) {
                     val constructorsRaceResultsDeferred = async {
                         getConstructorsRaceResults()
                     }
@@ -315,8 +360,9 @@ class RaceWeekendScreenViewModel @Inject constructor(
     }
 
     private fun getConstructorStandings() {
-        apiServiceImpl.getConstructorStandings(
+        apiServiceImpl.getRoundConstructorStandings(
             year = year.value,
+            round = round.value,
             context = context,
             onSuccess = {
                 viewModelScope.launch {
@@ -331,8 +377,9 @@ class RaceWeekendScreenViewModel @Inject constructor(
     }
 
     private fun getDriverStandings() {
-        apiServiceImpl.getDriverStandings(
+        apiServiceImpl.getRoundDriverStandings(
             year = year.value,
+            round = round.value,
             context = context,
             onSuccess = {
                 viewModelScope.launch {
@@ -363,6 +410,29 @@ class RaceWeekendScreenViewModel @Inject constructor(
                 }
             )
         }
+    }
+
+    //if there ever is an endpoint that allows to get the last round without this overhead, replace this call
+    private fun getSeasonLastRound() {
+        apiServiceImpl.getSeasonRaceWeekends(
+            year = _year.value,
+            context = context,
+            onSuccess = {
+                viewModelScope.launch {
+                    if (it.isNotEmpty()) {
+                        _lastRoundOfSeason.emit(it.size)
+                    } else {
+                        //if we have an empty list it is obvious that something went wrong
+                        _showRetry.value = true
+                    }
+                }
+            },
+            onFail = {
+                _showRetry.value = true
+            },
+            loadingFinished = {
+            }
+        )
     }
 
     fun showDrivers() {

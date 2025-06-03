@@ -80,7 +80,6 @@ class SeasonScreenViewModel @Inject constructor(
     }
 
     private fun getDriversStandings(year: Int) {
-
         apiServiceImpl.getDriverStandings(
             year = year,
             context = context,

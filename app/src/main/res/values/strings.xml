@@ -52,6 +52,8 @@
     <string name="Q1">Q1</string>
     <string name="Q2">Q2</string>
     <string name="Q3">Q3</string>
-
-
+    <string name="previous">Previous</string>
+    <string name="next">Next</string>
+    <string name="round">Round</string>
+    <string name="of">Of</string>
 </resources>

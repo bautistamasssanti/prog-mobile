@@ -98,7 +98,6 @@ fun Carousel(
     }
 }
 
-
 @Preview(showBackground = true)
 @Composable
 fun CarouselPreview() {

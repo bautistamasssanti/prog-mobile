@@ -4,16 +4,21 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -79,7 +84,9 @@ fun RaceWeekendScreen(
         viewModel.getRaceData(season, round)
     }
 
+    val favoritesRaceWeekend by viewModel.favoritesRaceWeekends.collectAsState(listOf())
     val raceWeekend by viewModel.raceWeekend.collectAsState()
+    val totalRounds by viewModel.lastRoundOfSeason.collectAsState()
     val raceResults by viewModel.raceResults.collectAsState()
     val constructorsRaceResults by viewModel.constructorsRaceResults.collectAsState()
     val qualifyingResults by viewModel.qualifyingResults.collectAsState()
@@ -95,6 +102,21 @@ fun RaceWeekendScreen(
 
     val showResults = raceResults.isNotEmpty() || constructorsRaceResults.isNotEmpty() ||
             qualifyingResults.isNotEmpty() || sprintResults.isNotEmpty()
+
+    val isFavorite = favoritesRaceWeekend.any { it.season == season && it.round == round }
+
+    fun handleFavoriteToggle() {
+        if (isFavorite) {
+            viewModel.removeRaceWeekendFromFavorites(season, round)
+        } else {
+            viewModel.addRaceWeekendToFavorites(
+                season,
+                round,
+                raceWeekend.raceName,
+                raceWeekend.date
+            )
+        }
+    }
 
     Column {
         if (isLoading) {
@@ -116,8 +138,11 @@ fun RaceWeekendScreen(
                         constructorWinner = constructorsRaceResults.firstOrNull()?.constructor,
                         showSessions = showSessions,
                         sessionStates = sessionStates,
+                        isFavorite = isFavorite,
+                        handleFavoriteToggle = { handleFavoriteToggle() },
                         imageUrl = imageUrl,
-                        onNavigate = onNavigate
+                        onNavigate = onNavigate,
+                        totalRounds = totalRounds
                     )
                 }
                 if (showResults) {
@@ -217,12 +242,15 @@ fun RaceWeekendScreen(
 @Composable
 fun RaceWeekendInfoCard(
     raceWeekend: RaceWeekend,
+    totalRounds: Int = 7, //least amount of grand prix in a season till date
     raceWinner: Driver?,
     poleMan: Driver?,
     sprintWinner: Driver?,
     constructorWinner: Constructor?,
     showSessions: Map<OptionalSession, Boolean>,
     sessionStates: Map<SessionState, Boolean>,
+    isFavorite: Boolean = false,
+    handleFavoriteToggle: () -> Unit,
     imageUrl: String = "",
     onNavigate: (String) -> Unit
 ) {
@@ -390,6 +418,18 @@ fun RaceWeekendInfoCard(
                     }
                 }
             }
+            HorizontalDivider(
+                thickness = XSLineWidth,
+                color = red400
+            )
+            RoundNavigation(
+                currentRound = raceWeekend.round.toInt(),
+                season = raceWeekend.season.toInt(),
+                totalRounds = totalRounds,
+                isFavorite = isFavorite,
+                handleFavorite = handleFavoriteToggle,
+                onNavigate = onNavigate
+            )
             Spacer(modifier = Modifier.height(SSpacing))
         }
     }
@@ -487,44 +527,186 @@ fun SessionWinner(
     }
 }
 
+@Composable
+fun RoundNavigation(
+    currentRound: Int,
+    season: Int,
+    totalRounds: Int,
+    isFavorite: Boolean = false,
+    handleFavorite: () -> Unit,
+    onNavigate: (String) -> Unit,
+) {
+    val showPreviousRound = currentRound > 1
+    val showNextRound = currentRound < totalRounds
+    val favouriteIcon = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder
+    val favouriteIconColor = if (isFavorite) red400 else MaterialTheme.colorScheme.secondary
+    val arrangement = if (showNextRound && showPreviousRound) {
+        Arrangement.SpaceBetween
+    } else if (showNextRound) {
+        Arrangement.Start
+    } else {
+        Arrangement.End
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Max),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = arrangement
+    ) {
+        Row (
+            horizontalArrangement = Arrangement.spacedBy(SSpacing,Alignment.End),
+            modifier = Modifier
+                .weight(0.4f)
+        ) {
+            if (showPreviousRound) {
+                RoundNavigationButton(
+                    round = currentRound - 1,
+                    season = season,
+                    isNextRound = false,
+                    onNavigate = onNavigate
+                )
+            }
+//            VerticalDivider(
+//                thickness = XSLineWidth,
+//                color = MaterialTheme.colorScheme.secondary
+//            )
+        }
+        Icon(
+            imageVector = favouriteIcon,
+            contentDescription = null,
+            modifier = Modifier
+                .weight(0.2f)
+                .padding(SPadding)
+                .clickable { handleFavorite() }
+            ,
+            tint = favouriteIconColor
+        )
+        Row (
+            horizontalArrangement = Arrangement.spacedBy(SSpacing,Alignment.Start),
+            modifier = Modifier
+                .weight(0.4f)
+        ) {
+//            VerticalDivider(
+//                thickness = XSLineWidth,
+//                color = MaterialTheme.colorScheme.secondary
+//            )
+            if (showNextRound) {
+                RoundNavigationButton(
+                    round = currentRound + 1,
+                    season = season,
+                    isNextRound = true,
+                    onNavigate = onNavigate
+                )
+            }
+        }
+
+    }
+}
+
+@Composable
+fun RoundNavigationButton(
+    round: Int,
+    season: Int,
+    isNextRound: Boolean,
+    onNavigate: (String) -> Unit
+) {
+    val text = if (isNextRound) {
+        stringResource(R.string.next)
+    } else {
+        stringResource(R.string.previous)
+    }
+    Row(
+        modifier = Modifier
+            .clickable {
+                onNavigate(MotorsportStatsScreen.RaceWeekend.name + "/${season}/${round}")
+            }
+            .padding(vertical = SPadding)
+            .fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        if(!isNextRound) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                contentDescription = null,
+                modifier = Modifier
+                    .padding(SPadding)
+            )
+        }
+        Column (
+            modifier = Modifier
+                .width(IntrinsicSize.Max),
+            horizontalAlignment = if (isNextRound) Alignment.Start else Alignment.End,
+        ){
+            Text(
+                text = text,
+                style = MaterialTheme.typography.titleLarge,
+            )
+            HorizontalDivider(
+                thickness = XXSLineWidth,
+                color = MaterialTheme.colorScheme.secondary
+            )
+            Row {
+                Text(
+                    text = "$season ${stringResource(R.string.round)} $round",
+                )
+            }
+        }
+        if(isNextRound) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                modifier = Modifier
+                    .padding(SPadding)
+            )
+        }
+    }
+}
+
+val driver = Driver(
+    driverId = "piastri",
+    permanentNumber = "81",
+    code = "PIA",
+    url = "http://en.wikipedia.org/wiki/Oscar_Piastri",
+    givenName = "Oscar",
+    familyName = "Piastri",
+    dateOfBirth = "2001-04-06",
+    nationality = "Australian"
+)
+val constructor = Constructor(
+    constructorId = "mclaren",
+    url = "http://en.wikipedia.org/wiki/McLaren",
+    name = "McLaren",
+    nationality = "British"
+)
+val circuit = Circuit(
+    circuitId = "monaco",
+    url = "https://en.wikipedia.org/wiki/Circuit_de_Monaco",
+    circuitName = "Circuit de Monaco",
+    Location = Location(
+        lat = "43.7347",
+        long = "7.42056",
+        locality = "Monte-Carlo",
+        country = "Monaco"
+    )
+)
+
 @Preview(showBackground = true)
 @Composable
 fun RaceWeekendInfoCardPreview() {
     RaceWeekendInfoCard(
         raceWinner = null,
-        poleMan = Driver(
-            driverId = "piastri",
-            permanentNumber = "81",
-            code = "PIA",
-            url = "http://en.wikipedia.org/wiki/Oscar_Piastri",
-            givenName = "Oscar",
-            familyName = "Piastri",
-            dateOfBirth = "2001-04-06",
-            nationality = "Australian"
-        ),
+        poleMan = driver,
         sprintWinner = null,
-        constructorWinner = Constructor(
-            constructorId = "mclaren",
-            url = "http://en.wikipedia.org/wiki/McLaren",
-            name = "McLaren",
-            nationality = "British"
-        ),
+        constructorWinner = constructor,
         raceWeekend = RaceWeekend(
             season = "2025",
             round = "8",
             url = "https://en.wikipedia.org/wiki/2025_Monaco_Grand_Prix",
             raceName = "Monaco Grand Prix",
-            Circuit = Circuit(
-                circuitId = "monaco",
-                url = "https://en.wikipedia.org/wiki/Circuit_de_Monaco",
-                circuitName = "Circuit de Monaco",
-                Location = Location(
-                    lat = "43.7347",
-                    long = "7.42056",
-                    locality = "Monte-Carlo",
-                    country = "Monaco"
-                )
-            ),
+            Circuit = circuit,
             date = "2025-05-25",
             time = "13:00:00Z",
             FirstPractice = Session(
@@ -570,6 +752,8 @@ fun RaceWeekendInfoCardPreview() {
             SessionState.SPRINT_QUALIFYING_STARTED to true,
             SessionState.SPRINT_QUALIFYING_FINISHED to true
         ),
+        isFavorite = false,
+        handleFavoriteToggle = {},
         imageUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Monte_Carlo_Formula_1_track_map.svg/330px-Monte_Carlo_Formula_1_track_map.svg.png",
         onNavigate = {}
     )
@@ -589,17 +773,7 @@ fun SessionInProgressPreview() {
 @Composable
 fun RaceCircuitPreview() {
     RaceCircuit(
-        circuit = Circuit(
-            circuitId = "monaco",
-            url = "https://en.wikipedia.org/wiki/Circuit_de_Monaco",
-            circuitName = "Circuit de Monaco",
-            Location = Location(
-                lat = "43.7347",
-                long = "7.42056",
-                locality = "Monte-Carlo",
-                country = "Monaco"
-            )
-        ),
+        circuit = circuit,
         onNavigate = {}
     )
 }
@@ -619,17 +793,32 @@ fun SessionDatePreview() {
 fun SessionWinnerPreview() {
     SessionWinner(
         sessionName = "${stringResource(R.string.feature_race)} ${stringResource(R.string.winner).lowercase(Locale.getDefault())}",
-        driver = Driver(
-            driverId = "piastri",
-            permanentNumber = "81",
-            code = "PIA",
-            url = "http://en.wikipedia.org/wiki/Oscar_Piastri",
-            givenName = "Oscar",
-            familyName = "Piastri",
-            dateOfBirth = "2001-04-06",
-            nationality = "Australian"
-        ),
+        driver = driver,
         constructor = null,
+        onNavigate = {}
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+fun RoundNavigationPreview() {
+    RoundNavigation(
+        currentRound = 10,
+        season = 2025,
+        totalRounds = 22,
+        isFavorite = false,
+        handleFavorite = {},
+        onNavigate = {}
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+fun RoundNavigationButtonPreview() {
+    RoundNavigationButton(
+        round = 2,
+        season = 2025,
+        isNextRound = true,
         onNavigate = {}
     )
 }
