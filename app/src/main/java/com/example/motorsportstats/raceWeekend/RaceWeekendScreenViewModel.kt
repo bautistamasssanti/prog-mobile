@@ -40,38 +40,7 @@ class RaceWeekendScreenViewModel @Inject constructor(
 ): ViewModel() {
 
     private val database = MotorsportStatsDatabase.getDatabase(context)
-
-    val favoritesRaceWeekends = database.favoriteRaceWeekendDao().getAllRaceWeekendsFavorites().asFlow()
-
-    fun addRaceWeekendToFavorites(
-        season: Int,
-        round: Int,
-        name: String,
-        raceDate: String
-    ) {
-        viewModelScope.launch {
-            if (!(favoritesRaceWeekends.first().any { it.season == season && it.round == round })) {
-                val raceWeekend = FavoriteRaceWeekend(
-                    season = season,
-                    round = round,
-                    name = name,
-                    raceDate = raceDate
-                )
-                database.favoriteRaceWeekendDao().addFavorite(raceWeekend)
-            }
-        }
-    }
-
-    fun removeRaceWeekendFromFavorites(
-        season: Int,
-        round: Int
-    ) {
-        viewModelScope.launch {
-            if (favoritesRaceWeekends.first().any { it.season == season && it.round == round }) {
-                database.favoriteRaceWeekendDao().deleteFavoriteBySeasonAndRound(season, round)
-            }
-        }
-    }
+    val favoriteRaceWeekends = database.favoriteRaceWeekendDao().getAllRaceWeekendsFavorites().asFlow()
 
     private var _year = MutableStateFlow(1950)
     private val year = _year.asStateFlow()
@@ -456,5 +425,35 @@ class RaceWeekendScreenViewModel @Inject constructor(
             year = year.value,
             round = round.value,
         )
+    }
+
+    fun addRaceWeekendToFavorites(
+        season: Int,
+        round: Int,
+        name: String,
+        raceDate: String
+    ) {
+        viewModelScope.launch {
+            if (!(favoriteRaceWeekends.first().any { it.season == season && it.round == round })) {
+                val raceWeekend = FavoriteRaceWeekend(
+                    season = season,
+                    round = round,
+                    name = name,
+                    raceDate = raceDate
+                )
+                database.favoriteRaceWeekendDao().addFavorite(raceWeekend)
+            }
+        }
+    }
+
+    fun removeRaceWeekendFromFavorites(
+        season: Int,
+        round: Int
+    ) {
+        viewModelScope.launch {
+            if (favoriteRaceWeekends.first().any { it.season == season && it.round == round }) {
+                database.favoriteRaceWeekendDao().deleteFavoriteBySeasonAndRound(season, round)
+            }
+        }
     }
 }

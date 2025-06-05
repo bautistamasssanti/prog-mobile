@@ -3,17 +3,21 @@ package com.example.motorsportstats.driver
 import android.content.Context
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.asFlow
 import androidx.lifecycle.viewModelScope
 
 import com.example.motorsportstats.apiManager.ApiServiceImpl
+import com.example.motorsportstats.data.entity.FavoriteDriver
 import com.example.motorsportstats.data.f1.Driver
 import com.example.motorsportstats.functions.getUrlEnd
+import com.example.motorsportstats.storage.MotorsportStatsDatabase
 
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.any
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -26,6 +30,9 @@ class DriverScreenViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val apiServiceImpl: ApiServiceImpl,
 ): ViewModel() {
+
+    private val database = MotorsportStatsDatabase.getDatabase(context)
+    val favoriteDrivers = database.favoriteDriverDao().getAllDriversFavorites().asFlow()
 
     private var _driverId = MutableStateFlow("")
     private val driverId = _driverId.asStateFlow()
@@ -102,6 +109,37 @@ class DriverScreenViewModel @Inject constructor(
 
     fun retryApiCall() {
         getDriver(driverId.value)
+    }
+
+    fun addDriverToFavorites(
+        driverId: String,
+        driverName: String,
+        driverSurname: String,
+        driverNationality: String,
+        driverNumber: String = "",
+        driverUrl: String = ""
+    ) {
+        viewModelScope.launch {
+            if (!(favoriteDrivers.first().any { it.driverId == driverId })) {
+                val favoriteDriver = FavoriteDriver(
+                    driverId = driverId,
+                    driverName = driverName,
+                    driverSurname = driverSurname,
+                    driverNationality = driverNationality,
+                    driverNumber = driverNumber,
+                    driverUrl = driverUrl
+                )
+                database.favoriteDriverDao().addFavorite(favoriteDriver)
+            }
+        }
+    }
+
+    fun removeDriverFromFavorites(driverId: String) {
+        viewModelScope.launch {
+            if (favoriteDrivers.first().any() { it.driverId == driverId }) {
+                database.favoriteDriverDao().deleteFavoriteByDriverId(driverId)
+            }
+        }
     }
 
 }

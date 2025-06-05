@@ -3,11 +3,14 @@ package com.example.motorsportstats.constructor
 import android.content.Context
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.asFlow
 import androidx.lifecycle.viewModelScope
 
 import com.example.motorsportstats.apiManager.ApiServiceImpl
+import com.example.motorsportstats.data.entity.FavoriteConstructor
 import com.example.motorsportstats.data.f1.Constructor
 import com.example.motorsportstats.functions.getUrlEnd
+import com.example.motorsportstats.storage.MotorsportStatsDatabase
 
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -25,6 +28,10 @@ class ConstructorViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val apiServiceImpl: ApiServiceImpl,
 ): ViewModel(){
+
+    private val database = MotorsportStatsDatabase.getDatabase(context)
+    val favoriteConstructors = database.favoriteConstructorDao().getAllConstructorsFavorites().asFlow()
+
     private var _constructorId = MutableStateFlow("")
     private val constructorId = _constructorId.asStateFlow()
 
@@ -99,5 +106,32 @@ class ConstructorViewModel @Inject constructor(
     fun retryApiCall() {
         _showRetry.value = false
         getConstructor(constructorId.value)
+    }
+
+    fun addConstructorToFavorites(
+        constructorId: String,
+        constructorName: String,
+        constructorNationality: String,
+        imageUrl: String
+    ) {
+        viewModelScope.launch {
+            if (!(favoriteConstructors.first().any { it.constructorId == constructorId })) {
+                val favoriteConstructor = FavoriteConstructor(
+                    constructorId = constructorId,
+                    constructorName = constructorName,
+                    nationality = constructorNationality,
+                    url = imageUrl
+                )
+                database.favoriteConstructorDao().addFavorite(favoriteConstructor)
+            }
+        }
+    }
+
+    fun removeConstructorFromFavorites(constructorId: String) {
+        viewModelScope.launch {
+            if (favoriteConstructors.first().any { it.constructorId == constructorId }) {
+                database.favoriteConstructorDao().deleteFavoriteByConstructorId(constructorId)
+            }
+        }
     }
 }

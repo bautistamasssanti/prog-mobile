@@ -1,5 +1,6 @@
 package com.example.motorsportstats.driver
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -10,9 +11,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
@@ -27,10 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 import androidx.hilt.navigation.compose.hiltViewModel
 
@@ -41,16 +43,13 @@ import com.example.motorsportstats.components.commons.CircularLoader
 import com.example.motorsportstats.components.commons.RetryLoad
 import com.example.motorsportstats.data.f1.Driver
 import com.example.motorsportstats.ui.theme.ImageSize
-import com.example.motorsportstats.ui.theme.LPadding
-import com.example.motorsportstats.ui.theme.LRadius
+import com.example.motorsportstats.ui.theme.MLPadding
 import com.example.motorsportstats.ui.theme.MPadding
 import com.example.motorsportstats.ui.theme.MRadius
 import com.example.motorsportstats.ui.theme.XSLineWidth
 import com.example.motorsportstats.ui.theme.SPadding
 import com.example.motorsportstats.ui.theme.SSpacing
 import com.example.motorsportstats.ui.theme.XSSpacing
-import com.example.motorsportstats.ui.theme.charcoal
-import com.example.motorsportstats.ui.theme.grey600
 import com.example.motorsportstats.ui.theme.red200
 import com.example.motorsportstats.ui.theme.red400
 
@@ -64,10 +63,28 @@ fun DriverScreen(
     LaunchedEffect (key1 = driverId) {
         viewModel.getDriver(driverId)
     }
+    val favoriteDrivers by viewModel.favoriteDrivers.collectAsState(listOf())
     val driver by viewModel.driver.collectAsState()
     val isLoading by viewModel.loading.collectAsState()
     val isRetry by viewModel.showRetry.collectAsState()
     val imageUrl by viewModel.driverImageUrl.collectAsState()
+    val isFavorite = favoriteDrivers.any { it.driverId == driverId }
+    fun handleFavoriteToggle() {
+        if (isFavorite) {
+            viewModel.removeDriverFromFavorites(
+                driverId = driverId
+            )
+        } else {
+            viewModel.addDriverToFavorites(
+                driverId = driverId,
+                driverName = driver.givenName,
+                driverSurname = driver.familyName,
+                driverNationality = driver.nationality,
+                driverNumber = driver.permanentNumber,
+                driverUrl = imageUrl
+            )
+        }
+    }
     Column {
         if (isLoading) {
             CircularLoader()
@@ -78,7 +95,10 @@ fun DriverScreen(
         } else {
             DriverCard(
                 driver = driver,
-                imageUrl = imageUrl
+                imageUrl = imageUrl,
+                isFavorite = isFavorite,
+                handleFavorite = { handleFavoriteToggle() },
+                onNavigate = onNavigate
             )
         }
     }
@@ -88,12 +108,13 @@ fun DriverScreen(
 fun DriverCard(
     driver: Driver,
     imageUrl: String = "",
+    isFavorite: Boolean = false,
+    handleFavorite: () -> Unit,
+    onNavigate: (String) -> Unit
 ) {
-    val dividerPadding = if (driver.permanentNumber.isNotEmpty()) {
-        LPadding
-    } else {
-        0.dp
-    }
+    val favoriteIcon = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder
+    val favoriteIconColor = if (isFavorite) red400 else MaterialTheme.colorScheme.secondary
+
     Card (
         modifier = Modifier
             .fillMaxWidth()
@@ -106,10 +127,10 @@ fun DriverCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(IntrinsicSize.Min)
-
         ){
             Column (
-                horizontalAlignment = Alignment.End
+                horizontalAlignment = Alignment.End,
+                modifier = Modifier.width(IntrinsicSize.Max)
             ){
                 SubcomposeAsyncImage(
                     model = imageUrl,
@@ -123,27 +144,32 @@ fun DriverCard(
                         .height(ImageSize * 1.5f)
                         .clip(RoundedCornerShape(topStart = MRadius)),
                 )
-                Row (
+                Row(
                     modifier = Modifier
-                        .padding(start = MPadding, end = 0.dp, bottom = 0.dp, top = SPadding),
-                ){
+                        .padding(top = SPadding)
+                        .width(ImageSize)//mantain size compared to image
+                    ,
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Icon(
+                        imageVector = favoriteIcon,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .padding(horizontal = SPadding, vertical = MLPadding)
+                            .clickable { handleFavorite() },
+                        tint = favoriteIconColor
+                    )
                     if (driver.permanentNumber.isNotEmpty()) {
                         Text(
                             text = driver.permanentNumber,
-                            style = TextStyle(
-                                color = red200.copy(alpha = 0.4f),
-                                fontSize = 75.sp//don't know if leave hardcoded or not
-                            )
+                            style = MaterialTheme.typography.displayLarge,
+                            color = red200.copy(alpha = 0.4f),
                         )
                     }
                 }
-
             }
-            Row (
-                Modifier.padding(
-                    bottom = dividerPadding
-                )
-            ) {
+            Row {
                 VerticalDivider(
                     thickness = XSLineWidth,
                     color = red400
@@ -191,7 +217,11 @@ fun DriverCardPreview() {
             driverId = "leclerc",
             givenName = "Charles",
             familyName = "Leclerc",
+            permanentNumber = "16"
         ),
-        imageUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/2024-08-25_Motorsport%2C_Formel_1%2C_Gro%C3%9Fer_Preis_der_Niederlande_2024_STP_3978_by_Stepro_%28cropped2%29.jpg/330px-2024-08-25_Motorsport%2C_Formel_1%2C_Gro%C3%9Fer_Preis_der_Niederlande_2024_STP_3978_by_Stepro_%28cropped2%29.jpg"
+        imageUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/2024-08-25_Motorsport%2C_Formel_1%2C_Gro%C3%9Fer_Preis_der_Niederlande_2024_STP_3978_by_Stepro_%28cropped2%29.jpg/330px-2024-08-25_Motorsport%2C_Formel_1%2C_Gro%C3%9Fer_Preis_der_Niederlande_2024_STP_3978_by_Stepro_%28cropped2%29.jpg",
+        isFavorite = false,
+        handleFavorite = {},
+        onNavigate = {}
     )
 }

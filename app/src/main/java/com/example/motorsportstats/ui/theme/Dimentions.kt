@@ -5,6 +5,7 @@ import androidx.compose.ui.unit.dp
 val XSPadding = 2.dp
 val SPadding = 4.dp
 val MPadding = 8.dp
+val MLPadding = 12.dp
 val LPadding = 16.dp
 val XLPadding = 32.dp
 
@@ -27,8 +28,6 @@ val MLineWidth = 8.dp
 val LLineWidth = 16.dp
 val XLLineWidth = 32.dp
 
-val ImageSize = 125.dp
-
 val XSCarouselCardHeight = 200.dp
 val SCarouselCardHeight = 300.dp
 val MCarouselCardHeight = 400.dp
@@ -40,4 +39,7 @@ val SListHeight = 300.dp
 val MListHeight = 400.dp
 val LListHeight = 500.dp
 val XLListHeight = 600.dp
+
+val ImageSize = 125.dp
+val FavoriteIcon = 32.dp
 

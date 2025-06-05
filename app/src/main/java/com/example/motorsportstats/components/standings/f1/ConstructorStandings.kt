@@ -64,7 +64,7 @@ fun ConstructorStandings(
             if (index != standings.lastIndex) {
                 HorizontalDivider(
                     thickness = XSLineWidth,
-                    color = charcoal
+                    color = MaterialTheme.colorScheme.secondary
                 )
             }
         }

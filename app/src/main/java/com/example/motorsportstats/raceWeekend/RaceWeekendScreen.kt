@@ -84,7 +84,7 @@ fun RaceWeekendScreen(
         viewModel.getRaceData(season, round)
     }
 
-    val favoritesRaceWeekend by viewModel.favoritesRaceWeekends.collectAsState(listOf())
+    val favoriteRaceWeekends by viewModel.favoriteRaceWeekends.collectAsState(listOf())
     val raceWeekend by viewModel.raceWeekend.collectAsState()
     val totalRounds by viewModel.lastRoundOfSeason.collectAsState()
     val raceResults by viewModel.raceResults.collectAsState()
@@ -103,7 +103,7 @@ fun RaceWeekendScreen(
     val showResults = raceResults.isNotEmpty() || constructorsRaceResults.isNotEmpty() ||
             qualifyingResults.isNotEmpty() || sprintResults.isNotEmpty()
 
-    val isFavorite = favoritesRaceWeekend.any { it.season == season && it.round == round }
+    val isFavorite = favoriteRaceWeekends.any { it.season == season && it.round == round }
 
     fun handleFavoriteToggle() {
         if (isFavorite) {
@@ -538,8 +538,8 @@ fun RoundNavigation(
 ) {
     val showPreviousRound = currentRound > 1
     val showNextRound = currentRound < totalRounds
-    val favouriteIcon = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder
-    val favouriteIconColor = if (isFavorite) red400 else MaterialTheme.colorScheme.secondary
+    val favoriteIcon = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder
+    val favoriteIconColor = if (isFavorite) red400 else MaterialTheme.colorScheme.secondary
     val arrangement = if (showNextRound && showPreviousRound) {
         Arrangement.SpaceBetween
     } else if (showNextRound) {
@@ -574,14 +574,14 @@ fun RoundNavigation(
 //            )
         }
         Icon(
-            imageVector = favouriteIcon,
+            imageVector = favoriteIcon,
             contentDescription = null,
             modifier = Modifier
                 .weight(0.2f)
                 .padding(SPadding)
                 .clickable { handleFavorite() }
             ,
-            tint = favouriteIconColor
+            tint = favoriteIconColor
         )
         Row (
             horizontalArrangement = Arrangement.spacedBy(SSpacing,Alignment.Start),

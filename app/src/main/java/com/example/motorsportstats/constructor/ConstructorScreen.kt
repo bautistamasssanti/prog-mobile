@@ -1,14 +1,19 @@
 package com.example.motorsportstats.constructor
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 
@@ -33,11 +38,11 @@ import com.example.motorsportstats.components.commons.CircularLoader
 import com.example.motorsportstats.components.commons.RetryLoad
 import com.example.motorsportstats.data.f1.Constructor
 import com.example.motorsportstats.ui.theme.LRadius
+import com.example.motorsportstats.ui.theme.MPadding
 import com.example.motorsportstats.ui.theme.SPadding
 import com.example.motorsportstats.ui.theme.SSpacing
 import com.example.motorsportstats.ui.theme.XLPadding
 import com.example.motorsportstats.ui.theme.XSLineWidth
-import com.example.motorsportstats.ui.theme.grey600
 import com.example.motorsportstats.ui.theme.red400
 
 
@@ -50,10 +55,24 @@ fun ConstructorScreen(
     LaunchedEffect (key1 = constructorId) {
         viewModel.getConstructor(constructorId)
     }
+    val favoriteConstructors by viewModel.favoriteConstructors.collectAsState(listOf())
     val constructor by viewModel.constructor.collectAsState()
     val constructorImageUrl by viewModel.constructorImageUrl.collectAsState()
     val isLoading by viewModel.loading.collectAsState()
     val isRetry by viewModel.showRetry.collectAsState()
+    val isFavorite = favoriteConstructors.any { it.constructorId == constructorId }
+    fun handleFavoriteToggle() {
+        if (isFavorite) {
+            viewModel.removeConstructorFromFavorites(constructorId)
+        } else {
+            viewModel.addConstructorToFavorites(
+                constructorId = constructorId,
+                constructorName = constructor.name,
+                constructorNationality = constructor.nationality,
+                imageUrl = constructorImageUrl
+            )
+        }
+    }
 
     Column {
         if (isLoading) {
@@ -65,7 +84,10 @@ fun ConstructorScreen(
         } else {
             ConstructorCard(
                 constructor = constructor,
-                imageUrl = constructorImageUrl
+                imageUrl = constructorImageUrl,
+                isFavorite = isFavorite,
+                handleFavorite = { handleFavoriteToggle() },
+                onNavigate = onNavigate
             )
         }
     }
@@ -75,7 +97,14 @@ fun ConstructorScreen(
 fun ConstructorCard(
     constructor: Constructor,
     imageUrl: String = "",
+    isFavorite: Boolean = false,
+    handleFavorite: () -> Unit,
+    onNavigate: (String) -> Unit
     ) {
+
+    val favoriteIcon = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder
+    val favoriteIconColor = if (isFavorite) red400 else MaterialTheme.colorScheme.secondary
+
     Card (
         modifier = Modifier
             .fillMaxWidth()
@@ -86,17 +115,18 @@ fun ConstructorCard(
     ){
         Column (
             modifier = Modifier
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .padding(
+                    horizontal = XLPadding,
+                    vertical = MPadding
+                )
+            ,
             verticalArrangement = Arrangement.spacedBy(SSpacing),
         ){
             if(imageUrl.isNotEmpty()) {
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            vertical = 0.dp,
-                            horizontal = XLPadding,
-                        ),
+                        .fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(SSpacing),
                 ) {
                     SubcomposeAsyncImage(
@@ -117,15 +147,7 @@ fun ConstructorCard(
                     )
                 }
             }
-            Column (
-                modifier = Modifier
-                    .padding(
-                        top = 0.dp,
-                        bottom = XLPadding,
-                        start = XLPadding,
-                        end = XLPadding
-                    )
-            ){
+            Column {
                 Text(
                     text = constructor.name,
                     style = MaterialTheme.typography.displaySmall
@@ -136,6 +158,14 @@ fun ConstructorCard(
                     color = MaterialTheme.colorScheme.secondary
                 )
             }
+            Icon(
+                imageVector = favoriteIcon,
+                contentDescription = null,
+                modifier = Modifier
+                    .padding(bottom = SPadding)
+                    .clickable { handleFavorite() },
+                tint = favoriteIconColor
+            )
         }
     }
 }
@@ -150,6 +180,9 @@ fun ConstructorCardPreview() {
             name = "Ferrari",
             nationality = "Italian"
         ),
-        imageUrl = "https://upload.wikimedia.org/wikipedia/en/thumb/d/df/Scuderia_Ferrari_HP_logo_24.svg/330px-Scuderia_Ferrari_HP_logo_24.svg.png"
+        imageUrl = "https://upload.wikimedia.org/wikipedia/en/thumb/d/df/Scuderia_Ferrari_HP_logo_24.svg/330px-Scuderia_Ferrari_HP_logo_24.svg.png",
+        isFavorite = false,
+        handleFavorite = {},
+        onNavigate = {}
     )
 }
