@@ -20,6 +20,7 @@ import com.example.motorsportstats.home.HomeScreen
 import com.example.motorsportstats.raceWeekend.RaceWeekendScreen
 import com.example.motorsportstats.season.SeasonScreen
 import com.example.motorsportstats.seasons.SeasonsScreen
+import com.example.motorsportstats.user.UserScreen
 
 
 @Composable
@@ -36,11 +37,19 @@ fun NavHostComposable(innerPadding: PaddingValues, navController: NavHostControl
                 onNavigate = { navController.navigate(it) }
             )
         }
+
+        composable(route = MotorsportStatsScreen.User.name) {
+            UserScreen (
+                onNavigate = { navController.navigate(it) }
+            )
+        }
+
         composable(route = MotorsportStatsScreen.Seasons.name) {
             SeasonsScreen (
                 onNavigate = { navController.navigate(it) }
             )
         }
+
         composable(
             route = "${MotorsportStatsScreen.Season.name}/{season}",
             arguments = listOf(navArgument("season") { type = NavType.StringType })

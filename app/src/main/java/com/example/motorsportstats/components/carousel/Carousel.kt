@@ -27,7 +27,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.util.lerp
 import com.example.motorsportstats.ui.theme.LPadding
-import com.example.motorsportstats.ui.theme.MCarouselCardHeight
+import com.example.motorsportstats.ui.theme.MCardHeight
 import com.example.motorsportstats.ui.theme.MPadding
 import com.example.motorsportstats.ui.theme.SPadding
 import kotlin.math.absoluteValue
@@ -36,7 +36,7 @@ import kotlin.math.absoluteValue
 fun Carousel(
     items: List<@Composable () -> Unit>,
     modifier: Modifier = Modifier,
-    pageSize: Dp = MCarouselCardHeight,
+    pageSize: Dp = MCardHeight,
     color: Color = Color.Transparent
 ) {
     val pagerState = rememberPagerState(pageCount = { items.size })
@@ -117,7 +117,7 @@ fun CarouselPreview() {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = SPadding),
-        pageSize = MCarouselCardHeight,
+        pageSize = MCardHeight,
         color = MaterialTheme.colorScheme.surface
     )
 }

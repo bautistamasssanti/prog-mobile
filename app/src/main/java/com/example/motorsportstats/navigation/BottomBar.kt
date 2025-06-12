@@ -4,7 +4,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Person
 
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -37,7 +39,13 @@ fun BottomBar(
         Icons.AutoMirrored.Outlined.List
     )
 
-    val tabBarItems = listOf(homeTab, seasonsTab)
+    val userTab = TabBarItem(
+        MotorsportStatsScreen.User.name,
+        Icons.Filled.Person,
+        Icons.Outlined.Person
+    )
+
+    val tabBarItems = listOf(homeTab, seasonsTab, userTab)
     TabView(tabBarItems, onNavigate)
 }
 

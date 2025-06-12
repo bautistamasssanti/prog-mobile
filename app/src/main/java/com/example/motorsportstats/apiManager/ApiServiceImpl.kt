@@ -537,6 +537,63 @@ class ApiServiceImpl @Inject constructor(){
         })
     }
 
+    fun getDriverLastRaces(
+        driverId: String,
+        amountOfRounds: Int,
+        context: Context,
+        onSuccess: (List<Race>) -> Unit,
+        onFail: () -> Unit,
+        loadingFinished: () -> Unit,
+    ) {
+        val retrofit = Retrofit.Builder()
+            .baseUrl(context.getString(R.string.base_f1_url))
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+        val service: ApiService = retrofit.create(ApiService::class.java)
+
+        // fisrt request to obtain the amount of races the driver has participated in
+        val firstCall: Call<RaceResultsResponse> = service.getDriverResults(driverId, 1, 0)
+        firstCall.enqueue(object : Callback<RaceResultsResponse> {
+            override fun onResponse(
+                response: retrofit.Response<RaceResultsResponse>,
+                retrofit: Retrofit?
+            ) {
+                if (response.isSuccess) {
+                    val total = response.body().MRData.total
+                    val offset = (total.toInt() - amountOfRounds).coerceAtLeast(0)
+                    // second request to obtain the last races he participated in
+                    val lastResultsCall = service.getDriverResults(driverId, amountOfRounds, offset)
+                    lastResultsCall.enqueue(object : Callback<RaceResultsResponse> {
+                        override fun onResponse(
+                            response: retrofit.Response<RaceResultsResponse>,
+                            retrofit: Retrofit?
+                        ) {
+                            loadingFinished()
+                            if (response.isSuccess && response.body().MRData.RaceTable.Races.isNotEmpty()) {
+                                onSuccess(response.body().MRData.RaceTable.Races)
+                            } else {
+                                onFail()
+                            }
+                        }
+                        override fun onFailure(t: Throwable) {
+                            Toast.makeText(context, "Error: ${t.message}", Toast.LENGTH_LONG).show()
+                            loadingFinished()
+                            onFail()
+                        }
+                    })
+                } else {
+                    loadingFinished()
+                    onFail()
+                }
+            }
+            override fun onFailure(t: Throwable) {
+                Toast.makeText(context, "Error: ${t.message}", Toast.LENGTH_LONG).show()
+                loadingFinished()
+                onFail()
+            }
+        })
+    }
+
     fun getDriver(
         driverId: String,
         context: Context,

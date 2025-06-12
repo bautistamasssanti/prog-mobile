@@ -40,7 +40,6 @@ import com.example.motorsportstats.ui.theme.MRadius
 import com.example.motorsportstats.ui.theme.MSpacing
 import com.example.motorsportstats.ui.theme.SPadding
 import com.example.motorsportstats.ui.theme.XSLineWidth
-import com.example.motorsportstats.ui.theme.charcoal
 import com.example.motorsportstats.ui.theme.red400
 import com.example.motorsportstats.ui.theme.seaShell
 

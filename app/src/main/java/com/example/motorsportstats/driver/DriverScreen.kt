@@ -81,7 +81,7 @@ fun DriverScreen(
                 driverSurname = driver.familyName,
                 driverNationality = driver.nationality,
                 driverNumber = driver.permanentNumber,
-                driverUrl = imageUrl
+                driverUrl = driver.url
             )
         }
     }

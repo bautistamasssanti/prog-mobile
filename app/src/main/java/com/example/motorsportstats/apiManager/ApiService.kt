@@ -57,6 +57,13 @@ interface ApiService {
         @Query("limit") limit: Int
     ): Call<RaceResultsResponse>
 
+    @GET("drivers/{driverId}/results")
+    fun getDriverResults(
+        @Path("driverId") driverId: String,
+        @Query("limit") limit: Int,
+        @Query("offset") offset: Int
+    ): Call<RaceResultsResponse>
+
     @GET("{year}/{round}/qualifying")
     fun getQualifyingResults(
         @Path("year") year: Int,

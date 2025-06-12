@@ -56,4 +56,9 @@
     <string name="next">Next</string>
     <string name="round">Round</string>
     <string name="of">Of</string>
+    <string name="favorite">Favorite</string>
+    <string name="no_favorite_drivers">You have not added any drivers to your favorites yet</string>
+    <string name="last">Last</string>
+    <string name="p">P</string>
+    <string name="see_page">See page</string>
 </resources>

@@ -65,7 +65,7 @@ import com.example.motorsportstats.ui.theme.MPadding
 import com.example.motorsportstats.ui.theme.MSpacing
 import com.example.motorsportstats.ui.theme.SPadding
 import com.example.motorsportstats.ui.theme.SSpacing
-import com.example.motorsportstats.ui.theme.XLCarouselCardHeight
+import com.example.motorsportstats.ui.theme.XLCardHeight
 import com.example.motorsportstats.ui.theme.XLListHeight
 import com.example.motorsportstats.ui.theme.XLPadding
 import com.example.motorsportstats.ui.theme.XSLineWidth
@@ -200,7 +200,7 @@ fun RaceWeekendScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = SPadding),
-                                pageSize = XLCarouselCardHeight,
+                                pageSize = XLCardHeight,
                                 color = MaterialTheme.colorScheme.surface
                             )
                         }
