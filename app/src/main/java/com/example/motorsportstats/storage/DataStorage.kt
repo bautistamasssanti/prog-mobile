@@ -7,18 +7,21 @@ import androidx.room.RoomDatabase
 import com.example.motorsportstats.data.dao.FavoriteConstructorDao
 import com.example.motorsportstats.data.dao.FavoriteDriverDao
 import com.example.motorsportstats.data.dao.FavoriteRaceWeekendDao
+import com.example.motorsportstats.data.dao.SessionNotificationDao
 import com.example.motorsportstats.data.entity.FavoriteConstructor
 import com.example.motorsportstats.data.entity.FavoriteDriver
 import com.example.motorsportstats.data.entity.FavoriteRaceWeekend
+import com.example.motorsportstats.data.entity.SessionNotification
 
 @Database(
-    entities = [FavoriteRaceWeekend::class, FavoriteDriver::class, FavoriteConstructor::class],
-    version = 2,
+    entities = [FavoriteRaceWeekend::class, FavoriteDriver::class, FavoriteConstructor::class, SessionNotification::class],
+    version = 4,
 )
 abstract class MotorsportStatsDatabase : RoomDatabase() {
     abstract fun favoriteRaceWeekendDao(): FavoriteRaceWeekendDao
     abstract fun favoriteDriverDao(): FavoriteDriverDao
     abstract fun favoriteConstructorDao(): FavoriteConstructorDao
+    abstract fun sessionNotificationDao(): SessionNotificationDao
 
     companion object {
         @Volatile

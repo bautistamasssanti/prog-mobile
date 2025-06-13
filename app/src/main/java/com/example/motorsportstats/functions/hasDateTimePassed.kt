@@ -1,5 +1,7 @@
 package com.example.motorsportstats.functions
 
+import com.example.motorsportstats.data.f1.weekend.Session
+import java.text.SimpleDateFormat
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -7,6 +9,8 @@ import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
+import java.util.Locale
+import java.util.TimeZone
 
 fun hasDateTimePassed(adjustedDateTime: ZonedDateTime): Boolean {
     val now = ZonedDateTime.now(ZoneId.systemDefault()) // Hora actual en la zona del dispositivo

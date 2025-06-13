@@ -1,6 +1,8 @@
 package com.example.motorsportstats.user
 
+import android.os.Build
 import android.util.Log
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +58,7 @@ import com.example.motorsportstats.data.f1.race.Race
 import com.example.motorsportstats.data.f1.race.Result
 import com.example.motorsportstats.data.f1.race.Time
 import com.example.motorsportstats.navigation.MotorsportStatsScreen
+import com.example.motorsportstats.notification.SessionNotifications
 import com.example.motorsportstats.ui.theme.ImageSize
 import com.example.motorsportstats.ui.theme.MCardHeight
 import com.example.motorsportstats.ui.theme.MPadding
@@ -72,6 +75,7 @@ import com.example.motorsportstats.ui.theme.red400
 import com.example.motorsportstats.ui.theme.silver
 import java.util.Locale
 
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @Composable
 fun UserScreen(
     onNavigate: (String) -> Unit
@@ -88,6 +92,9 @@ fun UserScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn {
+            item {
+                SessionNotifications()
+            }
             if (favoriteDrivers.isNotEmpty()) {
                 item {
                     FavoriteDrivers(

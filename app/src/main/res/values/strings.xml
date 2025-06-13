@@ -61,4 +61,17 @@
     <string name="last">Last</string>
     <string name="p">P</string>
     <string name="see_page">See page</string>
+    <string name="fetching_data">Fetching data</string>
+    <string name="no_notifications">No sessions to notify at this time</string>
+    <string name="saving_notifications">Saving notifications</string>
+    <string name="notifications_saved">Notifications saved</string>
+    <string name="starting_soon">Starting soon</string>
+    <string name="FP1_shortened">FP1</string>
+    <string name="FP2_shortened">FP2</string>
+    <string name="FP3_shortened">FP3</string>
+    <string name="race_weekend">Race weekend</string>
+    <string name="session">Session</string>
+    <string name="starts_in">Starts in 15 minutes</string>
+    <string name="at">At</string>
+
 </resources>

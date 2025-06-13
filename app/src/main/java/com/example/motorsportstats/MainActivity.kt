@@ -1,5 +1,7 @@
 package com.example.motorsportstats
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -15,12 +17,14 @@ import androidx.fragment.app.FragmentActivity
 import com.example.motorsportstats.home.HomeScreen
 import com.example.motorsportstats.navigation.BottomBar
 import com.example.motorsportstats.navigation.NavHostComposable
+import com.example.motorsportstats.notification.notificationChannelID
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        createNotificationChannel()
         enableEdgeToEdge()
         setContent {
             val navController = rememberNavController()
@@ -37,20 +41,15 @@ class MainActivity : FragmentActivity() {
             }
         }
     }
-}
 
-@Preview(showBackground = true)
-@Composable
-fun MainActivityPreview() {
-    MotorsportStatsTheme {
-        HomeScreen {}
+    private fun createNotificationChannel() {
+        val notificationChannel = NotificationChannel(
+            notificationChannelID,
+            "Motorsport Stats Notification",
+            NotificationManager.IMPORTANCE_HIGH
+        )
+        val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+
+        notificationManager.createNotificationChannel(notificationChannel)
     }
 }
-
-//@Composable
-//fun Greeting(name: String, modifier: Modifier = Modifier) {
-//    Text(
-//        text = "Hello $name!",
-//        modifier = modifier
-//    )
-//}
