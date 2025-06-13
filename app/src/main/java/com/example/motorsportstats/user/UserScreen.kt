@@ -245,18 +245,18 @@ fun FavoriteDriverData(
         LaunchedEffect(imageUrl) {
             url = imageUrl
         }
-        if (driver.driverNumber.isNotEmpty()) {
-//            Text(
-//                text = driver.driverNumber,
-//                modifier = Modifier.align(Alignment.BottomEnd),
-//               style = TextStyle(
-//                   fontSize = 250.sp,
-//                   fontWeight = FontWeight.Bold,
-//                   fontFamily = FontFamily.Monospace,
-//                   color = red400.copy(alpha = 0.2f)
-//               )
-//            )
-        }
+//        if (driver.driverNumber.isNotEmpty()) {
+////            Text(
+////                text = driver.driverNumber,
+////                modifier = Modifier.align(Alignment.BottomEnd),
+////               style = TextStyle(
+////                   fontSize = 250.sp,
+////                   fontWeight = FontWeight.Bold,
+////                   fontFamily = FontFamily.Monospace,
+////                   color = red400.copy(alpha = 0.2f)
+////               )
+////            )
+//        }
         Column {
             Text(
                 text = "${driver.driverName} ${driver.driverSurname}",

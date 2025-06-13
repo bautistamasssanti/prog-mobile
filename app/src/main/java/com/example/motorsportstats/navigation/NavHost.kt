@@ -1,5 +1,7 @@
 package com.example.motorsportstats.navigation
 
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -23,6 +25,7 @@ import com.example.motorsportstats.seasons.SeasonsScreen
 import com.example.motorsportstats.user.UserScreen
 
 
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @Composable
 fun NavHostComposable(innerPadding: PaddingValues, navController: NavHostController){
     NavHost(
