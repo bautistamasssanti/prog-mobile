@@ -8,6 +8,7 @@ val MPadding = 8.dp
 val MLPadding = 12.dp
 val LPadding = 16.dp
 val XLPadding = 32.dp
+val XXLPadding = 64.dp
 
 val XSSpacing = 2.dp
 val SSpacing = 4.dp
@@ -40,6 +41,14 @@ val SListHeight = 300.dp
 val MListHeight = 400.dp
 val LListHeight = 500.dp
 val XLListHeight = 600.dp
+
+val XSIcon = 12.dp
+val SIcon = 16.dp
+val MIcon = 24.dp
+val LIcon = 32.dp
+val XLIcon = 48.dp
+val XXLIcon = 64.dp
+val XXXLIcon = 96.dp
 
 val ImageSize = 125.dp
 val FavoriteIcon = 32.dp

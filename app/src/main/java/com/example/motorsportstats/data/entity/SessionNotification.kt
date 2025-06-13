@@ -10,6 +10,7 @@ data class SessionNotification (
     val id: Long = 0,
     val notificationId: Int,
     val raceName: String,
+    val circuitName: String,
     val season: String,
     val round: String,
     val notificationSessionType: NotificationSession

@@ -25,7 +25,7 @@ import com.example.motorsportstats.seasons.SeasonsScreen
 import com.example.motorsportstats.user.UserScreen
 
 
-@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+@RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 @Composable
 fun NavHostComposable(innerPadding: PaddingValues, navController: NavHostController){
     NavHost(

@@ -6,6 +6,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.asFlow
 import androidx.lifecycle.viewModelScope
 import com.example.motorsportstats.R
 import com.example.motorsportstats.apiManager.ApiServiceImpl
@@ -36,6 +37,7 @@ class ScheduleNotificationViewModel @Inject constructor(
 ): ViewModel() {
 
     private val database = MotorsportStatsDatabase.getDatabase(context)
+    val savedNotifications = database.sessionNotificationDao().getAllSessionNotifications().asFlow()
 
     private var _lastRace = MutableStateFlow(Race())
 
@@ -50,8 +52,12 @@ class ScheduleNotificationViewModel @Inject constructor(
     private var _notificationSchedulingStatus = MutableStateFlow("")
     val notificationSchedulingStatus = _notificationSchedulingStatus
 
+    private var _scheduledNotificationsCount = MutableStateFlow(0)
+    val scheduledNotificationsCount = _scheduledNotificationsCount
+
     @SuppressLint("ScheduleExactAlarm")
     fun scheduleSessionNotifications() {
+//        scheduleTestNotification()
         viewModelScope.launch {
             _isLoadingSessionNotifications.emit(true)
             _showLoadingSessionNotificationsRetry.emit(false)
@@ -118,34 +124,42 @@ class ScheduleNotificationViewModel @Inject constructor(
                     pendingIntent
                 )
                 viewModelScope.launch {
-                    database.sessionNotificationDao().addSessionNotification(
-                        SessionNotification(
-                            notificationId = notificationId,
-                            raceName = notificationData.raceName,
-                            season = notificationData.season,
-                            round = notificationData.round,
-                            notificationSessionType = notificationData.notificationSessionType
-                        )
-                    )
+                    try {
+                        val exists = PendingIntent.getBroadcast(
+                            context,
+                            notificationId,
+                            intent,
+                            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+                        ) != null
+                        if (exists) {
+                            database.sessionNotificationDao().addSessionNotification(
+                                SessionNotification(
+                                    notificationId = notificationId,
+                                    raceName = notificationData.raceName,
+                                    circuitName = notificationData.circuitName,
+                                    season = notificationData.season,
+                                    round = notificationData.round,
+                                    notificationSessionType = notificationData.notificationSessionType
+                                )
+                            )
+                        }
+                    } catch (_: Exception) {
+                    }
                 }
             }
         }
     }
 
     private fun generateNotificationId(sessionNotificationData: SessionNotificationData): Int {
-        // Generar ID único basado en los datos de la notificación
         return "${sessionNotificationData.season}_${sessionNotificationData.round}_${sessionNotificationData.notificationSessionType.name}".hashCode()
     }
 
     private fun parseSessionDateTime(session: Session): Long {
         return try {
-            // Si no hay tiempo, usar solo la fecha (asumiendo medianoche)
             val timeToUse = session.time ?: "00:00:00Z"
 
-            // Usar la función existente para obtener el string formateado
             val formattedDateTime = adjustDateTimeToDeviceTimeZoneString(session.date, timeToUse)
 
-            // Parsear el string formateado a timestamp
             val formatter = if (timeToUse == "00:00:00Z") {
                 DateTimeFormatter.ofPattern("yyyy/MM/dd")
             } else {
@@ -307,5 +321,51 @@ class ScheduleNotificationViewModel @Inject constructor(
                 sessions
             }
     }
+
+//    fun scheduleTestNotification() {
+//        viewModelScope.launch {
+//            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+//            val notificationData = SessionNotificationData(
+//                raceName = "Test Race",
+//                season = "2024",
+//                round = "0",
+//                circuitName = "Test Circuit",
+//                notificationSessionType = NotificationSession.RACE,
+//                sessionDate = Session(date = "2024/01/01", time = "00:00:00Z")
+//            )
+//            val intent = Intent(context, NotificationReceiver::class.java).apply {
+//                putExtra("race_name", notificationData.raceName)
+//                putExtra("session_type", notificationData.notificationSessionType.name)
+//                putExtra("circuit_name", notificationData.circuitName)
+//                putExtra("round", notificationData.round)
+//                putExtra("season", notificationData.season)
+//            }
+//            val notificationId = generateNotificationId(notificationData)
+//            val pendingIntent = PendingIntent.getBroadcast(
+//                context,
+//                notificationId,
+//                intent,
+//                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+//            )
+//            val triggerTime = System.currentTimeMillis() + 5000 // 5 segundos
+//            alarmManager.setExactAndAllowWhileIdle(
+//                AlarmManager.RTC_WAKEUP,
+//                triggerTime,
+//                pendingIntent
+//            )
+//            try {
+//                database.sessionNotificationDao().addSessionNotification(
+//                    SessionNotification(
+//                        notificationId = notificationId,
+//                        raceName = notificationData.raceName,
+//                        circuitName = notificationData.circuitName,
+//                        season = notificationData.season,
+//                        round = notificationData.round,
+//                        notificationSessionType = notificationData.notificationSessionType
+//                    )
+//                )
+//            } catch (_: Exception) {}
+//        }
+//    }
 
 }

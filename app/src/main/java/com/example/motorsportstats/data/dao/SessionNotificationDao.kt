@@ -28,4 +28,6 @@ interface SessionNotificationDao {
     @Query("SELECT * FROM session_notifications")
     fun getAllSessionNotifications(): LiveData<List<SessionNotification>>
 
+    @Query("SELECT * FROM session_notifications WHERE notificationId = :notificationId LIMIT 1")
+    fun getSessionNotificationById(notificationId: Int): SessionNotification
 }

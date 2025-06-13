@@ -73,5 +73,13 @@
     <string name="session">Session</string>
     <string name="starts_in">Starts in 15 minutes</string>
     <string name="at">At</string>
+    <string name="authentication">Authentication</string>
+    <string name="authentication_text">Authenticate yourself in order to modify favorites</string>
+    <string name="authentication_failed">The authentication failed, try again.</string>
+    <string name="authentication_error">There was an error in the authentication.</string>
+    <string name="notifications">Notifications</string>
+    <string name="sign_out">Sign out</string>
+    <string name="log_in_text">Log in to access your profile</string>
+    <string name="log_in">Log in</string>
 
 </resources>

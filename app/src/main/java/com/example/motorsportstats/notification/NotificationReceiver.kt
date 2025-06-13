@@ -20,7 +20,7 @@ class NotificationReceiver : BroadcastReceiver() {
         val sessionTypeString = intent.getStringExtra("session_type") ?: "RACE"
         val circuitName = intent.getStringExtra("circuit_name") ?: "Circuit"
         val round = intent.getStringExtra("round") ?: "1"
-        val season = intent.getStringExtra("season") ?: "2024"
+        val season = intent.getStringExtra("season") ?: "1950"
 
         // Convertir string a enum
         val sessionType = try {

@@ -15,7 +15,7 @@ import com.example.motorsportstats.data.entity.SessionNotification
 
 @Database(
     entities = [FavoriteRaceWeekend::class, FavoriteDriver::class, FavoriteConstructor::class, SessionNotification::class],
-    version = 4,
+    version = 6,
 )
 abstract class MotorsportStatsDatabase : RoomDatabase() {
     abstract fun favoriteRaceWeekendDao(): FavoriteRaceWeekendDao

@@ -26,11 +26,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 
@@ -69,10 +71,13 @@ fun DriverScreen(
     val isRetry by viewModel.showRetry.collectAsState()
     val imageUrl by viewModel.driverImageUrl.collectAsState()
     val isFavorite = favoriteDrivers.any { it.driverId == driverId }
+    val context = LocalContext.current
+
     fun handleFavoriteToggle() {
         if (isFavorite) {
             viewModel.removeDriverFromFavorites(
-                driverId = driverId
+                driverId = driverId,
+                context = context
             )
         } else {
             viewModel.addDriverToFavorites(
@@ -81,7 +86,8 @@ fun DriverScreen(
                 driverSurname = driver.familyName,
                 driverNationality = driver.nationality,
                 driverNumber = driver.permanentNumber,
-                driverUrl = driver.url
+                driverUrl = driver.url,
+                context = context
             )
         }
     }
