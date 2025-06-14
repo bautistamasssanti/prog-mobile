@@ -61,4 +61,26 @@
     <string name="last">Last</string>
     <string name="p">P</string>
     <string name="see_page">See page</string>
+    <string name="fetching_data">Fetching data</string>
+    <string name="no_notifications">No sessions to notify at this time</string>
+    <string name="saving_notifications">Saving notifications</string>
+    <string name="notifications_saved">Notifications saved</string>
+    <string name="starting_soon">Starting soon</string>
+    <string name="FP1_shortened">FP1</string>
+    <string name="FP2_shortened">FP2</string>
+    <string name="FP3_shortened">FP3</string>
+    <string name="race_weekend">Race weekend</string>
+    <string name="session">Session</string>
+    <string name="starts_in">Starts in 15 minutes</string>
+    <string name="at">At</string>
+    <string name="authentication">Authentication</string>
+    <string name="authentication_text">Authenticate yourself in order to modify favorites</string>
+    <string name="authentication_failed">The authentication failed, try again.</string>
+    <string name="authentication_error">There was an error in the authentication.</string>
+    <string name="notifications">Notifications</string>
+    <string name="sign_out">Sign out</string>
+    <string name="log_in_text">Log in to access your profile</string>
+    <string name="log_in">Log in</string>
+    <string name="save_session_dates">Save session dates</string>
+
 </resources>

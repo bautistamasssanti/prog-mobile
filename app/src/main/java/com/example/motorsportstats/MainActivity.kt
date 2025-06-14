@@ -1,26 +1,32 @@
 package com.example.motorsportstats
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import com.example.motorsportstats.ui.theme.MotorsportStatsTheme
 import androidx.navigation.compose.rememberNavController
 import androidx.fragment.app.FragmentActivity
-import com.example.motorsportstats.home.HomeScreen
 import com.example.motorsportstats.navigation.BottomBar
 import com.example.motorsportstats.navigation.NavHostComposable
+import com.example.motorsportstats.notification.notificationChannelID
+import com.google.firebase.FirebaseApp
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        FirebaseApp.initializeApp(this)
+        createNotificationChannel()
         enableEdgeToEdge()
         setContent {
             val navController = rememberNavController()
@@ -37,20 +43,15 @@ class MainActivity : FragmentActivity() {
             }
         }
     }
-}
 
-@Preview(showBackground = true)
-@Composable
-fun MainActivityPreview() {
-    MotorsportStatsTheme {
-        HomeScreen {}
+    private fun createNotificationChannel() {
+        val notificationChannel = NotificationChannel(
+            notificationChannelID,
+            "Motorsport Stats Notification",
+            NotificationManager.IMPORTANCE_HIGH
+        )
+        val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+
+        notificationManager.createNotificationChannel(notificationChannel)
     }
 }
-
-//@Composable
-//fun Greeting(name: String, modifier: Modifier = Modifier) {
-//    Text(
-//        text = "Hello $name!",
-//        modifier = modifier
-//    )
-//}

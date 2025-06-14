@@ -5,11 +5,13 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.asFlow
 import androidx.lifecycle.viewModelScope
+import com.example.motorsportstats.R
 
 import com.example.motorsportstats.apiManager.ApiServiceImpl
 import com.example.motorsportstats.data.entity.FavoriteDriver
 import com.example.motorsportstats.data.f1.Driver
 import com.example.motorsportstats.functions.getUrlEnd
+import com.example.motorsportstats.security.BiometricAuthManager
 import com.example.motorsportstats.storage.MotorsportStatsDatabase
 
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -28,10 +30,14 @@ import javax.inject.Inject
 class DriverScreenViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val apiServiceImpl: ApiServiceImpl,
+    private val biometricAuthManager: BiometricAuthManager,
 ): ViewModel() {
 
     private val database = MotorsportStatsDatabase.getDatabase(context)
     val favoriteDrivers = database.favoriteDriverDao().getAllDriversFavorites().asFlow()
+
+    private var _isAuthenticated = MutableStateFlow(false)
+    val isAuthenticated = _isAuthenticated.asStateFlow()
 
     private var _driverId = MutableStateFlow("")
     private val driverId = _driverId.asStateFlow()
@@ -110,35 +116,80 @@ class DriverScreenViewModel @Inject constructor(
         getDriver(driverId.value)
     }
 
+
+
     fun addDriverToFavorites(
         driverId: String,
         driverName: String,
         driverSurname: String,
         driverNationality: String,
         driverNumber: String = "",
-        driverUrl: String = ""
+        driverUrl: String = "",
+        context: Context
     ) {
-        viewModelScope.launch {
-            if (!(favoriteDrivers.first().any { it.driverId == driverId })) {
-                val favoriteDriver = FavoriteDriver(
-                    driverId = driverId,
-                    driverName = driverName,
-                    driverSurname = driverSurname,
-                    driverNationality = driverNationality,
-                    driverNumber = driverNumber,
-                    driverUrl = driverUrl
-                )
-                database.favoriteDriverDao().addFavorite(favoriteDriver)
+        biometricAuthManager.authenticate(
+            context,
+            onSuccess = {
+                _isAuthenticated.value = true
+                viewModelScope.launch {
+                    if (!(favoriteDrivers.first().any { it.driverId == driverId })) {
+                        val favoriteDriver = FavoriteDriver(
+                            driverId = driverId,
+                            driverName = driverName,
+                            driverSurname = driverSurname,
+                            driverNationality = driverNationality,
+                            driverNumber = driverNumber,
+                            driverUrl = driverUrl
+                        )
+                        database.favoriteDriverDao().addFavorite(favoriteDriver)
+                    }
+                }
+            },
+            onError = {
+                _isAuthenticated.value = false
+                android.widget.Toast.makeText(
+                    context,
+                    context.getString(R.string.authentication_error),
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            },
+            onFail = {
+                _isAuthenticated.value = false
+                android.widget.Toast.makeText(
+                    context,
+                    context.getString(R.string.authentication_failed),
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
             }
-        }
-    }
-
-    fun removeDriverFromFavorites(driverId: String) {
-        viewModelScope.launch {
-            if (favoriteDrivers.first().any() { it.driverId == driverId }) {
-                database.favoriteDriverDao().deleteFavoriteByDriverId(driverId)
+        )
+    }fun removeDriverFromFavorites(driverId: String, context: Context) {
+        biometricAuthManager.authenticate(
+            context,
+            onSuccess = {
+                _isAuthenticated.value = true
+                viewModelScope.launch {
+                    if (favoriteDrivers.first().any { it.driverId == driverId }) {
+                        database.favoriteDriverDao().deleteFavoriteByDriverId(driverId)
+                    }
+                }
+            },
+            onError = {
+                _isAuthenticated.value = false
+                android.widget.Toast.makeText(
+                    context,
+                    context.getString(R.string.authentication_error),
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            },
+            onFail = {
+                _isAuthenticated.value = false
+                android.widget.Toast.makeText(
+                    context,
+                    context.getString(R.string.authentication_failed),
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
             }
-        }
+        )
     }
 
 }

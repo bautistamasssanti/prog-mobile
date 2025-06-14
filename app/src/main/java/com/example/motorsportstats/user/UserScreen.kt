@@ -1,18 +1,23 @@
 package com.example.motorsportstats.user
 
+import android.os.Build
 import android.util.Log
+import androidx.annotation.RequiresApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -20,6 +25,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -39,9 +46,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.SubcomposeAsyncImage
 import com.example.motorsportstats.R
 import com.example.motorsportstats.components.commons.CircularLoader
@@ -56,27 +65,38 @@ import com.example.motorsportstats.data.f1.race.Race
 import com.example.motorsportstats.data.f1.race.Result
 import com.example.motorsportstats.data.f1.race.Time
 import com.example.motorsportstats.navigation.MotorsportStatsScreen
+import com.example.motorsportstats.notification.SessionNotifications
 import com.example.motorsportstats.ui.theme.ImageSize
+import com.example.motorsportstats.ui.theme.LPadding
+import com.example.motorsportstats.ui.theme.LRadius
+import com.example.motorsportstats.ui.theme.LSpacing
 import com.example.motorsportstats.ui.theme.MCardHeight
+import com.example.motorsportstats.ui.theme.MIcon
 import com.example.motorsportstats.ui.theme.MPadding
 import com.example.motorsportstats.ui.theme.MRadius
+import com.example.motorsportstats.ui.theme.MSpacing
 import com.example.motorsportstats.ui.theme.SMCardHeight
 import com.example.motorsportstats.ui.theme.SPadding
 import com.example.motorsportstats.ui.theme.SSpacing
+import com.example.motorsportstats.ui.theme.XLRadius
 import com.example.motorsportstats.ui.theme.XSLineWidth
 import com.example.motorsportstats.ui.theme.XSPadding
+import com.example.motorsportstats.ui.theme.XXLPadding
 import com.example.motorsportstats.ui.theme.XXSLineWidth
+import com.example.motorsportstats.ui.theme.XXXLIcon
 import com.example.motorsportstats.ui.theme.bronze
 import com.example.motorsportstats.ui.theme.gold
 import com.example.motorsportstats.ui.theme.red400
 import com.example.motorsportstats.ui.theme.silver
 import java.util.Locale
 
+@RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 @Composable
 fun UserScreen(
     onNavigate: (String) -> Unit
 ) {
     val viewModel = hiltViewModel<UserScreenViewModel>()
+    val userData = viewModel.userData.collectAsStateWithLifecycle()
     val favoriteDrivers by viewModel.favoriteDrivers.collectAsState(listOf())
     val driverRaces by viewModel.favoriteDriverRaces.collectAsState(listOf())
     val driverImage by viewModel.favoriteDriverImageUrl.collectAsState()
@@ -87,22 +107,196 @@ fun UserScreen(
     LaunchedEffect (isDriverRacesLoading){ Log.d("userScreen", isDriverRacesLoading.toString()) }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        LazyColumn {
-            if (favoriteDrivers.isNotEmpty()) {
+        if (userData.value == null) {
+            LoginBox(
+                modifier = Modifier,
+                onClick = viewModel::launchCredentialManager
+            )
+        } else {
+            LazyColumn (
+                verticalArrangement = Arrangement.spacedBy(LSpacing),
+            ){
                 item {
-                    FavoriteDrivers(
-                        favoriteDrivers = favoriteDrivers,
-                        driverRaces = driverRaces,
+                    UserScreenTop(
                         onNavigate = onNavigate,
-                        driverImageUrl = driverImage,
-                        loadDriverRaces = {driverId -> viewModel.loadFavoriteDriverLastResults(driverId)},
-                        isLoading = isDriverRacesLoading,
-                        isError = isDriverRacesError
+                        signOut = viewModel::signOut
                     )
+                }
+                if (favoriteDrivers.isNotEmpty()) {
+                    item {
+                        FavoriteDrivers(
+                            favoriteDrivers = favoriteDrivers,
+                            driverRaces = driverRaces,
+                            onNavigate = onNavigate,
+                            driverImageUrl = driverImage,
+                            loadDriverRaces = {driverId -> viewModel.loadFavoriteDriverLastResults(driverId)},
+                            isLoading = isDriverRacesLoading,
+                            isError = isDriverRacesError
+                        )
+                    }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun LoginBox(
+    onClick: () -> Unit,
+    modifier: Modifier
+) {
+    Box(
+    ) {
+        Column (
+            modifier = modifier
+                .fillMaxSize()
+                .padding(horizontal = SPadding),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(LSpacing)
+        ){
+            Row (
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(LSpacing, Alignment.CenterHorizontally)
+            ){
+                Image(
+                    modifier = Modifier.size(XXXLIcon),
+                    painter = painterResource(R.mipmap.launcher_foreground),
+                    contentDescription = null,
+                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
+                        MaterialTheme.colorScheme.tertiary
+                    )
+                )
+                VerticalDivider(
+                    thickness = XSLineWidth,
+                    color = red400
+                )
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.headlineLarge
+                )
+
+            }
+            Text(
+                text = stringResource(R.string.log_in_text),
+                style = MaterialTheme.typography.headlineMedium
+            )
+            HorizontalDivider(
+                thickness = XSLineWidth,
+                color = MaterialTheme.colorScheme.secondary
+            )
+            GoogleButton(
+                modifier = modifier,
+                onClick = onClick,
+            )
+        }
+    }
+}
+
+@Composable
+private fun GoogleButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Button(
+        modifier = modifier
+            .height(IntrinsicSize.Min),
+        onClick = onClick,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.tertiary
+        ),
+        shape = RoundedCornerShape(XLRadius),
+        contentPadding = PaddingValues(horizontal = XXLPadding, vertical = LPadding)
+    ) {
+        Row (
+            horizontalArrangement = Arrangement.spacedBy(MSpacing, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ){
+            Image(
+                modifier = Modifier.size(MIcon),
+                painter = painterResource(R.drawable.google_icon),
+                contentDescription = null
+            )
+            VerticalDivider(
+                thickness = XSLineWidth,
+                color = MaterialTheme.colorScheme.tertiary
+            )
+            Text(
+                text = stringResource(R.string.log_in),
+                style = MaterialTheme.typography.titleLarge
+            )
+        }
+
+    }
+}
+
+
+//can't do a preview because it calls notification which has a viewModel inside
+@RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+@Composable
+fun UserScreenTop(
+    onNavigate: (String) -> Unit,
+    signOut: () -> Unit,
+) {
+    Row (
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .padding(horizontal = SPadding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column (
+            modifier = Modifier
+                .weight(0.65f)
+                .height(IntrinsicSize.Min),
+            verticalArrangement = Arrangement.spacedBy(MSpacing)
+        ){
+            Text(
+                text = stringResource(R.string.notifications),
+                style = MaterialTheme.typography.displaySmall
+            )
+            HorizontalDivider(
+                thickness = XSLineWidth,
+                color = red400
+            )
+            SessionNotifications()
+        }
+        Box (
+            modifier = Modifier
+                .weight(0.05f)
+                .fillMaxHeight()
+            ,
+            contentAlignment = Alignment.Center
+        ) {
+            VerticalDivider(
+                thickness = XSLineWidth,
+                color = MaterialTheme.colorScheme.secondary
+            )
+        }
+        Button(
+            onClick = signOut,
+            modifier = Modifier
+                .weight(0.3f),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.tertiary
+            ),
+            shape = RoundedCornerShape(LRadius)
+        ) {
+            Text(
+                text = stringResource(R.string.sign_out),
+                modifier = Modifier.padding(horizontal = SPadding, vertical = MPadding),
+                style = MaterialTheme.typography.titleMedium
+            )
+        }
+
+    }
+
 }
 
 @Composable
@@ -238,18 +432,18 @@ fun FavoriteDriverData(
         LaunchedEffect(imageUrl) {
             url = imageUrl
         }
-        if (driver.driverNumber.isNotEmpty()) {
-//            Text(
-//                text = driver.driverNumber,
-//                modifier = Modifier.align(Alignment.BottomEnd),
-//               style = TextStyle(
-//                   fontSize = 250.sp,
-//                   fontWeight = FontWeight.Bold,
-//                   fontFamily = FontFamily.Monospace,
-//                   color = red400.copy(alpha = 0.2f)
-//               )
-//            )
-        }
+//        if (driver.driverNumber.isNotEmpty()) {
+////            Text(
+////                text = driver.driverNumber,
+////                modifier = Modifier.align(Alignment.BottomEnd),
+////               style = TextStyle(
+////                   fontSize = 250.sp,
+////                   fontWeight = FontWeight.Bold,
+////                   fontFamily = FontFamily.Monospace,
+////                   color = red400.copy(alpha = 0.2f)
+////               )
+////            )
+//        }
         Column {
             Text(
                 text = "${driver.driverName} ${driver.driverSurname}",
@@ -266,7 +460,7 @@ fun FavoriteDriverData(
                     modifier = Modifier.padding(SPadding)
                 ){
                     Column (
-                        modifier = Modifier.width(IntrinsicSize.Max).fillMaxHeight(),
+                        modifier = Modifier.width(IntrinsicSize.Max).fillMaxHeight().padding(end = SPadding),
                         verticalArrangement = Arrangement.SpaceBetween
                     ){
                         SubcomposeAsyncImage(
@@ -279,7 +473,7 @@ fun FavoriteDriverData(
                             modifier = Modifier
                                 .width(ImageSize)
                                 .height(ImageSize * 1.5f)
-                                .clip(RoundedCornerShape(topStart = MRadius)),
+                                .clip(RoundedCornerShape(topStart = MRadius, bottomStart = MRadius)),
                         )
                         Row (
                             modifier = Modifier
@@ -539,5 +733,23 @@ fun DriverRaceResultPreview() {
     DriverRaceResult(
         race = race,
         onNavigate = {}
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+fun LoginBoxPreview() {
+    LoginBox(
+        onClick = {},
+        modifier = Modifier
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+fun GoogleButtonPreview() {
+    GoogleButton(
+        onClick = {},
+        modifier = Modifier
     )
 }
