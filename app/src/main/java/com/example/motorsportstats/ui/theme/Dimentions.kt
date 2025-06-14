@@ -13,6 +13,7 @@ val XXLPadding = 64.dp
 val XSSpacing = 2.dp
 val SSpacing = 4.dp
 val MSpacing = 8.dp
+val MLSpacing = 12.dp
 val LSpacing = 16.dp
 val XLSpacing = 32.dp
 
@@ -49,6 +50,12 @@ val LIcon = 32.dp
 val XLIcon = 48.dp
 val XXLIcon = 64.dp
 val XXXLIcon = 96.dp
+
+val XSButtonHeight = 40.dp
+val SButtonHeight = 50.dp
+val MButtonHeight = 75.dp
+val LButtonHeight = 100.dp
+val XLButtonHeight = 125.dp
 
 val ImageSize = 125.dp
 val FavoriteIcon = 32.dp

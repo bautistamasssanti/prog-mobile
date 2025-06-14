@@ -16,6 +16,7 @@ private val DarkColorScheme = darkColorScheme(
     tertiary = seaShell,
     background = black,
     surface = grey800,
+    secondaryContainer = grey1000
 )
 
 private val LightColorScheme = lightColorScheme(
@@ -24,6 +25,7 @@ private val LightColorScheme = lightColorScheme(
     tertiary = charcoal,
     background = seaShell,
     surface = beige,
+    secondaryContainer = grey400
 
     /* Other default colors to override
     background = Color(0xFFFFFBFE),

@@ -157,14 +157,15 @@ fun ConstructorCard(
                     color = MaterialTheme.colorScheme.secondary
                 )
             }
-            Icon(
-                imageVector = favoriteIcon,
-                contentDescription = null,
-                modifier = Modifier
-                    .padding(bottom = SPadding)
-                    .clickable { handleFavorite() },
-                tint = favoriteIconColor
-            )
+            //comented till favorite constructors component is made
+//            Icon(
+//                imageVector = favoriteIcon,
+//                contentDescription = null,
+//                modifier = Modifier
+//                    .padding(bottom = SPadding)
+//                    .clickable { handleFavorite() },
+//                tint = favoriteIconColor
+//            )
         }
     }
 }

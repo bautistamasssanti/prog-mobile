@@ -234,6 +234,8 @@ private fun GoogleButton(
     }
 }
 
+
+//can't do a preview because it calls notification which has a viewModel inside
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 @Composable
 fun UserScreenTop(
@@ -458,7 +460,7 @@ fun FavoriteDriverData(
                     modifier = Modifier.padding(SPadding)
                 ){
                     Column (
-                        modifier = Modifier.width(IntrinsicSize.Max).fillMaxHeight(),
+                        modifier = Modifier.width(IntrinsicSize.Max).fillMaxHeight().padding(end = SPadding),
                         verticalArrangement = Arrangement.SpaceBetween
                     ){
                         SubcomposeAsyncImage(
@@ -471,7 +473,7 @@ fun FavoriteDriverData(
                             modifier = Modifier
                                 .width(ImageSize)
                                 .height(ImageSize * 1.5f)
-                                .clip(RoundedCornerShape(topStart = MRadius)),
+                                .clip(RoundedCornerShape(topStart = MRadius, bottomStart = MRadius)),
                         )
                         Row (
                             modifier = Modifier

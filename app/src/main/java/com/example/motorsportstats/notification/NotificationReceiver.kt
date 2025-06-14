@@ -93,11 +93,11 @@ class NotificationReceiver : BroadcastReceiver() {
                 text = "${context.getString(R.string.FP1_shortened)} ${context.getString(R.string.starts_in).lowercase()}",
             )
             NotificationSession.FREE_PRACTICE2 -> NotificationContent(
-                title = "$raceName ${context.getString(R.string.session)} ${context.getString(R.string.starting_soon).lowercase()}",
+                title = "$raceName ${context.getString(R.string.session).lowercase()} ${context.getString(R.string.starting_soon).lowercase()}",
                 text = "${context.getString(R.string.FP2_shortened)} ${context.getString(R.string.starts_in).lowercase()}",
             )
             NotificationSession.FREE_PRACTICE3 -> NotificationContent(
-                title = "$raceName ${context.getString(R.string.session)} ${context.getString(R.string.starting_soon).lowercase()}",
+                title = "$raceName ${context.getString(R.string.session).lowercase()} ${context.getString(R.string.starting_soon).lowercase()}",
                 text = "${context.getString(R.string.FP3_shortened)} ${context.getString(R.string.starts_in).lowercase()}",
             )
         }

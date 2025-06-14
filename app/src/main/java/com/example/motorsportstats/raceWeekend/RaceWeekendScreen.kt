@@ -61,6 +61,7 @@ import com.example.motorsportstats.functions.adjustDateTimeToDeviceTimeZoneStrin
 import com.example.motorsportstats.navigation.MotorsportStatsScreen
 import com.example.motorsportstats.ui.theme.LRadius
 import com.example.motorsportstats.ui.theme.LSpacing
+import com.example.motorsportstats.ui.theme.MLSpacing
 import com.example.motorsportstats.ui.theme.MPadding
 import com.example.motorsportstats.ui.theme.MSpacing
 import com.example.motorsportstats.ui.theme.SPadding
@@ -366,7 +367,7 @@ fun RaceWeekendInfoCard(
             )
             Column (
                 modifier = Modifier.padding(horizontal = MPadding),
-                verticalArrangement = Arrangement.spacedBy(MSpacing),
+                verticalArrangement = Arrangement.spacedBy(MLSpacing),
             ){
                 SessionDate(
                     sessionName = stringResource(R.string.feature_race),
@@ -460,9 +461,10 @@ fun RaceCircuit(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable {
-                onNavigate(MotorsportStatsScreen.Circuit.name + "/${circuit.circuitId}")
-            },
+//            .clickable {
+//                onNavigate(MotorsportStatsScreen.Circuit.name + "/${circuit.circuitId}")
+//            }
+            ,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -470,10 +472,10 @@ fun RaceCircuit(
             text = "${stringResource(R.string.circuit)}: ${circuit.circuitName}",
             style = MaterialTheme.typography.titleMedium,
         )
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-        )
+//        Icon(
+//            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+//            contentDescription = null,
+//        )
     }
 }
 
@@ -573,16 +575,18 @@ fun RoundNavigation(
 //                color = MaterialTheme.colorScheme.secondary
 //            )
         }
-        Icon(
-            imageVector = favoriteIcon,
-            contentDescription = null,
-            modifier = Modifier
-                .weight(0.2f)
-                .padding(SPadding)
-                .clickable { handleFavorite() }
-            ,
-            tint = favoriteIconColor
-        )
+        //filler till I finish the Favorite race Component
+        Box (modifier = Modifier.weight(0.2f))
+//        Icon(
+//            imageVector = favoriteIcon,
+//            contentDescription = null,
+//            modifier = Modifier
+//                .weight(0.2f)
+//                .padding(SPadding)
+//                .clickable { handleFavorite() }
+//            ,
+//            tint = favoriteIconColor
+//        )
         Row (
             horizontalArrangement = Arrangement.spacedBy(SSpacing,Alignment.Start),
             modifier = Modifier

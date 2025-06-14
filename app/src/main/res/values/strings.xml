@@ -81,5 +81,6 @@
     <string name="sign_out">Sign out</string>
     <string name="log_in_text">Log in to access your profile</string>
     <string name="log_in">Log in</string>
+    <string name="save_session_dates">Save session dates</string>
 
 </resources>

@@ -15,6 +15,7 @@ val grey200 = Color(0xFFCDCECF)
 val grey400 = Color(0xFFB3ACA8)
 val grey600 = Color(0xFF6B6765)
 val grey800 = Color(0xFF484543)
+val grey1000 = Color(0xFF2E2B2A)
 
 //used for text in light color theme
 val charcoal = Color(0xFF1D1F23)
