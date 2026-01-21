@@ -1,0 +1,90 @@
+# Motorsport Stats 
+
+Motorsport Stats is a native Android application built with Kotlin and Jetpack Compose. It provides comprehensive real-time and historical statistics for Formula 1, serving as a pocket companion for motorsport enthusiasts.
+
+## Note
+> This project was developed for educational purposes as part of a mobile programming course.
+
+## Application Overview
+
+The app is structured around three main navigation areas:
+
+*   **Home:** Your dashboard for the current season. Check upcoming race weekends, latest results, and current driver/constructor standings.
+*   **Seasons:** Dive into the archives. Browse historical data, race results, and standings from past F1 seasons.
+*   **User:** Manage your profile, view your favorite drivers and teams, and configure app settings like notifications and security.
+
+## Key Features
+
+*   **Live Data Integration:** Fetches up-to-date data using the [Jolpica/Ergast F1 API](http://api.jolpi.ca/ergast/f1/).
+*   **Detailed Insights:**
+    *   **Race Weekends:** View schedules for Practice, Qualifying, Sprint, and Race sessions.
+    *   **Results:** Detailed breakdown of race, qualifying, and sprint results.
+    *   **Profiles:** Rich driver and constructor profiles with summaries fetched from Wikipedia.
+*   **Personalization:**
+    *   **Favorites:** Save your favorite drivers, constructors, and specific race weekends for quick access.
+    *   **Notifications:** Schedule local notifications to get reminded before race sessions start.
+*   **Security:**
+    *   **Biometric Authentication:** Optional fingerprint/face unlock to secure your user data.
+    *   **Firebase Integration:** Robust authentication and user management.
+
+## Tech Stack
+
+*   **Language:** Kotlin
+*   **UI Framework:** [Jetpack Compose](https://developer.android.com/jetpack/compose) (Material 3 Design)
+*   **Architecture:** MVVM (Model-View-ViewModel) with Clean Architecture principles.
+*   **Dependency Injection:** [Dagger Hilt](https://dagger.dev/hilt/)
+*   **Networking:** [Retrofit](https://square.github.io/retrofit/) & [OkHttp](https://square.github.io/okhttp/)
+*   **Local Storage:**
+    *   [Room Database](https://developer.android.com/training/data-storage/room) for caching favorites and notifications.
+    *   [DataStore](https://developer.android.com/topic/libraries/architecture/datastore) for user preferences.
+*   **Image Loading:** [Coil](https://coil-kt.github.io/coil/)
+*   **Async Operations:** Kotlin Coroutines & Flow
+
+### Wikipedia Visuals
+For driver and constructor profiles, the app fetches summary data from the Wikipedia API. If available, the thumbnail or original image URL from the Wikipedia response is used to display profile pictures.
+
+#### Wikipedia Image Fetch Flow
+The app follows this sequence to retrieve and display profile images from Wikipedia:
+
+graph TD
+A[UI Component] -->|Requests Image| B[ApiServiceImpl]
+B -->|getWikipediaSummary| C[/Wikipedia API/]
+C -->|Returns JSON| B
+
+    B --> D{Has Image URL?}
+    
+    D -->|Yes| E[Extract URL]
+    E -->|Pass to Coil| F[SubcomposeAsyncImage]
+    F -->|Renders| G((Profile Picture))
+    
+    D -->|No / Error| H[Default Placeholder]
+
+1.  **Request:** The `ApiServiceImpl` makes a call to `https://en.wikipedia.org/api/rest_v1/page/summary/{id}` using the driver or constructor's Wikipedia ID.
+2.  **Extraction:** It parses the JSON response to find the `thumbnail` object and extracts the `source` URL.
+3.  **Display:** This URL is passed to a Coil `SubcomposeAsyncImage` composable to fetch and display the image.
+
+## Getting Started
+
+### Prerequisites
+*   **Android Studio:** Ladybug or newer recommended.
+*   **JDK:** Version 17 or higher.
+*   **Android SDK:** Target SDK 34, Min SDK 26.
+
+### Installation
+
+1.  **Clone the repository:**
+    ```bash
+    git clone https://github.com/bautistamasssanti/prog-mobile.git
+    ```
+2.  **Open in Android Studio:**
+    Open the project folder (`prog-mobile`) in Android Studio.
+3.  **Sync Gradle:**
+    Allow Android Studio to download dependencies and sync the project.
+4.  **Run the App:**
+    Select a connected device or emulator and click **Run**.
+
+### Data Sources
+*   **F1 Data:** Provided by the [Jolpica/Ergast API](http://api.jolpi.ca/ergast/f1/).
+*   **Summaries:** Provided by the [Wikipedia API](https://en.wikipedia.org/api/rest_v1/).
+
+---
