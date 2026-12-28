@@ -18,7 +18,7 @@ import retrofit.http.Path
 import retrofit.http.Query
 
 // Wikipedia answers 403 to the default okhttp user agent, both for the API and for the images
-const val USER_AGENT = "MotorsportStats/1.0 (Android)"
+const val USER_AGENT = "MotorsportStats/1.0 (https://github.com/bautistamasssanti/prog-mobile)"
 
 // F1 paths need the trailing slash: without it the API redirects, and each redirect counts for its rate limit (429)
 interface ApiService {
