@@ -64,8 +64,6 @@ class UserScreenViewModel @Inject constructor(
     private var _favoriteDriverImageUrl = MutableStateFlow("")
     val favoriteDriverImageUrl = _favoriteDriverImageUrl.asStateFlow()
 
-    private var _failedDriverImageLoad = MutableStateFlow(false)
-
     init {
         viewModelScope.launch {
             if (favoriteDrivers.first().isNotEmpty()) {
@@ -116,9 +114,6 @@ class UserScreenViewModel @Inject constructor(
                 driverRacesDeferred.await()
                 val results = _favoriteDriverRaces.first { it.isNotEmpty() }
                 driverImageDeferred.await()
-                if (!_failedDriverImageLoad.value) {
-                    val url = _favoriteDriverImageUrl.first { it.isNotEmpty() }
-                }
             } catch (e: Exception) {
                 _isFavoriteDriverRacesError.emit(true)
             } finally {
@@ -132,9 +127,6 @@ class UserScreenViewModel @Inject constructor(
     private suspend fun getDriverImage(driverId: String) {
         val id = getUrlEnd(favoriteDrivers.first().firstOrNull()?.driverUrl ?: "")
         if (id.isNotEmpty()) {
-            viewModelScope.launch {
-                _failedDriverImageLoad.emit(false)
-            }
             apiServiceImpl.getWikipediaThumbnailUrl(
                 id = id,
                 context = context,
@@ -144,9 +136,6 @@ class UserScreenViewModel @Inject constructor(
                     }
                 },
                 onFail = {
-                    viewModelScope.launch {
-                        _failedDriverImageLoad.emit(true)
-                    }
                 },
                 loadingFinished = {
                 }

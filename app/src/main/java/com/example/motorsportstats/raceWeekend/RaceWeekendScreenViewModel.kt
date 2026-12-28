@@ -184,7 +184,6 @@ class RaceWeekendScreenViewModel @Inject constructor(
                     constructorsRaceResultsDeferred.await()
                     val constructorsRaceResults = _constructorsRaceResults.first { it.isNotEmpty() }
                 }
-                val imageUrl = _imageUrl.first { it.isNotEmpty() }
             } catch (e: Exception) {
                 e.printStackTrace()
                 _showRetry.value = true

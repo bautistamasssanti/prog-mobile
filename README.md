@@ -78,9 +78,19 @@ C -->|Returns JSON| B
     ```
 2.  **Open in Android Studio:**
     Open the project folder (`prog-mobile`) in Android Studio.
-3.  **Sync Gradle:**
+3.  **Add the Firebase configuration:**
+    Two files are not in the repository, and the project does not build without them.
+    1.  In the [Firebase console](https://console.firebase.google.com/), create a project with an Android app for the package `com.example.motorsportstats`. To use the login, also add your debug SHA-1 and enable Google under **Authentication > Sign-in method**.
+    2.  Download `google-services.json` and place it in `app/`.
+    3.  Create `app/src/main/res/values/tokens.xml` with the **Web client ID** shown in the Google sign-in provider settings:
+        ```xml
+        <resources>
+            <string name="google" translatable="false">YOUR_WEB_CLIENT_ID</string>
+        </resources>
+        ```
+4.  **Sync Gradle:**
     Allow Android Studio to download dependencies and sync the project.
-4.  **Run the App:**
+5.  **Run the App:**
     Select a connected device or emulator and click **Run**.
 
 ### Data Sources
