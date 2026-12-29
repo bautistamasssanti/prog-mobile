@@ -34,7 +34,7 @@ class MainActivity : FragmentActivity() {
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
                     bottomBar = {
-                        BottomBar(navController::navigate)
+                        BottomBar(navController)
                     },
                     containerColor = MaterialTheme.colorScheme.background,
                 ) { innerPadding ->

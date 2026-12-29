@@ -17,17 +17,22 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 
 import androidx.compose.ui.graphics.vector.ImageVector
 
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.currentBackStackEntryAsState
+
 
 @Composable
 fun BottomBar(
-    onNavigate: (String) -> Unit,
+    navController: NavHostController,
 ){
     val homeTab = TabBarItem(
         MotorsportStatsScreen.Home.name,
@@ -47,28 +52,40 @@ fun BottomBar(
     )
 
     val tabBarItems = listOf(homeTab, seasonsTab, userTab)
-    TabView(tabBarItems, onNavigate)
+    TabView(tabBarItems, navController)
 }
 
 @Composable
-fun TabView(tabBarItems: List<TabBarItem>, onNavigate: (String) -> Unit) {
-    var selectedTabIndex by rememberSaveable {
-        mutableIntStateOf(0)
+fun TabView(tabBarItems: List<TabBarItem>, navController: NavHostController) {
+    var selectedTab by rememberSaveable { mutableStateOf(tabBarItems.first().title) }
+    val route = navController.currentBackStackEntryAsState().value?.destination?.route
+    // Follows the back button. Inner screens keep the tab they were opened from
+    LaunchedEffect(route) {
+        if (route != null && tabBarItems.any { it.title == route }) selectedTab = route
     }
 
     NavigationBar (
         containerColor = MaterialTheme.colorScheme.surface,
     ){
-        tabBarItems.forEachIndexed { index, tabBarItem ->
+        tabBarItems.forEach { tabBarItem ->
+            val isSelected = selectedTab == tabBarItem.title
             NavigationBarItem(
-                selected = selectedTabIndex == index,
+                selected = isSelected,
                 onClick = {
-                    selectedTabIndex = index
-                    onNavigate(tabBarItem.title)
+                    if (isSelected) {
+                        navController.popBackStack(tabBarItem.title, inclusive = false)
+                    } else {
+                        selectedTab = tabBarItem.title
+                        navController.navigate(tabBarItem.title) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
                 },
                 icon = {
                     TabBarIconView(
-                        isSelected = selectedTabIndex == index,
+                        isSelected = isSelected,
                         selectedIcon = tabBarItem.selectedIcon,
                         unselectedIcon = tabBarItem.unselectedIcon,
                         title = tabBarItem.title,
