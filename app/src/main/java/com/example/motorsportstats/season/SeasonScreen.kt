@@ -66,7 +66,7 @@ fun SeasonScreen(
                 viewModel.retryApiCall()
             }
         } else {
-            if (!(driverStandings.isEmpty() || constructorStandings.isEmpty())) {
+            if (seasonRaceWeekends.isNotEmpty()) {
                 SeasonCard(
                     onNavigate = onNavigate,
                     season = season,

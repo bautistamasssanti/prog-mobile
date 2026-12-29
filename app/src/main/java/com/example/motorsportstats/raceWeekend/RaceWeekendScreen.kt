@@ -100,6 +100,8 @@ fun RaceWeekendScreen(
     val isLoading by viewModel.loading.collectAsState()
     val isRetry by viewModel.showRetry.collectAsState()
     val imageUrl by viewModel.imageUrl.collectAsState()
+    val isLoadingResults by viewModel.loadingResults.collectAsState()
+    val isResultsRetry by viewModel.showResultsRetry.collectAsState()
 
     val showResults = raceResults.isNotEmpty() || constructorsRaceResults.isNotEmpty() ||
             qualifyingResults.isNotEmpty() || sprintResults.isNotEmpty()
@@ -207,7 +209,7 @@ fun RaceWeekendScreen(
                         }
                     }
                 }
-                if (!(driverStandings.isEmpty() || constructorStandings.isEmpty())) {
+                if (driverStandings.isNotEmpty()) {
                     item {
                         Box(
                             modifier = Modifier
@@ -234,6 +236,11 @@ fun RaceWeekendScreen(
                             )
                         }
                     }
+                }
+                if (isLoadingResults) {
+                    item { CircularLoader() }
+                } else if (isResultsRetry) {
+                    item { RetryLoad { viewModel.retryApiCall() } }
                 }
             }
         }
