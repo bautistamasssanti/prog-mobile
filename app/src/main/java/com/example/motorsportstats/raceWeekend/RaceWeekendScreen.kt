@@ -1,5 +1,6 @@
 package com.example.motorsportstats.raceWeekend
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +30,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,6 +62,7 @@ import com.example.motorsportstats.data.f1.weekend.SessionState
 import com.example.motorsportstats.data.f1.weekend.info.SessionStateInfo
 import com.example.motorsportstats.data.f1.weekend.info.SessionWinnerInfo
 import com.example.motorsportstats.functions.adjustDateTimeToDeviceTimeZoneString
+import com.example.motorsportstats.functions.getSharpImageUrl
 import com.example.motorsportstats.navigation.MotorsportStatsScreen
 import com.example.motorsportstats.ui.theme.LRadius
 import com.example.motorsportstats.ui.theme.LSpacing
@@ -72,6 +77,7 @@ import com.example.motorsportstats.ui.theme.XLPadding
 import com.example.motorsportstats.ui.theme.XSLineWidth
 import com.example.motorsportstats.ui.theme.XXSLineWidth
 import com.example.motorsportstats.ui.theme.red400
+import com.example.motorsportstats.ui.theme.seaShell
 import java.util.Locale
 
 @Composable
@@ -341,20 +347,10 @@ fun RaceWeekendInfoCard(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if(imageUrl.isNotEmpty()) {
-                    SubcomposeAsyncImage(
-                        model = imageUrl,
-                        contentDescription = null,
-                        loading = {
-                            CircularLoader()
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(XLPadding)
-                            .clip(RoundedCornerShape(topStart = LRadius, topEnd = LRadius)),
-                        contentScale = ContentScale.FillWidth,
-                    )
-                }
+                CircuitMap(
+                    imageUrl = imageUrl,
+                    circuitName = raceWeekend.Circuit.circuitName,
+                )
                 Text(
                     text = "${raceWeekend.season} ${raceWeekend.raceName}",
                     style = MaterialTheme.typography.displaySmall,
@@ -458,6 +454,32 @@ fun SessionInProgress(
             modifier = modifier
         )
     }
+}
+
+@Composable
+fun CircuitMap(
+    imageUrl: String,
+    circuitName: String,
+) {
+    // Tries the sharp version, then the original one, then shows nothing
+    var model by remember(imageUrl) { mutableStateOf(getSharpImageUrl(imageUrl)) }
+    if (model.isEmpty()) return
+    SubcomposeAsyncImage(
+        model = model,
+        contentDescription = stringResource(R.string.circuit_map, circuitName),
+        loading = {
+            CircularLoader()
+        },
+        onError = { model = if (model == imageUrl) "" else imageUrl },
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = XLPadding)
+            .clip(RoundedCornerShape(LRadius))
+            // The maps are drawn for a light page, so the panel is light in dark mode too
+            .background(seaShell)
+            .padding(SPadding),
+        contentScale = ContentScale.FillWidth,
+    )
 }
 
 @Composable

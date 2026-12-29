@@ -40,6 +40,7 @@
     <string name="date">Date</string>
     <string name="best_time">Best time in</string>
     <string name="circuit">Circuit</string>
+    <string name="circuit_map">Circuit map: %1$s</string>
     <string name="sessions_results">Sessions results</string>
     <string name="DNF">DNF</string>
     <string name="DNS">DNS</string>
