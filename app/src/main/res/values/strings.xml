@@ -1,6 +1,26 @@
 <resources>
     <string name="app_name">Motorsport stats</string>
     <string name="championship">Championship</string>
+    <string name="champion">Champion</string>
+    <string name="round_of">Round %1$d of %2$d</string>
+    <string name="most_wins">Most wins</string>
+    <string name="tied_winners">%1$d drivers, %2$d each</string>
+    <plurals name="races">
+        <item quantity="one">%d race</item>
+        <item quantity="other">%d races</item>
+    </plurals>
+    <plurals name="sprints">
+        <item quantity="one">%d sprint</item>
+        <item quantity="other">%d sprints</item>
+    </plurals>
+    <plurals name="by_points">
+        <item quantity="one">by %s point</item>
+        <item quantity="other">by %s points</item>
+    </plurals>
+    <plurals name="different_winners">
+        <item quantity="one">%d winner</item>
+        <item quantity="other">%d different winners</item>
+    </plurals>
     <string name="constructor_standings">Constructors</string>
     <string name="date_grand_prix">Race date:</string>
     <string name="date_of_birth">Born in:</string>

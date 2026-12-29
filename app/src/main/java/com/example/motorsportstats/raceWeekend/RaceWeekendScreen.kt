@@ -530,7 +530,8 @@ fun SessionWinner(
     sessionName: String,
     driver: Driver?,
     constructor: Constructor?,
-    onNavigate: (String) -> Unit
+    onNavigate: (String) -> Unit,
+    detail: String = "",
 ) {
     val name = if (driver != null) {
         "${driver.givenName} ${driver.familyName}"
@@ -550,8 +551,9 @@ fun SessionWinner(
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(
-            text = "$sessionName: $name",
+            text = "$sessionName: $name$detail",
             style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.weight(1f), // a long name must not push the arrow out
         )
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,

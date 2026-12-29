@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
@@ -51,12 +52,17 @@ import com.example.motorsportstats.components.commons.RetryLoad
 import com.example.motorsportstats.components.standings.f1.Standings
 import com.example.motorsportstats.data.f1.circuit.Circuit
 import com.example.motorsportstats.data.f1.circuit.Location
+import com.example.motorsportstats.data.f1.standings.ConstructorStanding
+import com.example.motorsportstats.data.f1.standings.DriverStanding
 import com.example.motorsportstats.data.f1.standings.StandingEnum
 import com.example.motorsportstats.data.f1.weekend.RaceWeekend
 import com.example.motorsportstats.data.f1.weekend.Session
+import com.example.motorsportstats.functions.SeasonSummary
 import com.example.motorsportstats.functions.adjustDateTimeToDeviceTimeZoneString
+import com.example.motorsportstats.functions.getSeasonSummary
 import com.example.motorsportstats.navigation.MotorsportStatsScreen
 import com.example.motorsportstats.raceWeekend.CircuitMap
+import com.example.motorsportstats.raceWeekend.SessionWinner
 import com.example.motorsportstats.ui.theme.ImageSize
 import com.example.motorsportstats.ui.theme.LPadding
 import com.example.motorsportstats.ui.theme.LRadius
@@ -103,6 +109,8 @@ fun SeasonScreen(
                             onNavigate = onNavigate,
                             season = season,
                             raceWeekends = seasonRaceWeekends,
+                            driverStandings = driverStandings,
+                            constructorStandings = constructorStandings,
                         )
                     }
                     item {
@@ -146,6 +154,8 @@ fun SeasonCard(
     onNavigate: (String) -> Unit,
     season: Int,
     raceWeekends: List<RaceWeekend>,
+    driverStandings: List<DriverStanding> = emptyList(),
+    constructorStandings: List<ConstructorStanding> = emptyList(),
 ) {
     Card (
         modifier = Modifier
@@ -172,6 +182,14 @@ fun SeasonCard(
                 color = red400
             )
             if (raceWeekends.isNotEmpty()) {
+                SeasonFacts(
+                    summary = getSeasonSummary(raceWeekends, driverStandings, constructorStandings, LocalDate.now()),
+                    onNavigate = onNavigate,
+                )
+                HorizontalDivider(
+                    thickness = XSLineWidth,
+                    color = red400
+                )
                 Column (
                     modifier = Modifier.clickable {
                         onNavigate(MotorsportStatsScreen.RaceWeekend.name + "/${raceWeekends.first().season.toInt()}/${raceWeekends.first().round.toInt()}")
@@ -206,6 +224,64 @@ fun SeasonCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+fun SeasonFacts(
+    summary: SeasonSummary,
+    onNavigate: (String) -> Unit,
+) {
+    val rounds = if (summary.isFinished || summary.completedRounds == 0) {
+        pluralStringResource(R.plurals.races, summary.rounds, summary.rounds)
+    } else {
+        stringResource(R.string.round_of, summary.completedRounds, summary.rounds)
+    }
+    val sprints = if (summary.sprints == 0) "" else {
+        " · " + pluralStringResource(R.plurals.sprints, summary.sprints, summary.sprints)
+    }
+    Text(text = rounds + sprints, style = MaterialTheme.typography.titleMedium)
+
+    val place = stringResource(if (summary.isFinished) R.string.champion else R.string.leader).lowercase()
+    if (summary.driver != null) {
+        SessionWinner(
+            sessionName = "${stringResource(R.string.driver_standings)} $place",
+            driver = summary.driver,
+            constructor = null,
+            onNavigate = onNavigate,
+            detail = summary.pointsAhead?.let {
+                ", " + pluralStringResource(R.plurals.by_points, if (it == "1") 1 else 2, it)
+            }.orEmpty(),
+        )
+    }
+    if (summary.constructor != null) {
+        SessionWinner(
+            sessionName = "${stringResource(R.string.constructor_standings)} $place",
+            driver = null,
+            constructor = summary.constructor,
+            onNavigate = onNavigate,
+        )
+    }
+    if (summary.winners > 0) {
+        val mostWins = stringResource(R.string.most_wins)
+        if (summary.topWinners.size == 1) {
+            SessionWinner(
+                sessionName = mostWins,
+                driver = summary.topWinners.first(),
+                constructor = null,
+                onNavigate = onNavigate,
+                detail = ", ${summary.mostWins}",
+            )
+        } else {
+            Text(
+                text = "$mostWins: " + stringResource(R.string.tied_winners, summary.topWinners.size, summary.mostWins),
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+        Text(
+            text = pluralStringResource(R.plurals.different_winners, summary.winners, summary.winners),
+            style = MaterialTheme.typography.titleMedium,
+        )
     }
 }
 
