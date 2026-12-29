@@ -85,7 +85,7 @@ private fun isAroundRace(chain: Interceptor.Chain, today: LocalDate): Boolean {
     // Same address as ApiService.getSeasonRaceWeekends, so both share the copy
     val calendar = chain.request().newBuilder()
         .url(chain.request().url.resolve("/ergast/f1/${today.year}/races/?limit=100")!!)
-        .cacheControl(CacheControl.Builder().maxStale(7, TimeUnit.DAYS).build())
+        .cacheControl(CacheControl.Builder().maxStale(1, TimeUnit.DAYS).build())
         .build()
     return try {
         chain.proceed(calendar).use { response ->

@@ -93,6 +93,16 @@ class HttpClientTest {
         assertEquals(200 to "b", get("/ergast/f1/current/last/results/"))
     }
 
+    @Test fun `a race moved to another date is noticed the next day`() {
+        val standings = "/ergast/f1/$thisYear/driverStandings/"
+        server.enqueue(ok("old", "max-age=0"))
+        server.enqueue(ok(calendar).setHeader("Age", "${25 * 60 * 60}")) // saved yesterday
+        server.enqueue(ok(calendar.replace("2026-12-06", "$today")))
+        server.enqueue(ok("new"))
+        repeat(2) { assertEquals(200 to "old", get(standings)) }
+        assertEquals(200 to "new", get(standings))
+    }
+
     @Test fun `without the calendar the lifetime sent by the api is kept`() {
         server.enqueue(ok("a", "max-age=0"))
         server.enqueue(MockResponse().setResponseCode(503))
