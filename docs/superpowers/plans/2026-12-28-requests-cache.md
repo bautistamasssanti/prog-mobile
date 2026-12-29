@@ -37,7 +37,7 @@ En lo que sigue, `$SRC` es `app/src/main/java/com/example/motorsportstats` y `$T
 
 El Retrofit viejo (`retrofit.*`) y el nuevo (`retrofit2.*`) usan paquetes distintos, así que conviven hasta la Task 2 y la app sigue compilando.
 
-- [ ] **Step 1: Dependencias**
+- [x] **Step 1: Dependencias**
 
 En `gradle/libs.versions.toml`: `retrofit = "3.0.0"`, agregar `okhttp = "4.12.0"` en `[versions]` y en `[libraries]`:
 
@@ -53,12 +53,12 @@ En `app/build.gradle.kts`, después de `implementation(libs.converter.gson)` y d
     testImplementation(libs.okhttp.mockwebserver)
 ```
 
-- [ ] **Step 2: Comprobar que compila y qué OkHttp queda**
+- [x] **Step 2: Comprobar que compila y qué OkHttp queda**
 
 Run: `./gradlew assembleDebug` y `./gradlew app:dependencies --configuration debugRuntimeClasspath | grep "okhttp3:okhttp"`
 Expected: BUILD SUCCESSFUL y `4.12.0`. Si Kotlin 2.0.21 rechaza Retrofit 3, frenar y avisar: es una decisión de la spec.
 
-- [ ] **Step 3: Escribir las pruebas**
+- [x] **Step 3: Escribir las pruebas**
 
 `$TEST/HttpClientTest.kt`:
 
@@ -169,12 +169,12 @@ class HttpClientTest {
 }
 ```
 
-- [ ] **Step 4: Verlas fallar**
+- [x] **Step 4: Verlas fallar**
 
 Run: `./gradlew testDebugUnitTest --tests "*HttpClientTest"`
 Expected: FAIL al compilar, `Unresolved reference: createHttpClient`.
 
-- [ ] **Step 5: Implementar**
+- [x] **Step 5: Implementar**
 
 `$SRC/apiManager/HttpClient.kt`:
 
@@ -285,12 +285,12 @@ private class F1RateLimit : Interceptor {
 }
 ```
 
-- [ ] **Step 6: Verlas pasar**
+- [x] **Step 6: Verlas pasar**
 
 Run: `./gradlew testDebugUnitTest --tests "*HttpClientTest"`
 Expected: PASS, 8 pruebas.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add gradle/libs.versions.toml app/build.gradle.kts app/src/main/java/com/example/motorsportstats/apiManager/HttpClient.kt app/src/test/java/com/example/motorsportstats/HttpClientTest.kt
@@ -311,11 +311,11 @@ git commit -m "feat: http client with disk cache, rate limit and offline fallbac
 - Consumes: `createHttpClient(cacheDir: File): OkHttpClient`
 - Produces: `createApiService(client: OkHttpClient, f1BaseUrl: String): ApiService`; las funciones `suspend` de `ApiServiceImpl` del Step 4; en `RaceWeekendScreenViewModel`, `loadingResults: StateFlow<Boolean>` y `showResultsRetry: StateFlow<Boolean>`
 
-- [ ] **Step 1: Reproducir el error anterior a 1958**
+- [x] **Step 1: Reproducir el error anterior a 1958**
 
 Instalar la versión actual en el emulador y abrir Temporadas → 1955. Anotar qué pasa (se cierra o queda cargando). Es la referencia para la Task 5.
 
-- [ ] **Step 2: Escribir las pruebas**
+- [x] **Step 2: Escribir las pruebas**
 
 `$TEST/ApiServiceImplTest.kt`, y borrar `ExampleUnitTest.kt`:
 
@@ -429,12 +429,12 @@ class ApiServiceImplTest {
 }
 ```
 
-- [ ] **Step 3: Verlas fallar**
+- [x] **Step 3: Verlas fallar**
 
 Run: `./gradlew testDebugUnitTest --tests "*ApiServiceImplTest"`
 Expected: FAIL al compilar, `Unresolved reference: createApiService`.
 
-- [ ] **Step 4: Reescribir la capa de API**
+- [x] **Step 4: Reescribir la capa de API**
 
 En `ApiService.kt`: cambiar los imports `retrofit.http.*` por `retrofit2.http.*`, borrar `retrofit.Call` y `Headers`, borrar `getRaceWeekend`, y en cada función pasar de `fun x(...): Call<T>` a `suspend fun x(...): T`. El resumen de Wikipedia queda:
 
@@ -577,7 +577,7 @@ class ApiServiceImpl @Inject constructor(private val api: ApiService) {
 
 Borrar `converter-gson` y la versión `converterGson` del catálogo, `implementation(libs.converter.gson)` de `app/build.gradle.kts` y `wikipedia_summary_url` de `urls.xml`.
 
-- [ ] **Step 5: Migrar los ViewModels**
+- [x] **Step 5: Migrar los ViewModels**
 
 En todos: borrar las funciones privadas que envolvían los callbacks, los imports que queden sin uso, y el parámetro `context` donde ya no se use (Home, Season y Seasons). Los `MutableStateFlow` públicos no cambian salvo lo indicado. `_loading` arranca en `true` en Season, Seasons, Driver y Constructor, para no mostrar un instante la pantalla vacía.
 
@@ -827,12 +827,12 @@ En todos: borrar las funciones privadas que envolvían los callbacks, los import
 
 `SPRINT_FINISHED` y `QUALIFYING_FINISHED` solo pasan a verdadero si la sesión existe (`setTimeStates`), por eso alcanza con mirarlos.
 
-- [ ] **Step 6: Verlas pasar y buscar restos**
+- [x] **Step 6: Verlas pasar y buscar restos**
 
 Run: `./gradlew testDebugUnitTest assembleDebug` y `grep -rnE "import retrofit\.|\.await\(\)$|loadingFinished|onFail = \{\s*$" app/src/main/java`
 Expected: 14 pruebas PASS, BUILD SUCCESSFUL. El `grep` solo puede mostrar los `onFail` de la autenticación biométrica y los `.await()` nuevos.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add app/src gradle/libs.versions.toml app/build.gradle.kts
@@ -850,7 +850,7 @@ git commit -m "refactor: coroutine api calls, fix endless loading and retry"
 **Interfaces:**
 - Consumes: `loadingResults` y `showResultsRetry` de `RaceWeekendScreenViewModel`
 
-- [ ] **Step 1: Pantalla de carrera**
+- [x] **Step 1: Pantalla de carrera**
 
 Junto a los demás `collectAsState`:
 
@@ -869,11 +869,11 @@ Cambiar `if (!(driverStandings.isEmpty() || constructorStandings.isEmpty()))` po
                 }
 ```
 
-- [ ] **Step 2: Temporada**
+- [x] **Step 2: Temporada**
 
 En `SeasonScreen.kt`, la condición de `SeasonCard` pasa a `if (seasonRaceWeekends.isNotEmpty())`.
 
-- [ ] **Step 3: Posiciones**
+- [x] **Step 3: Posiciones**
 
 En `Standings.kt`, envolver el `Row` de los dos `StandingsTabButton`:
 
@@ -903,12 +903,12 @@ En `Standings.kt`, envolver el `Row` de los dos `StandingsTabButton`:
         }
 ```
 
-- [ ] **Step 4: Compilar y mirar en el emulador**
+- [x] **Step 4: Compilar y mirar en el emulador**
 
 Run: `./gradlew installDebug`
 Expected: 1955 muestra la tarjeta y las posiciones de pilotos, sin botones. Una carrera reciente muestra primero la tarjeta y después los resultados.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add app/src/main
@@ -926,7 +926,7 @@ git commit -m "feat: show the race as its data arrives, support seasons before 1
 **Interfaces:**
 - Produces: `BottomBar(navController: NavHostController)`
 
-- [ ] **Step 1: Escribir la prueba**
+- [x] **Step 1: Escribir la prueba**
 
 ```kotlin
 package com.example.motorsportstats
@@ -1009,12 +1009,12 @@ class BottomBarTest {
 }
 ```
 
-- [ ] **Step 2: Verla fallar**
+- [x] **Step 2: Verla fallar**
 
 Run: `./gradlew connectedDebugAndroidTest`
 Expected: FAIL al compilar: `BottomBar` todavía recibe `onNavigate`.
 
-- [ ] **Step 3: Implementar**
+- [x] **Step 3: Implementar**
 
 En `MainActivity.kt`: `BottomBar(navController)`. En `BottomBar.kt`, `BottomBar` recibe `navController: NavHostController` en lugar de `onNavigate` y termina con `TabView(tabBarItems, navController)`. `TabView` queda:
 
@@ -1070,12 +1070,12 @@ fun TabView(tabBarItems: List<TabBarItem>, navController: NavHostController) {
 }
 ```
 
-- [ ] **Step 4: Verla pasar**
+- [x] **Step 4: Verla pasar**
 
 Run: `./gradlew connectedDebugAndroidTest`
 Expected: 4 pruebas PASS. El caso con más riesgo es `homeIsShownAsItWasLeft`: Inicio es el destino inicial del grafo, y Navigation podría restaurar ahí el estado de otra pestaña. Si falla, no seguir probando variantes: pasar cada pestaña a su propio grafo anidado (`navigation(route = "HomeTab", startDestination = "Home")`) es el arreglo de fondo, y se avisa a Juan antes porque cambia `NavHost.kt`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add app/src/main/java/com/example/motorsportstats/navigation/BottomBar.kt app/src/main/java/com/example/motorsportstats/MainActivity.kt app/src/androidTest
@@ -1088,9 +1088,9 @@ git commit -m "fix: keep each bottom tab as it was left"
 
 **Files:** ninguno, salvo arreglos que salgan de la revisión.
 
-- [ ] **Step 1: Favoritos.** Antes de instalar la versión nueva, guardar en la versión de `main` un equipo y una carrera favoritos (no piden huella). Instalar encima con `./gradlew installDebug`, sin desinstalar. Expected: siguen ahí.
-- [ ] **Step 2: Carreras.** Abrir la última carrera, una con sprint de 2025 y una de 1955. Expected: tarjeta primero, datos después; con sprint se ven sus resultados; en 1955 no hay botón de equipos. Comparar 1955 con lo anotado en la Task 2.
-- [ ] **Step 3: Sin conexión.** `adb shell cmd connectivity airplane-mode enable`. Volver a las pantallas ya vistas y abrir una nueva. Expected: las vistas cargan; la nueva muestra "Reintentar". Con `disable`, "Reintentar" la carga.
-- [ ] **Step 4: Pestañas.** Repetir a mano las cuatro reglas de la spec.
-- [ ] **Step 5: Todo junto.** `./gradlew testDebugUnitTest connectedDebugAndroidTest assembleDebug`. Expected: 14 y 4 pruebas PASS.
-- [ ] **Step 6: Cierre.** Marcar los pasos del plan, commit, y mostrarle el resultado a Juan. Subir la rama solo con su OK.
+- [x] **Step 1: Favoritos.** Antes de instalar la versión nueva, cargar dos pilotos favoritos directo en la base (los botones de equipo y carrera favoritos están comentados, y el de piloto pide huella). Instalar encima con `./gradlew installDebug`, sin desinstalar. Expected: siguen ahí.
+- [x] **Step 2: Carreras.** Abrir la última carrera, una con sprint de 2025 y una de 1955. Expected: tarjeta primero, datos después; con sprint se ven sus resultados; en 1955 no hay botón de equipos. Comparar 1955 con lo anotado en la Task 2.
+- [x] **Step 3: Sin conexión.** `adb shell cmd connectivity airplane-mode enable`. Volver a las pantallas ya vistas y abrir una nueva. Expected: las vistas cargan; la nueva muestra "Reintentar". Con `disable`, "Reintentar" la carga.
+- [x] **Step 4: Pestañas.** Repetir a mano las cuatro reglas de la spec.
+- [x] **Step 5: Todo junto.** `./gradlew testDebugUnitTest connectedDebugAndroidTest assembleDebug` (las del emulador se corrieron con `adb shell am instrument`: la tarea de Gradle desinstala la app y borra los datos). Expected: 14 y 4 pruebas PASS.
+- [x] **Step 6: Cierre.** Marcar los pasos del plan, commit, y mostrarle el resultado a Juan. Subir la rama solo con su OK.

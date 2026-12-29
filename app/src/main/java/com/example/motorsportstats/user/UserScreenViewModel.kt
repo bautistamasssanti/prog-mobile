@@ -80,10 +80,12 @@ class UserScreenViewModel @Inject constructor(
                 coroutineScope {
                     val races = async { apiServiceImpl.getDriverLastRaces(driverId, amountOfRounds) }
                     val image = async { apiServiceImpl.getWikipediaThumbnailUrl(getUrlEnd(url)) }
-                    _favoriteDriverRaces.value = races.await()
-                    _favoriteDriverImageUrl.value = image.await().orEmpty()
+                    // Everything at once: another driver may be selected in between
+                    val (newRaces, newImage) = races.await() to image.await().orEmpty()
+                    _favoriteDriverRaces.value = newRaces
+                    _favoriteDriverImageUrl.value = newImage
+                    loadedDriverId = driverId
                 }
-                loadedDriverId = driverId
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
