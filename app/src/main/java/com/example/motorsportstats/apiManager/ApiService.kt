@@ -11,11 +11,9 @@ import com.example.motorsportstats.data.f1.response.season.raceWeekends.SeasonRa
 import com.example.motorsportstats.data.f1.response.seasons.SeasonsResponse
 import com.example.motorsportstats.data.f1.response.sprintResults.SprintResultsResponse
 import com.example.motorsportstats.data.wikipedia.WikipediaSummary
-import retrofit.Call
-import retrofit.http.GET
-import retrofit.http.Headers
-import retrofit.http.Path
-import retrofit.http.Query
+import retrofit2.http.GET
+import retrofit2.http.Path
+import retrofit2.http.Query
 
 // Wikipedia answers 403 to the default okhttp user agent, both for the API and for the images
 const val USER_AGENT = "MotorsportStats/1.0 (https://github.com/bautistamasssanti/prog-mobile)"
@@ -24,97 +22,90 @@ const val USER_AGENT = "MotorsportStats/1.0 (https://github.com/bautistamasssant
 interface ApiService {
 
     @GET("{year}/driverStandings/")
-    fun getSeasonDriverStandings(
+    suspend fun getSeasonDriverStandings(
         @Path("year") year: Int,
         @Query("limit") limit: Int,
         @Query("offset") offset: Int
-    ): Call<DriverStandingsResponse>
+    ): DriverStandingsResponse
 
     @GET("{year}/{round}/driverStandings/")
-    fun getRoundDriverStandings(
+    suspend fun getRoundDriverStandings(
         @Path("year") year: Int,
         @Path("round") round: Int,
         @Query("limit") limit: Int
-    ): Call<DriverStandingsResponse>
+    ): DriverStandingsResponse
 
     @GET("{year}/constructorStandings/")
-    fun getSeasonConstructorStandings(
+    suspend fun getSeasonConstructorStandings(
         @Path("year") year: Int,
         @Query("limit") limit: Int
-    ): Call<ConstructorStandingsResponse>
+    ): ConstructorStandingsResponse
 
     @GET("{year}/{round}/constructorStandings/")
-    fun getRoundConstructorStandings(
+    suspend fun getRoundConstructorStandings(
         @Path("year") year: Int,
         @Path("round") round: Int,
         @Query("limit") limit: Int
-    ): Call<ConstructorStandingsResponse>
+    ): ConstructorStandingsResponse
 
     @GET("current/last/results/")
-    fun getLastRoundResults(
+    suspend fun getLastRoundResults(
         @Query("limit") limit: Int
-    ): Call<LastRoundResponse>
+    ): LastRoundResponse
 
     @GET("{year}/{round}/results/")
-    fun getRaceResults(
+    suspend fun getRaceResults(
         @Path("year") year: Int,
         @Path("round") round: Int,
         @Query("limit") limit: Int
-    ): Call<RaceResultsResponse>
+    ): RaceResultsResponse
 
     @GET("drivers/{driverId}/results/")
-    fun getDriverResults(
+    suspend fun getDriverResults(
         @Path("driverId") driverId: String,
         @Query("limit") limit: Int,
         @Query("offset") offset: Int
-    ): Call<RaceResultsResponse>
+    ): RaceResultsResponse
 
     @GET("{year}/{round}/qualifying/")
-    fun getQualifyingResults(
+    suspend fun getQualifyingResults(
         @Path("year") year: Int,
         @Path("round") round: Int,
         @Query("limit") limit: Int
-    ): Call<QualifyingResultsResponse>
+    ): QualifyingResultsResponse
 
     @GET("{year}/{round}/sprint/")
-    fun getSprintResults(
+    suspend fun getSprintResults(
         @Path("year") year: Int,
         @Path("round") round: Int,
         @Query("limit") limit: Int
-    ): Call<SprintResultsResponse>
+    ): SprintResultsResponse
 
     @GET("seasons/")
-    fun getSeasons(
+    suspend fun getSeasons(
         @Query("limit") limit: Int,
         @Query("offset") offset: Int
-    ): Call<SeasonsResponse>
+    ): SeasonsResponse
 
     @GET("{year}/races/")
-    fun getSeasonRaceWeekends(
+    suspend fun getSeasonRaceWeekends(
         @Path("year") year: Int,
         @Query("limit") limit: Int,
-    ): Call<SeasonRaceWeekendsResponse>
-
-    @GET("{year}/{round}/")
-    fun getRaceWeekend(
-        @Path("year") year: Int,
-        @Path("round") round: Int,
-        @Query("limit") limit: Int
-    ) : Call<SeasonRaceWeekendsResponse>
+    ): SeasonRaceWeekendsResponse
 
     @GET("drivers/{driverId}/")
-    fun getDriver(
+    suspend fun getDriver(
         @Path("driverId") driverId: String
-    ): Call<DriverResponse>
+    ): DriverResponse
 
     @GET("constructors/{constructorId}/")
-    fun getConstructor(
+    suspend fun getConstructor(
         @Path("constructorId") constructorId: String
-    ): Call<ConstructorResponse>
+    ): ConstructorResponse
 
-    @Headers("User-Agent: $USER_AGENT")
-    @GET("{id}")
-    fun getWikipediaSummary(
-        @Path("id") id: String
-    ): Call<WikipediaSummary>
+    // The title comes from the F1 API already encoded
+    @GET("https://en.wikipedia.org/api/rest_v1/page/summary/{title}")
+    suspend fun getWikipediaSummary(
+        @Path("title", encoded = true) title: String
+    ): WikipediaSummary
 }

@@ -64,25 +64,28 @@ fun Standings(
                 color = red400
             )
         }
-        Row (
-            modifier = Modifier.fillMaxWidth()
-        ){
-            StandingsTabButton(
-                isActive = showDriversOrConstructors == StandingEnum.Driver,
-                onClick = {
-                    showDrivers()
-                },
-                R.string.driver_standings,
-                modifier = Modifier.weight(1f)
-            )
-            StandingsTabButton(
-                isActive = showDriversOrConstructors == StandingEnum.Constructor,
-                onClick = {
-                    showConstructors()
-                },
-                R.string.constructor_standings,
-                modifier = Modifier.weight(1f)
-            )
+        // There was no constructors championship before 1958
+        if (constructorStandings.isNotEmpty()) {
+            Row (
+                modifier = Modifier.fillMaxWidth()
+            ){
+                StandingsTabButton(
+                    isActive = showDriversOrConstructors == StandingEnum.Driver,
+                    onClick = {
+                        showDrivers()
+                    },
+                    R.string.driver_standings,
+                    modifier = Modifier.weight(1f)
+                )
+                StandingsTabButton(
+                    isActive = showDriversOrConstructors == StandingEnum.Constructor,
+                    onClick = {
+                        showConstructors()
+                    },
+                    R.string.constructor_standings,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
         if (showDriversOrConstructors == StandingEnum.Driver){
             DriverStandings(

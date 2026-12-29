@@ -1,6 +1,5 @@
 package com.example.motorsportstats.season
 
-import android.content.Context
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -12,13 +11,12 @@ import com.example.motorsportstats.data.f1.standings.StandingEnum
 import com.example.motorsportstats.data.f1.weekend.RaceWeekend
 
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 import javax.inject.Inject
@@ -26,7 +24,6 @@ import javax.inject.Inject
 
 @HiltViewModel
 class SeasonScreenViewModel @Inject constructor(
-    @ApplicationContext private val context: Context,
     private val apiServiceImpl: ApiServiceImpl,
 ): ViewModel()  {
     private var _season = MutableStateFlow(0)
@@ -44,91 +41,35 @@ class SeasonScreenViewModel @Inject constructor(
     private var _seasonRaceWeekends = MutableStateFlow(listOf<RaceWeekend>())
     val seasonRaceWeekends = _seasonRaceWeekends.asStateFlow()
 
-    private var _loading = MutableStateFlow(false)
+    private var _loading = MutableStateFlow(true)
     val loading = _loading.asStateFlow()
 
     private var _showRetry = MutableStateFlow(false)
     val showRetry = _showRetry.asStateFlow()
 
-    fun getSeasonStandings(season: Int){
+    fun getSeasonStandings(season: Int) {
         viewModelScope.launch {
             _season.value = season
-            _loading.emit(true)
+            _showRetry.value = false
+            _loading.value = _seasonRaceWeekends.value.isEmpty()
             try {
-                val seasonResultsDeferred = viewModelScope.async { getSeasonRaceWeekends(season) }
-                val driversDeferred = viewModelScope.async { getDriversStandings(season) }
-                val constructorsDeferred = viewModelScope.async { getConstructorStandings(season) }
-                seasonResultsDeferred.await()
-                driversDeferred.await()
-                constructorsDeferred.await()
-                val seasonResults = _seasonRaceWeekends.first { it.isNotEmpty() }
-                val drivers = _driverStandings.first { it.isNotEmpty() }
-                val constructors = _constructorStandings.first { it.isNotEmpty() }
+                coroutineScope {
+                    val weekends = async { apiServiceImpl.getSeasonRaceWeekends(season) }
+                    val drivers = async { apiServiceImpl.getDriverStandings(season) }
+                    val constructors = async { apiServiceImpl.getConstructorStandings(season) }
+                    _driverStandings.value = drivers.await()
+                    _constructorStandings.value = constructors.await()
+                    _seasonRaceWeekends.value = weekends.await()
+                }
             } catch (e: Exception) {
-                _showRetry.value = true
+                _showRetry.value = _seasonRaceWeekends.value.isEmpty()
             } finally {
                 _loading.value = false
             }
         }
     }
 
-    fun retryApiCall(){
-        viewModelScope.launch{
-            _showRetry.emit(false)
-        }
-        getSeasonStandings(_season.value)
-    }
-
-    private fun getDriversStandings(year: Int) {
-        apiServiceImpl.getDriverStandings(
-            year = year,
-            context = context,
-            onSuccess = {
-                viewModelScope.launch {
-                    _driverStandings.emit(it)
-                }
-            },
-            onFail = {
-                _showRetry.value = true
-            },
-            loadingFinished = {
-            }
-        )
-    }
-
-    private fun getConstructorStandings(year: Int) {
-        apiServiceImpl.getConstructorStandings(
-            year = year,
-            context = context,
-            onSuccess = {
-                viewModelScope.launch {
-                    _constructorStandings.emit(it)
-                }
-            },
-            onFail = {
-                _showRetry.value = true
-            },
-            loadingFinished = {
-            }
-        )
-    }
-
-    private fun getSeasonRaceWeekends(year: Int) {
-        apiServiceImpl.getSeasonRaceWeekends(
-            year = year,
-            context = context,
-            onSuccess = {
-                viewModelScope.launch {
-                    _seasonRaceWeekends.emit(it)
-                }
-            },
-            onFail = {
-                _showRetry.value = true
-            },
-            loadingFinished = {
-            }
-        )
-    }
+    fun retryApiCall() = getSeasonStandings(_season.value)
 
     fun showDrivers() {
         viewModelScope.launch {

@@ -26,7 +26,10 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
@@ -64,82 +67,31 @@ class UserScreenViewModel @Inject constructor(
     private var _favoriteDriverImageUrl = MutableStateFlow("")
     val favoriteDriverImageUrl = _favoriteDriverImageUrl.asStateFlow()
 
-    init {
-        viewModelScope.launch {
-            if (favoriteDrivers.first().isNotEmpty()) {
-                loadFavoriteDriverLastResults(
-                    driverId = favoriteDrivers.first().first().driverId,
-                )
-            }
-        }
-    }
+    private var loadJob: Job? = null
+    private var loadedDriverId = ""
 
-    fun loadFavoriteDriverLastResults(
-        driverId: String,
-        amountOfRounds: Int = 5
-        ) {
-        viewModelScope.launch {
-            if (!_isFavoriteDriverRacesLoading.value) {
-                _isFavoriteDriverRacesLoading.emit(true)
-                Log.d("UserScreenViewModel", "emitted true")
-                val loading = _isFavoriteDriverRacesLoading.first { it }
-                Log.d("UserScreenViewModel", "passed loading check")
-            }
-            if (_isFavoriteDriverRacesError.value) {
-                _isFavoriteDriverRacesError.emit(false)
-            }
-            val loading = _isFavoriteDriverRacesLoading.first { it }
+    fun loadFavoriteDriverLastResults(driverId: String, amountOfRounds: Int = 5) {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            _isFavoriteDriverRacesError.value = false
+            _isFavoriteDriverRacesLoading.value = driverId != loadedDriverId
             try {
-                val driverRacesDeferred = async {
-                    apiServiceImpl.getDriverLastRaces(
-                        driverId = driverId,
-                        amountOfRounds = amountOfRounds,
-                        context = context,
-                        onSuccess = {
-                            viewModelScope.launch {
-                                _favoriteDriverRaces.emit(it)
-                            }
-                        },
-                        onFail = {
-                            viewModelScope.launch {
-                                _isFavoriteDriverRacesError.emit(true)
-                            }
-                        },
-                        loadingFinished = {}
-                    )
+                val url = favoriteDrivers.first().firstOrNull { it.driverId == driverId }?.driverUrl.orEmpty()
+                coroutineScope {
+                    val races = async { apiServiceImpl.getDriverLastRaces(driverId, amountOfRounds) }
+                    val image = async { apiServiceImpl.getWikipediaThumbnailUrl(getUrlEnd(url)) }
+                    // Everything at once: another driver may be selected in between
+                    val (newRaces, newImage) = races.await() to image.await().orEmpty()
+                    _favoriteDriverRaces.value = newRaces
+                    _favoriteDriverImageUrl.value = newImage
+                    loadedDriverId = driverId
                 }
-                val driverImageDeferred = async {
-                    getDriverImage(driverId)
-                }
-                driverRacesDeferred.await()
-                val results = _favoriteDriverRaces.first { it.isNotEmpty() }
-                driverImageDeferred.await()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _isFavoriteDriverRacesError.emit(true)
-            } finally {
-                Log.d("UserScreenViewModel", "finally block reached")
-                _isFavoriteDriverRacesLoading.emit(false)
-                val loading = _isFavoriteDriverRacesLoading.first { !it }
+                _isFavoriteDriverRacesError.value = driverId != loadedDriverId
             }
-        }
-    }
-
-    private suspend fun getDriverImage(driverId: String) {
-        val id = getUrlEnd(favoriteDrivers.first().firstOrNull()?.driverUrl ?: "")
-        if (id.isNotEmpty()) {
-            apiServiceImpl.getWikipediaThumbnailUrl(
-                id = id,
-                context = context,
-                onSuccess = {
-                    viewModelScope.launch {
-                        _favoriteDriverImageUrl.emit(it)
-                    }
-                },
-                onFail = {
-                },
-                loadingFinished = {
-                }
-            )
+            _isFavoriteDriverRacesLoading.value = false
         }
     }
 

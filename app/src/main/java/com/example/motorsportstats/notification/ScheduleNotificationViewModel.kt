@@ -11,16 +11,13 @@ import androidx.lifecycle.viewModelScope
 import com.example.motorsportstats.R
 import com.example.motorsportstats.apiManager.ApiServiceImpl
 import com.example.motorsportstats.data.entity.SessionNotification
-import com.example.motorsportstats.data.f1.race.Race
 import com.example.motorsportstats.data.f1.weekend.RaceWeekend
 import com.example.motorsportstats.data.f1.weekend.Session
 import com.example.motorsportstats.data.notifications.SessionNotificationData
 import com.example.motorsportstats.data.notifications.NotificationSession
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import com.example.motorsportstats.functions.adjustDateTimeToDeviceTimeZoneString
@@ -38,10 +35,6 @@ class ScheduleNotificationViewModel @Inject constructor(
 
     private val database = MotorsportStatsDatabase.getDatabase(context)
     val savedNotifications = database.sessionNotificationDao().getAllSessionNotifications().asFlow()
-
-    private var _lastRace = MutableStateFlow(Race())
-
-    private var _seasonRaceWeekends = MutableStateFlow(listOf<RaceWeekend>())
 
     private var _isLoadingSessionNotifications = MutableStateFlow(false)
     val isLoadingSessionNotifications = _isLoadingSessionNotifications
@@ -63,12 +56,8 @@ class ScheduleNotificationViewModel @Inject constructor(
             _showLoadingSessionNotificationsRetry.emit(false)
             _notificationSchedulingStatus.emit(context.getString(R.string.fetching_data))
             try {
-                val lastRaceDeferred = async { getLastRace() }
-                lastRaceDeferred.await()
-                val lastRace = _lastRace.first { it.season.isNotEmpty() }
-                val seasonsRaceWeekendsDeferred = async { getSeasonRaceWeekends(lastRace.season.toInt()) }
-                seasonsRaceWeekendsDeferred.await()
-                val seasonRaceWeekends = _seasonRaceWeekends.first { it.isNotEmpty() }
+                val lastRace = apiServiceImpl.getLastRound()
+                val seasonRaceWeekends = apiServiceImpl.getSeasonRaceWeekends(lastRace.season.toInt())
                 val notificationsToSchedule = getUpcomingNotifications(
                     raceWeekends = seasonRaceWeekends,
                     lastRoundNumber = lastRace.round.toIntOrNull() ?: 0
@@ -178,45 +167,6 @@ class ScheduleNotificationViewModel @Inject constructor(
             // En caso de error, devolver timestamp actual + 1 hora como fallback
             System.currentTimeMillis() + (60 * 60 * 1000)
         }
-    }
-
-    private fun getLastRace() {
-        viewModelScope.launch {
-            _lastRace.emit(Race())// Reset last race
-        }
-        apiServiceImpl.getLastRoundResponse(
-            context = context,
-            onSuccess = {
-                viewModelScope.launch {
-                    _lastRace.emit(it)
-                }
-            },
-            onFail = {
-                _showLoadingSessionNotificationsRetry.value = true
-            },
-            loadingFinished = {
-            }
-        )
-    }
-
-    private fun getSeasonRaceWeekends(year: Int) {
-        viewModelScope.launch {
-            _seasonRaceWeekends.emit(listOf()) // Reset race weekends
-        }
-        apiServiceImpl.getSeasonRaceWeekends(
-            year = year,
-            context = context,
-            onSuccess = {
-                viewModelScope.launch {
-                    _seasonRaceWeekends.emit(it)
-                }
-            },
-            onFail = {
-                _showLoadingSessionNotificationsRetry.value = true
-            },
-            loadingFinished = {
-            }
-        )
     }
 
     private fun getUpcomingNotifications(
