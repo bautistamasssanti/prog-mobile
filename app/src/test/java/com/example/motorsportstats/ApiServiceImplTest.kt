@@ -71,19 +71,62 @@ class ApiServiceImplTest {
         assertThrows(HttpException::class.java) { runBlocking { api.getDriver("nobody") } }
     }
 
+    @Test fun `a driver or team already seen in a table is not requested`() = runBlocking {
+        val driver = """{"driverId":"norris","familyName":"Norris"}"""
+        val team = """{"constructorId":"mclaren","name":"McLaren"}"""
+        enqueue("""{"MRData":{"total":"1","StandingsTable":{"StandingsLists":[{"round":"3",
+            "DriverStandings":[{"position":"1","Driver":$driver,"Constructors":[$team]}]}]}}}""")
+        api.getDriverStandings(2025)
+        assertEquals("Norris", api.getDriver("norris").familyName)
+        assertEquals("McLaren", api.getConstructor("mclaren").name)
+        assertEquals(1, server.requestCount)
+        enqueue("""{"MRData":{"DriverTable":{"Drivers":[{"driverId":"senna","familyName":"Senna"}]}}}""")
+        repeat(2) { assertEquals("Senna", api.getDriver("senna").familyName) }
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test fun `the last race reuses what home already has, other races do not`() = runBlocking {
+        val year = LocalDate.now().year
+        val driver = """{"driverId":"a"}"""
+        val team = """{"constructorId":"a"}"""
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                // Each address answers with its own points, to know where the data came from
+                val from = request.path!!.removePrefix("/ergast/f1/").substringBefore("/?")
+                val result = """{"points":"$from","Driver":$driver,"Constructor":$team}"""
+                return MockResponse().setHeader("Cache-Control", "max-age=600").setBody("""{"MRData":{"total":"1",
+                    "StandingsTable":{"StandingsLists":[{"season":"$year","round":"23",
+                        "DriverStandings":[{"points":"$from","Driver":$driver,"Constructors":[$team]}],
+                        "ConstructorStandings":[{"points":"$from","Constructor":$team}]}]},
+                    "RaceTable":{"Races":[{"season":"$year","round":"23","Results":[$result]}]}}}""")
+            }
+        }
+        suspend fun points(round: Int) = listOf(
+            api.getRaceResults(year, round).single().points,
+            api.getRoundDriverStandings(year, round).single().points,
+            api.getRoundConstructorStandings(year, round).single().points,
+        )
+        assertEquals(listOf("$year/23/results", "$year/23/driverStandings", "$year/23/constructorStandings"), points(23))
+        api.getLastRound(); api.getDriverStandings(year); api.getConstructorStandings(year)
+        assertEquals(6, server.requestCount)
+        assertEquals(listOf("current/last/results", "$year/driverStandings", "$year/constructorStandings"), points(23))
+        assertEquals(6, server.requestCount)
+        assertEquals(listOf("$year/22/results", "$year/22/driverStandings", "$year/22/constructorStandings"), points(22))
+    }
+
     @Test fun `the usual tour takes 15 requests, and none when repeated`() = runBlocking {
+        val thisYear = LocalDate.now().year
         val person = """{"driverId":"a","constructorId":"a","url":"x"}"""
         val json = """{"MRData":{"total":"1",
             "SeasonTable":{"Seasons":[{"season":"2025"}]},
             "StandingsTable":{"StandingsLists":[{
                 "DriverStandings":[{"position":"1","Driver":$person,"Constructors":[$person]}],
                 "ConstructorStandings":[{"position":"1","Constructor":$person}]}]},
-            "RaceTable":{"Races":[{"season":"2025","round":"5","Results":[],"QualifyingResults":[]}]}}}"""
+            "RaceTable":{"Races":[{"season":"$thisYear","round":"23","Results":[],"QualifyingResults":[]}]}}}"""
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest) =
                 MockResponse().setBody(json).setHeader("Cache-Control", "max-age=600")
         }
-        val thisYear = LocalDate.now().year
         val past = thisYear - 1
 
         suspend fun home() {

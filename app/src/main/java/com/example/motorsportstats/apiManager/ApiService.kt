@@ -12,6 +12,7 @@ import com.example.motorsportstats.data.f1.response.seasons.SeasonsResponse
 import com.example.motorsportstats.data.f1.response.sprintResults.SprintResultsResponse
 import com.example.motorsportstats.data.wikipedia.WikipediaSummary
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -25,7 +26,8 @@ interface ApiService {
     suspend fun getSeasonDriverStandings(
         @Path("year") year: Int,
         @Query("limit") limit: Int,
-        @Query("offset") offset: Int
+        @Query("offset") offset: Int,
+        @Header("Cache-Control") cacheControl: String? = null
     ): DriverStandingsResponse
 
     @GET("{year}/{round}/driverStandings/")
@@ -38,7 +40,8 @@ interface ApiService {
     @GET("{year}/constructorStandings/")
     suspend fun getSeasonConstructorStandings(
         @Path("year") year: Int,
-        @Query("limit") limit: Int
+        @Query("limit") limit: Int,
+        @Header("Cache-Control") cacheControl: String? = null
     ): ConstructorStandingsResponse
 
     @GET("{year}/{round}/constructorStandings/")
@@ -50,7 +53,8 @@ interface ApiService {
 
     @GET("current/last/results/")
     suspend fun getLastRoundResults(
-        @Query("limit") limit: Int
+        @Query("limit") limit: Int,
+        @Header("Cache-Control") cacheControl: String? = null
     ): LastRoundResponse
 
     @GET("{year}/{round}/results/")
