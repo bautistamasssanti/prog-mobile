@@ -22,7 +22,9 @@ import com.example.motorsportstats.functions.hasDateTimePassed
 import com.example.motorsportstats.storage.MotorsportStatsDatabase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -30,6 +32,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -95,120 +98,74 @@ class RaceWeekendScreenViewModel @Inject constructor(
     private var _imageUrl = MutableStateFlow("")
     val imageUrl = _imageUrl.asStateFlow()
 
-    fun getRaceData(
-        year: Int,
-        round: Int,
-    ) {
+    private var _loadingResults = MutableStateFlow(false)
+    val loadingResults = _loadingResults.asStateFlow()
+
+    private var _showResultsRetry = MutableStateFlow(false)
+    val showResultsRetry = _showResultsRetry.asStateFlow()
+
+    fun getRaceData(year: Int, round: Int) {
         viewModelScope.launch {
             _year.value = year
             _round.value = round
-            _loading.value = true
+            _showRetry.value = false
+            _showResultsRetry.value = false
+            _loading.value = _raceWeekend.value.raceName.isEmpty()
             try {
-                val raceWeekendDeferred = async {
-                    getRaceWeekend()
-                }
-                val lastRoundDeferred = async {
-                    getSeasonLastRound()
-                }
-                raceWeekendDeferred.await()
-                lastRoundDeferred.await()
-                val raceWeekend = _raceWeekend.first { it.raceName.isNotEmpty() }
-                val lastRound = _lastRoundOfSeason.first { it > 1 } //should always return a value greater than 1
+                // The season calendar already has every race, and it is usually cached
+                val calendar = apiServiceImpl.getSeasonRaceWeekends(year)
+                val raceWeekend = calendar.first { it.round == round.toString() }
+                _lastRoundOfSeason.value = calendar.size
                 setShows(raceWeekend)
                 setTimeStates(raceWeekend)
-                //secure that the race has ended
-                // (not 100% effective since it could delay data for 2 hours being the max time)
-                val raceResultsDeferred = if(_sessionStates[SessionState.RACE_FINISHED]?.value == true) {
-                    async {
-                        getRaceResults()
-                    }
-                } else {
-                    null
-                }
-                //secure that there is a qualy data and that the qualy has ended
-                // (not 100% effective but it's the min time it should last)
-                val qualifyingResultsDeferred = if ((_showSessions[OptionalSession.QUALIFYING]?.value == true) && (_sessionStates[SessionState.QUALIFYING_FINISHED]?.value == true)) {
-                    async {
-                        getQualifyingResults()
-                    }
-                } else {
-                    null
-                }
-                //secure that there is a sprint data and that the sprint has ended
-                // (not 100% effective since it could delay data since sprint take around 30/40 min time)
-                val sprintResultsDeferred = if ((_showSessions[OptionalSession.SPRINT]?.value == true) && (_sessionStates[SessionState.SPRINT_FINISHED]?.value == true)) {
-                    async {
-                        getSprintResults()
-                    }
-                } else {
-                    null
-                }
-                val constructorStandingsDeferred = if (_sessionStates[SessionState.RACE_FINISHED]?.value == true) {
-                    async {
-                        getConstructorStandings()
-                    }
-                } else {
-                    null
-                }
-                val driverStandingsDeferred = if (_sessionStates[SessionState.RACE_FINISHED]?.value == true) {
-                    async {
-                        getDriverStandings()
-                    }
-                } else {
-                    null
-                }
-                val imageUrlDeferred = async {
-                    getRaceWeekendImage()
-                }
-                imageUrlDeferred.await()
-                raceResultsDeferred?.await()
-                qualifyingResultsDeferred?.await()
-                sprintResultsDeferred?.await()
-                constructorStandingsDeferred?.await()
-                driverStandingsDeferred?.await()
-                if (_sessionStates[SessionState.RACE_FINISHED]?.value == true) {
-                    val raceResults = _raceResults.first { it.isNotEmpty() }
-                    val constructorStandings = _constructorStandings.first { it.isNotEmpty() }
-                    val driverStandings = _driverStandings.first { it.isNotEmpty() }
-                }
-                if ((_showSessions[OptionalSession.QUALIFYING]?.value == true) && (_sessionStates[SessionState.QUALIFYING_FINISHED]?.value == true)) {
-                    val qualifyingResults = _qualifyingResults.first { it.isNotEmpty() }
-                }
-                if ((_showSessions[OptionalSession.SPRINT]?.value == true) && (_sessionStates[SessionState.SPRINT_FINISHED]?.value == true)) {
-                    val sprintResults = _sprintResults.first { it.isNotEmpty() }
-                }
-                if (_year.value >= 1958 && _raceResults.value.isNotEmpty()) {
-                    val constructorsRaceResultsDeferred = async {
-                        getConstructorsRaceResults()
-                    }
-                    constructorsRaceResultsDeferred.await()
-                    val constructorsRaceResults = _constructorsRaceResults.first { it.isNotEmpty() }
-                }
+                _raceWeekend.value = raceWeekend
             } catch (e: Exception) {
-                e.printStackTrace()
-                _showRetry.value = true
+                _showRetry.value = _raceWeekend.value.raceName.isEmpty()
+                return@launch
             } finally {
                 _loading.value = false
             }
+            launch {
+                apiServiceImpl.getWikipediaThumbnailUrl(getUrlEnd(_raceWeekend.value.url))?.let { _imageUrl.value = it }
+            }
+            loadResults(year, round)
         }
     }
 
-    private fun getRaceWeekend() {
-        apiServiceImpl.getRaceWeekend(
-            year = year.value,
-            round = round.value,
-            context = context,
-            onSuccess = {
-                viewModelScope.launch {
-                    _raceWeekend.value = it
-                }
-            },
-            onFail = {
-                _showRetry.value = true
-            },
-            loadingFinished = {
-            }
+    // The offsets in setTimeStates are the shortest each session can last, so data may still be missing
+    private suspend fun loadResults(year: Int, round: Int) = coroutineScope {
+        val raceFinished = _sessionStates[SessionState.RACE_FINISHED]?.value == true
+        val qualifyingFinished = _sessionStates[SessionState.QUALIFYING_FINISHED]?.value == true
+        val sprintFinished = _sessionStates[SessionState.SPRINT_FINISHED]?.value == true
+
+        _loadingResults.value = (raceFinished && (_raceResults.value.isEmpty() || _driverStandings.value.isEmpty())) ||
+            (qualifyingFinished && _qualifyingResults.value.isEmpty()) ||
+            (sprintFinished && _sprintResults.value.isEmpty())
+
+        val race = async { !raceFinished || load(_raceResults) { apiServiceImpl.getRaceResults(year, round) } }
+        val sprint = async { !sprintFinished || load(_sprintResults) { apiServiceImpl.getSprintResults(year, round) } }
+        val others = listOf(
+            launch { if (qualifyingFinished) load(_qualifyingResults) { apiServiceImpl.getQualifyingResults(year, round) } },
+            launch { if (raceFinished) load(_driverStandings) { apiServiceImpl.getRoundDriverStandings(year, round) } },
+            launch { if (raceFinished) load(_constructorStandings) { apiServiceImpl.getRoundConstructorStandings(year, round) } },
         )
+        // Both are needed, otherwise the points per constructor would be incomplete
+        if (race.await() && sprint.await()) {
+            _constructorsRaceResults.value = getConstructorRaceResults(_raceResults.value, _sprintResults.value, year)
+        }
+        others.joinAll()
+        _loadingResults.value = false
+    }
+
+    /** Returns false if it failed. Data already on screen stays there. */
+    private suspend fun <T> load(target: MutableStateFlow<List<T>>, fetch: suspend () -> List<T>): Boolean = try {
+        target.value = fetch()
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        if (target.value.isEmpty()) _showResultsRetry.value = true
+        false
     }
 
     private fun setShows(raceWeekend: RaceWeekend) {
@@ -261,146 +218,6 @@ class RaceWeekendScreenViewModel @Inject constructor(
         val safeDate = date?.takeIf { it.isNotEmpty() } ?: "2000-01-01"
         val safeTime = time?.takeIf { it.isNotEmpty() } ?: "00:00:00Z"
         return hasDateTimePassed(adjustDateTime(safeDate, safeTime, offsetHours))
-    }
-
-    private fun getRaceResults() {
-        apiServiceImpl.getRaceResults(
-            year = year.value,
-            round = round.value,
-            context = context,
-            onSuccess = {
-                viewModelScope.launch {
-                    _raceResults.value = it.Results
-                }
-            },
-            onFail = {
-                _showRetry.value = true
-            },
-            loadingFinished = {
-            }
-        )
-    }
-
-    private fun getQualifyingResults() {
-        apiServiceImpl.getQualifyingResults(
-            year = year.value,
-            round = round.value,
-            context = context,
-            onSuccess = {
-                viewModelScope.launch {
-                    _qualifyingResults.value = it.QualifyingResults
-                }
-            },
-            onFail = {
-                _showRetry.value = true
-            },
-            loadingFinished = {
-            }
-        )
-    }
-
-    private fun getSprintResults() {
-        apiServiceImpl.getSprintResults(
-            year = year.value,
-            round = round.value,
-            context = context,
-            onSuccess = {
-                viewModelScope.launch {
-                    _sprintResults.value = it.SprintResults
-                }
-            },
-            onFail = {
-                _showRetry.value = true
-            },
-            loadingFinished = {
-            }
-        )
-    }
-
-    private fun getConstructorsRaceResults() {
-        viewModelScope.launch {
-            _constructorsRaceResults.emit(getConstructorRaceResults(
-                _raceResults.value,
-                _sprintResults.value
-                , _year.value
-            ))
-        }
-    }
-
-    private fun getConstructorStandings() {
-        apiServiceImpl.getRoundConstructorStandings(
-            year = year.value,
-            round = round.value,
-            context = context,
-            onSuccess = {
-                viewModelScope.launch {
-                    _constructorStandings.emit(it)
-                }
-            },
-            onFail = {
-            },
-            loadingFinished = {
-            }
-        )
-    }
-
-    private fun getDriverStandings() {
-        apiServiceImpl.getRoundDriverStandings(
-            year = year.value,
-            round = round.value,
-            context = context,
-            onSuccess = {
-                viewModelScope.launch {
-                    _driverStandings.emit(it)
-                }
-            },
-            onFail = {
-            },
-            loadingFinished = {
-            }
-        )
-    }
-
-    private fun getRaceWeekendImage() {
-        val id = getUrlEnd(raceWeekend.value.url)
-        if (id.isNotEmpty()) {
-            apiServiceImpl.getWikipediaThumbnailUrl(
-                id = id,
-                context = context,
-                onSuccess = {
-                    viewModelScope.launch {
-                        _imageUrl.emit(it)
-                    }
-                },
-                onFail = {
-                },
-                loadingFinished = {
-                }
-            )
-        }
-    }
-
-    //if there ever is an endpoint that allows to get the last round without this overhead, replace this call
-    private fun getSeasonLastRound() {
-        apiServiceImpl.getSeasonRaceWeekends(
-            year = _year.value,
-            context = context,
-            onSuccess = {
-                viewModelScope.launch {
-                    if (it.isNotEmpty()) {
-                        _lastRoundOfSeason.emit(it.size)
-                    } else {
-                        //if we have an empty list it is obvious that something went wrong
-                        _showRetry.value = true
-                    }
-                }
-            },
-            onFail = {
-                _showRetry.value = true
-            },
-            loadingFinished = {
-            }
-        )
     }
 
     fun showDrivers() {

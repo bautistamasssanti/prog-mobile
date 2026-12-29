@@ -1,7 +1,6 @@
 package com.example.motorsportstats.user
 
 import android.os.Build
-import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -104,7 +103,10 @@ fun UserScreen(
     val isDriverRacesError by viewModel.isFavoriteDriverRacesError.collectAsState()
     val favoriteConstructors by viewModel.favoriteConstructors.collectAsState(listOf())
     val favoriteRaceWeekends by viewModel.favoriteRaceWeekends.collectAsState(listOf())
-    LaunchedEffect (isDriverRacesLoading){ Log.d("userScreen", isDriverRacesLoading.toString()) }
+    val firstDriverId = favoriteDrivers.firstOrNull()?.driverId
+    LaunchedEffect(firstDriverId) {
+        firstDriverId?.let { viewModel.loadFavoriteDriverLastResults(it) }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         if (userData.value == null) {

@@ -1,6 +1,5 @@
 package com.example.motorsportstats.home
 
-import android.content.Context
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -13,13 +12,12 @@ import com.example.motorsportstats.data.f1.standings.StandingEnum
 import com.example.motorsportstats.functions.getUrlEnd
 
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 import javax.inject.Inject
@@ -27,7 +25,6 @@ import javax.inject.Inject
 
 @HiltViewModel
 class HomeScreenViewModel @Inject constructor(
-    @ApplicationContext private val context: Context,
     private val apiServiceImpl: ApiServiceImpl,
 ): ViewModel() {
     private var _showDriversOrConstructors = MutableStateFlow(StandingEnum.Driver)
@@ -51,17 +48,7 @@ class HomeScreenViewModel @Inject constructor(
     private var _showRetry = MutableStateFlow(false)
     val showRetry = _showRetry.asStateFlow()
 
-    init {
-        getStandings()
-    }
-
-    fun retryApiCall() {
-        viewModelScope.launch{
-            _showRetry.emit(false)
-        }
-        getStandings()
-    }
-
+    fun retryApiCall() = load()
 
     fun showDrivers() {
         viewModelScope.launch {
@@ -79,99 +66,27 @@ class HomeScreenViewModel @Inject constructor(
         }
     }
 
-    private fun getStandings() {
+    fun load() {
         viewModelScope.launch {
+            _showRetry.value = false
+            _loading.value = _lastRace.value.season.isEmpty()
             try {
-                _loading.value = true
-                val loadLastRaceDeferred = async { getLastRace() }
-                loadLastRaceDeferred.await()
-
-                // Esperar solo el primer valor válido de _lastRace
-                val race = _lastRace.first { it.season.isNotEmpty() }
-
-                val driversDeferred = async { getDriversStandings(race.season.toInt()) }
-                val constructorsDeferred = async { getConstructorStandings(race.season.toInt()) }
-                driversDeferred.await()
-                constructorsDeferred.await()
-                val drivers = _driverStandings.first { it.isNotEmpty() }
-                val constructors = _constructorStandings.first { it.isNotEmpty() }
-                val getLastRaceWinnerImageUrlDeferred = async { getLastRaceWinnerImageUrl() }
-                getLastRaceWinnerImageUrlDeferred.await()
+                val race = apiServiceImpl.getLastRound()
+                val year = race.season.toInt()
+                coroutineScope {
+                    val drivers = async { apiServiceImpl.getDriverStandings(year) }
+                    val constructors = async { apiServiceImpl.getConstructorStandings(year) }
+                    _driverStandings.value = drivers.await()
+                    _constructorStandings.value = constructors.await()
+                }
+                _lastRace.value = race
             } catch (e: Exception) {
-                _showRetry.value = true
+                _showRetry.value = _lastRace.value.season.isEmpty()
             } finally {
                 _loading.value = false
             }
+            val winner = _lastRace.value.Results.firstOrNull()?.Driver ?: return@launch
+            apiServiceImpl.getWikipediaThumbnailUrl(getUrlEnd(winner.url))?.let { _driverImageUrl.value = it }
         }
     }
-
-    private fun getDriversStandings(year: Int) {
-        apiServiceImpl.getDriverStandings(
-            year = year,
-            context = context,
-            onSuccess = {
-                viewModelScope.launch {
-                    _driverStandings.emit(it)
-                }
-            },
-            onFail = {
-                _showRetry.value = true
-            },
-            loadingFinished = {
-            }
-        )
-    }
-
-    private fun getConstructorStandings(year: Int) {
-        apiServiceImpl.getConstructorStandings(
-            year = year,
-            context = context,
-            onSuccess = {
-                viewModelScope.launch {
-                    _constructorStandings.emit(it)
-                }
-            },
-            onFail = {
-                _showRetry.value = true
-            },
-            loadingFinished = {
-            }
-        )
-    }
-
-    private fun getLastRace() {
-        apiServiceImpl.getLastRoundResponse(
-            context = context,
-            onSuccess = {
-                viewModelScope.launch {
-                    _lastRace.emit(it)
-                }
-            },
-            onFail = {
-                _showRetry.value = true
-            },
-            loadingFinished = {
-            }
-        )
-    }
-
-    private fun getLastRaceWinnerImageUrl() {
-        val id = getUrlEnd(_lastRace.value.Results.first().Driver.url)
-        if (id.isNotEmpty()){
-            apiServiceImpl.getWikipediaThumbnailUrl(
-                id = id,
-                context = context,
-                onSuccess = {
-                    viewModelScope.launch {
-                        _driverImageUrl.emit(it)
-                    }
-                },
-                onFail = {
-                },
-                loadingFinished = {
-                }
-            )
-        }
-    }
-
 }

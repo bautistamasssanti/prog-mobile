@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -64,6 +65,7 @@ fun HomeScreen(
     onNavigate: (String) -> Unit,
 ){
     val viewModel = hiltViewModel<HomeScreenViewModel>()
+    LaunchedEffect(Unit) { viewModel.load() }
     val showDriversOrConstructors by viewModel.showDriversOrConstructors.collectAsState()
     val lastRaceResults by viewModel.lastRace.collectAsState()
     val constructorStandings by viewModel.constructorStandings.collectAsState()

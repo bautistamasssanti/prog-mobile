@@ -15,7 +15,6 @@ import com.example.motorsportstats.storage.MotorsportStatsDatabase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
@@ -41,7 +40,7 @@ class ConstructorViewModel @Inject constructor(
     private var _constructorImageUrl = MutableStateFlow("")
     val constructorImageUrl = _constructorImageUrl.asStateFlow()
 
-    private var _loading = MutableStateFlow(false)
+    private var _loading = MutableStateFlow(true)
     val loading = _loading.asStateFlow()
 
     private var _showRetry = MutableStateFlow(false)
@@ -50,63 +49,20 @@ class ConstructorViewModel @Inject constructor(
     fun getConstructor(constructorId: String) {
         viewModelScope.launch {
             _constructorId.value = constructorId
-            _loading.value = true
+            _showRetry.value = false
+            _loading.value = _constructor.value.constructorId.isEmpty()
             try {
-                val loadConstructorDeferred = viewModelScope.async {
-                    getConstructorData()
-                }
-                loadConstructorDeferred.await()
-                val constructor = _constructor.first { it.url.isNotEmpty() }
-                val constructorImageDeferred = viewModelScope.async {
-                    getConstructorImage()
-                }
-                constructorImageDeferred.await()
+                _constructor.value = apiServiceImpl.getConstructor(constructorId)
             } catch (e: Exception) {
-                _showRetry.value = true
+                _showRetry.value = _constructor.value.constructorId.isEmpty()
             } finally {
                 _loading.value = false
             }
+            apiServiceImpl.getWikipediaThumbnailUrl(getUrlEnd(_constructor.value.url))?.let { _constructorImageUrl.value = it }
         }
     }
 
-    private fun getConstructorData() {
-        apiServiceImpl.getConstructor(
-            context = context,
-            constructorId = constructorId.value,
-            onSuccess = {
-                _constructor.value = it
-            },
-            onFail = {
-                _showRetry.value = true
-            },
-            loadingFinished = {
-            }
-        )
-    }
-
-    private fun getConstructorImage() {
-        val id = getUrlEnd(constructor.value.url)
-        if (id.isNotEmpty()) {
-            apiServiceImpl.getWikipediaThumbnailUrl(
-                id = id,
-                context = context,
-                onSuccess = {
-                    viewModelScope.launch {
-                        _constructorImageUrl.emit(it)
-                    }
-                },
-                onFail = {
-                },
-                loadingFinished = {
-                }
-            )
-        }
-    }
-
-    fun retryApiCall() {
-        _showRetry.value = false
-        getConstructor(constructorId.value)
-    }
+    fun retryApiCall() = getConstructor(constructorId.value)
 
     fun addConstructorToFavorites(
         constructorId: String,
