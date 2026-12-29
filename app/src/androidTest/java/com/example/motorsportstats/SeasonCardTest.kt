@@ -41,7 +41,7 @@ class SeasonCardTest {
         show(LocalDate.of(2025, 3, 16), driver("Norris", "423", "7"), driver("Verstappen", "421", "8"))
         rule.onNodeWithText("3 races · 1 sprint").assertExists()
         rule.onNodeWithText("2 different winners").assertExists()
-        rule.onNodeWithText("Drivers champion: Mr Norris, by 2 points").performClick()
+        rule.onNodeWithText("Drivers champion: Mr Norris").performClick()
         rule.onNodeWithText("Constructors champion: McLaren").performClick()
         rule.onNodeWithText("Most wins: Mr Verstappen, 8").performClick()
         assertEquals(listOf("Driver/norris", "Constructor/mclaren", "Driver/verstappen"), opened)
@@ -50,7 +50,7 @@ class SeasonCardTest {
     @Test fun season_in_progress_has_leaders_and_tied_winners() {
         show(LocalDate.now().minusWeeks(1).minusDays(1), driver("A", "26", "1"), driver("B", "25", "1"), teams = false)
         rule.onNodeWithText("Round 2 of 3 · 1 sprint").assertExists()
-        rule.onNodeWithText("Drivers leader: Mr A, by 1 point").assertExists()
+        rule.onNodeWithText("Drivers leader: Mr A").assertExists()
         rule.onNodeWithText("Most wins: 2 drivers, 1 each").assertExists()
         rule.onNodeWithText("Constructors", substring = true).assertDoesNotExist()
     }

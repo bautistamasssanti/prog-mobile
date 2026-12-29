@@ -33,17 +33,13 @@ class SeasonSummaryTest {
         assertTrue(result.isFinished)
         assertEquals(3 to 1, result.rounds to result.sprints)
         assertEquals("norris", result.driver?.driverId)
-        assertEquals("2", result.pointsAhead)
         assertEquals("mclaren", result.constructor?.constructorId)
         assertEquals(listOf("verstappen"), result.topWinners.map { it.driverId })
         assertEquals(8 to 2, result.mostWins to result.winners)
     }
 
-    @Test fun `half points and ties`() {
-        assertEquals("0.5", summary(driver("lauda", "72", "5"), driver("prost", "71.5", "7")).pointsAhead)
-        assertEquals("10", summary(driver("a", "30", "1"), driver("b", "20.0", "1")).pointsAhead)
+    @Test fun `several drivers can be tied on wins`() {
         val tied = summary(driver("a", "20", "2"), driver("b", "20", "2"), driver("c", "9", "1"))
-        assertNull(tied.pointsAhead)
         assertEquals(listOf("a", "b"), tied.topWinners.map { it.driverId })
         assertEquals(3, tied.winners)
     }

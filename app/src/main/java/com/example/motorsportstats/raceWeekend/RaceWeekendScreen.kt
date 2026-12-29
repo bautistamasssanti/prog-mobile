@@ -808,6 +808,15 @@ fun SessionInProgressPreview() {
 
 @Preview(showBackground = true)
 @Composable
+fun CircuitMapPreview() {
+    CircuitMap(
+        imageUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Monte_Carlo_Formula_1_track_map.svg/330px-Monte_Carlo_Formula_1_track_map.svg.png",
+        circuitName = "Circuit de Monaco",
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
 fun RaceCircuitPreview() {
     RaceCircuit(
         circuit = circuit,

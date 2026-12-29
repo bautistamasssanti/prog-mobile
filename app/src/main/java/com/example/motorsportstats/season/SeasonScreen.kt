@@ -50,6 +50,8 @@ import com.example.motorsportstats.R
 import com.example.motorsportstats.components.commons.CircularLoader
 import com.example.motorsportstats.components.commons.RetryLoad
 import com.example.motorsportstats.components.standings.f1.Standings
+import com.example.motorsportstats.components.standings.f1.mockedConstructors
+import com.example.motorsportstats.components.standings.f1.mockedDrivers
 import com.example.motorsportstats.data.f1.circuit.Circuit
 import com.example.motorsportstats.data.f1.circuit.Location
 import com.example.motorsportstats.data.f1.standings.ConstructorStanding
@@ -154,8 +156,8 @@ fun SeasonCard(
     onNavigate: (String) -> Unit,
     season: Int,
     raceWeekends: List<RaceWeekend>,
-    driverStandings: List<DriverStanding> = emptyList(),
-    constructorStandings: List<ConstructorStanding> = emptyList(),
+    driverStandings: List<DriverStanding>,
+    constructorStandings: List<ConstructorStanding>,
 ) {
     Card (
         modifier = Modifier
@@ -249,9 +251,6 @@ fun SeasonFacts(
             driver = summary.driver,
             constructor = null,
             onNavigate = onNavigate,
-            detail = summary.pointsAhead?.let {
-                ", " + pluralStringResource(R.plurals.by_points, if (it == "1") 1 else 2, it)
-            }.orEmpty(),
         )
     }
     if (summary.constructor != null) {
@@ -335,7 +334,50 @@ fun SeasonCardPreview() {
                 time = "01:30:00Z",
                 date = "2025-03-14",
             )
+        ),
+        driverStandings = mockedDrivers,
+        constructorStandings = mockedConstructors,
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+fun SeasonFactsPreview() {
+    Column {
+        SeasonFacts(
+            // In progress and with tied winners, the season card preview shows a finished one
+            summary = SeasonSummary(
+                rounds = 24,
+                completedRounds = 10,
+                sprints = 6,
+                driver = mockedDrivers[0].Driver,
+                constructor = mockedConstructors[0].Constructor,
+                topWinners = mockedDrivers.take(2).map { it.Driver },
+                mostWins = 3,
+                winners = 5,
+            ),
+            onNavigate = {},
         )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun RaceCardPreview() {
+    RaceCard(
+        // Without a map, so it shows the country
+        race = RaceWeekend(
+            season = "2025",
+            round = "8",
+            raceName = "Monaco Grand Prix",
+            date = "2025-05-25",
+            Circuit = Circuit(
+                circuitName = "Circuit de Monaco",
+                Location = Location(country = "Monaco"),
+            ),
+        ),
+        loadMap = { "" },
+        onClick = {},
     )
 }
 

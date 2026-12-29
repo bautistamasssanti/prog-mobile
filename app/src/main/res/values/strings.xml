@@ -13,10 +13,6 @@
         <item quantity="one">%d sprint</item>
         <item quantity="other">%d sprints</item>
     </plurals>
-    <plurals name="by_points">
-        <item quantity="one">by %s point</item>
-        <item quantity="other">by %s points</item>
-    </plurals>
     <plurals name="different_winners">
         <item quantity="one">%d winner</item>
         <item quantity="other">%d different winners</item>

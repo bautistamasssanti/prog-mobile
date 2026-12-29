@@ -5,7 +5,6 @@ import com.example.motorsportstats.data.f1.Driver
 import com.example.motorsportstats.data.f1.standings.ConstructorStanding
 import com.example.motorsportstats.data.f1.standings.DriverStanding
 import com.example.motorsportstats.data.f1.weekend.RaceWeekend
-import java.math.BigDecimal
 import java.time.LocalDate
 
 data class SeasonSummary(
@@ -13,7 +12,6 @@ data class SeasonSummary(
     val completedRounds: Int,
     val sprints: Int,
     val driver: Driver?, // champion, or leader while the season is in progress
-    val pointsAhead: String?, // null if there is nobody behind or they are tied
     val constructor: Constructor?,
     val topWinners: List<Driver>, // more than one if they are tied
     val mostWins: Int,
@@ -39,11 +37,6 @@ fun getSeasonSummary(
         completedRounds = completed,
         sprints = raceWeekends.count { it.Sprint != null },
         driver = drivers.firstOrNull()?.Driver,
-        pointsAhead = drivers.take(2).mapNotNull { it.points.toBigDecimalOrNull() }
-            .takeIf { it.size == 2 }
-            ?.let { (first, second) -> first - second }
-            ?.takeIf { it > BigDecimal.ZERO }
-            ?.stripTrailingZeros()?.toPlainString(),
         constructor = constructors.firstOrNull()?.Constructor,
         topWinners = wins.filterValues { it == mostWins }.keys.toList(),
         mostWins = mostWins,
