@@ -460,6 +460,10 @@ fun SessionInProgress(
 fun CircuitMap(
     imageUrl: String,
     circuitName: String,
+    modifier: Modifier = Modifier
+        .fillMaxWidth()
+        .padding(vertical = XLPadding),
+    contentScale: ContentScale = ContentScale.FillWidth,
 ) {
     // Tries the sharp version, then the original one, then shows nothing
     var model by remember(imageUrl) { mutableStateOf(getSharpImageUrl(imageUrl)) }
@@ -471,14 +475,12 @@ fun CircuitMap(
             CircularLoader()
         },
         onError = { model = if (model == imageUrl) "" else imageUrl },
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = XLPadding)
+        modifier = modifier
             .clip(RoundedCornerShape(LRadius))
             // The maps are drawn for a light page, so the panel is light in dark mode too
             .background(seaShell)
             .padding(SPadding),
-        contentScale = ContentScale.FillWidth,
+        contentScale = contentScale,
     )
 }
 

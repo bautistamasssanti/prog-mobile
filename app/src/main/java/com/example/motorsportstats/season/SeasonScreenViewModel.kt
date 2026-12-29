@@ -9,6 +9,7 @@ import com.example.motorsportstats.data.f1.standings.ConstructorStanding
 import com.example.motorsportstats.data.f1.standings.DriverStanding
 import com.example.motorsportstats.data.f1.standings.StandingEnum
 import com.example.motorsportstats.data.f1.weekend.RaceWeekend
+import com.example.motorsportstats.functions.getUrlEnd
 
 import dagger.hilt.android.lifecycle.HiltViewModel
 
@@ -68,6 +69,9 @@ class SeasonScreenViewModel @Inject constructor(
             }
         }
     }
+
+    suspend fun getMapUrl(race: RaceWeekend): String =
+        apiServiceImpl.getWikipediaThumbnailUrl(getUrlEnd(race.url)).orEmpty()
 
     fun retryApiCall() = getSeasonStandings(_season.value)
 
