@@ -208,7 +208,7 @@ private fun Points(points: String, color: Color, modifier: Modifier = Modifier) 
     }
 }
 
-/** The team and, below it, the places won or lost since the start: "▲ 3", or a line if it is the same. */
+/** The team and, below it, the places won or lost since the start: "▲ 3", or "— 0" if it is the same. */
 @Composable
 fun TeamAndPlaces(result: Result) {
     val places = placesGained(result)
@@ -217,7 +217,7 @@ fun TeamAndPlaces(result: Result) {
         places == null -> "" to ""
         places > 0 -> "▲ $places" to pluralStringResource(R.plurals.places_gained, places, places)
         places < 0 -> "▼ ${-places}" to pluralStringResource(R.plurals.places_lost, -places, -places)
-        else -> "—" to stringResource(R.string.same_place)
+        else -> "— 0" to stringResource(R.string.same_place)
     }
     Column {
         Text(text = result.Constructor.name)
@@ -420,7 +420,7 @@ fun RaceResultPreview() {
 fun TeamAndPlacesPreview() {
     Column {
         for ((grid, position) in listOf("4" to "1", "1" to "3", "5" to "5", "0" to "12")) {
-            TeamAndPlaces(previewResult.copy(grid = grid, positionText = position))
+            TeamAndPlaces(previewResult.copy(grid = grid, position = position, positionText = position))
         }
     }
 }
@@ -432,7 +432,7 @@ fun LargeTextPreview() {
         titleText = "Feature race",
         results = listOf(
             previewResult.copy(grid = "4"),
-            previewResult.copy(positionText = "R", points = "0", status = "Engine", Time = null, FastestLap = null),
+            previewResult.copy(position = "18", positionText = "R", points = "0", status = "Engine", Time = null, FastestLap = null),
         ),
         onNavigate = {}
     )
@@ -442,7 +442,7 @@ fun LargeTextPreview() {
 @Composable
 fun RetirementPreview() {
     RaceResult(
-        result = previewResult.copy(positionText = "R", points = "0", status = "Engine", Time = null, FastestLap = null),
+        result = previewResult.copy(position = "18", positionText = "R", points = "0", status = "Engine", Time = null, FastestLap = null),
         onNavigate = {}
     )
 }

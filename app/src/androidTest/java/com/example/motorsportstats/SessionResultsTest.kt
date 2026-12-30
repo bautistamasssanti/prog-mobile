@@ -75,15 +75,15 @@ class SessionResultsTest {
 
     @Test fun a_race_tells_the_places_and_the_reason_of_a_retirement() {
         fun result(name: String, grid: String, position: String) = previewResult.copy(
-            Driver = Driver(driverId = name, familyName = name), grid = grid, positionText = position
+            Driver = Driver(driverId = name, familyName = name), grid = grid, position = position, positionText = position
         )
         rule.setContent {
             RaceResults(
                 titleText = "Feature race",
                 results = listOf(
                     result("Up", "4", "1"), result("Down", "1", "2"), result("Same", "3", "3"), result("Pits", "0", "4"),
-                    result("Out", "2", "R").copy(status = "Engine", Time = null, FastestLap = null),
-                    result("Unknown", "5", "R").copy(status = "Retired", Time = null, FastestLap = null),
+                    result("Out", "2", "R").copy(position = "5", status = "Engine", Time = null, FastestLap = null),
+                    result("Unknown", "5", "R").copy(position = "9", status = "Retired", Time = null, FastestLap = null),
                 ),
                 onNavigate = {},
             )
@@ -91,7 +91,10 @@ class SessionResultsTest {
         rule.onNodeWithContentDescription("3 places gained").assertIsDisplayed()
         rule.onNodeWithContentDescription("1 place lost").assertIsDisplayed()
         rule.onNodeWithContentDescription("Pit lane").assertIsDisplayed()
-        rule.onAllNodesWithContentDescription("Same position as at the start").assertCountEquals(1) // not in the retired ones
+        rule.onAllNodesWithContentDescription("Same position as at the start").assertCountEquals(1)
+        rule.onNodeWithText("— 0").assertExists()
+        rule.onNodeWithContentDescription("3 places lost").assertExists() // the retired ones too
+        rule.onNodeWithContentDescription("4 places lost").assertExists()
         val places = rule.onNodeWithContentDescription("3 places gained", useUnmergedTree = true).getBoundsInRoot()
         val team = rule.onAllNodesWithText("McLaren", useUnmergedTree = true)[0].getBoundsInRoot()
         assertTrue(places.top >= team.bottom && places.left == team.left)
