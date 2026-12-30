@@ -1,8 +1,12 @@
 package com.example.motorsportstats
 
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import com.example.motorsportstats.data.f1.Constructor
 import com.example.motorsportstats.data.f1.Driver
 import com.example.motorsportstats.data.f1.standings.ConstructorStanding
@@ -34,6 +38,7 @@ class SeasonCardTest {
             constructorStandings = if (teams) listOf(
                 ConstructorStanding("1", "1", "9", "1", Constructor(constructorId = "mclaren", name = "McLaren"))
             ) else emptyList(),
+            loadPhoto = { "" },
         )
     }
 
@@ -45,6 +50,25 @@ class SeasonCardTest {
         rule.onNodeWithText("Constructors champion: McLaren").performClick()
         rule.onNodeWithText("Most wins: Mr Verstappen, 8").performClick()
         assertEquals(listOf("Driver/norris", "Constructor/mclaren", "Driver/verstappen"), opened)
+    }
+
+    @Test fun winners_open_in_a_sheet_and_lead_to_the_driver() {
+        show(LocalDate.of(2025, 3, 16), driver("Norris", "423", "7"), driver("Verstappen", "421", "8"), driver("Stroll", "33", "0"))
+        rule.onNodeWithText("2 different winners").performClick()
+        rule.onNodeWithText("2025 winners").assertExists()
+        rule.onNodeWithText("Mr Verstappen").assertIsDisplayed()
+        rule.onNodeWithText("8 wins").assertIsDisplayed()
+        rule.onNodeWithText("Mr Stroll").assertDoesNotExist()
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Mr Norris"))
+        rule.onNodeWithText("Mr Norris").performClick()
+        assertEquals(listOf("Driver/norris"), opened)
+        rule.onNodeWithText("2025 winners").assertDoesNotExist()
+    }
+
+    @Test fun tied_winners_open_the_same_sheet() {
+        show(LocalDate.of(2025, 3, 16), driver("A", "26", "1"), driver("B", "25", "1"))
+        rule.onNodeWithText("Most wins: 2 drivers, 1 each").performClick()
+        rule.onNodeWithText("2025 winners").assertExists()
     }
 
     @Test fun season_in_progress_has_leaders_and_tied_winners() {

@@ -3,11 +3,16 @@
     <string name="championship">Championship</string>
     <string name="champion">Champion</string>
     <string name="round_of">Round %1$d of %2$d</string>
+    <string name="season_winners">%1$d winners</string>
     <string name="most_wins">Most wins</string>
     <string name="tied_winners">%1$d drivers, %2$d each</string>
     <plurals name="races">
         <item quantity="one">%d race</item>
         <item quantity="other">%d races</item>
+    </plurals>
+    <plurals name="wins">
+        <item quantity="one">%d win</item>
+        <item quantity="other">%d wins</item>
     </plurals>
     <plurals name="sprints">
         <item quantity="one">%d sprint</item>

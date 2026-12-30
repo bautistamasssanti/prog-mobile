@@ -30,7 +30,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +55,7 @@ import com.example.motorsportstats.components.commons.RetryLoad
 import com.example.motorsportstats.components.standings.f1.Standings
 import com.example.motorsportstats.components.standings.f1.mockedConstructors
 import com.example.motorsportstats.components.standings.f1.mockedDrivers
+import com.example.motorsportstats.data.f1.Driver
 import com.example.motorsportstats.data.f1.circuit.Circuit
 import com.example.motorsportstats.data.f1.circuit.Location
 import com.example.motorsportstats.data.f1.standings.ConstructorStanding
@@ -63,6 +67,7 @@ import com.example.motorsportstats.functions.SeasonSummary
 import com.example.motorsportstats.functions.adjustDateTimeToDeviceTimeZoneString
 import com.example.motorsportstats.functions.getSeasonSummary
 import com.example.motorsportstats.navigation.MotorsportStatsScreen
+import com.example.motorsportstats.raceWeekend.ArrowRow
 import com.example.motorsportstats.raceWeekend.CircuitMap
 import com.example.motorsportstats.raceWeekend.SessionWinner
 import com.example.motorsportstats.ui.theme.ImageSize
@@ -113,6 +118,7 @@ fun SeasonScreen(
                             raceWeekends = seasonRaceWeekends,
                             driverStandings = driverStandings,
                             constructorStandings = constructorStandings,
+                            loadPhoto = viewModel::getPhotoUrl,
                         )
                     }
                     item {
@@ -158,7 +164,22 @@ fun SeasonCard(
     raceWeekends: List<RaceWeekend>,
     driverStandings: List<DriverStanding>,
     constructorStandings: List<ConstructorStanding>,
+    loadPhoto: suspend (Driver) -> String,
 ) {
+    val summary = getSeasonSummary(raceWeekends, driverStandings, constructorStandings, LocalDate.now())
+    var showWinners by rememberSaveable { mutableStateOf(false) }
+    if (showWinners) {
+        WinnersSheet(
+            season = season,
+            winners = summary.winners,
+            loadPhoto = loadPhoto,
+            onOpenDriver = {
+                showWinners = false
+                onNavigate(MotorsportStatsScreen.Driver.name + "/${it.driverId}")
+            },
+            onDismiss = { showWinners = false },
+        )
+    }
     Card (
         modifier = Modifier
             .fillMaxWidth()
@@ -185,8 +206,9 @@ fun SeasonCard(
             )
             if (raceWeekends.isNotEmpty()) {
                 SeasonFacts(
-                    summary = getSeasonSummary(raceWeekends, driverStandings, constructorStandings, LocalDate.now()),
+                    summary = summary,
                     onNavigate = onNavigate,
+                    onShowWinners = { showWinners = true },
                 )
                 HorizontalDivider(
                     thickness = XSLineWidth,
@@ -233,6 +255,7 @@ fun SeasonCard(
 fun SeasonFacts(
     summary: SeasonSummary,
     onNavigate: (String) -> Unit,
+    onShowWinners: () -> Unit,
 ) {
     val rounds = if (summary.isFinished || summary.completedRounds == 0) {
         pluralStringResource(R.plurals.races, summary.rounds, summary.rounds)
@@ -261,25 +284,25 @@ fun SeasonFacts(
             onNavigate = onNavigate,
         )
     }
-    if (summary.winners > 0) {
+    if (summary.winners.isNotEmpty()) {
         val mostWins = stringResource(R.string.most_wins)
         if (summary.topWinners.size == 1) {
             SessionWinner(
                 sessionName = mostWins,
-                driver = summary.topWinners.first(),
+                driver = summary.topWinners.first().Driver,
                 constructor = null,
                 onNavigate = onNavigate,
                 detail = ", ${summary.mostWins}",
             )
         } else {
-            Text(
+            ArrowRow(
                 text = "$mostWins: " + stringResource(R.string.tied_winners, summary.topWinners.size, summary.mostWins),
-                style = MaterialTheme.typography.titleMedium,
+                onClick = onShowWinners,
             )
         }
-        Text(
-            text = pluralStringResource(R.plurals.different_winners, summary.winners, summary.winners),
-            style = MaterialTheme.typography.titleMedium,
+        ArrowRow(
+            text = pluralStringResource(R.plurals.different_winners, summary.winners.size, summary.winners.size),
+            onClick = onShowWinners,
         )
     }
 }
@@ -337,6 +360,7 @@ fun SeasonCardPreview() {
         ),
         driverStandings = mockedDrivers,
         constructorStandings = mockedConstructors,
+        loadPhoto = { "" },
     )
 }
 
@@ -352,11 +376,10 @@ fun SeasonFactsPreview() {
                 sprints = 6,
                 driver = mockedDrivers[0].Driver,
                 constructor = mockedConstructors[0].Constructor,
-                topWinners = mockedDrivers.take(2).map { it.Driver },
-                mostWins = 3,
-                winners = 5,
+                winners = mockedDrivers.map { it.copy(wins = "3") },
             ),
             onNavigate = {},
+            onShowWinners = {},
         )
     }
 }

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 
 import com.example.motorsportstats.apiManager.ApiServiceImpl
+import com.example.motorsportstats.data.f1.Driver
 import com.example.motorsportstats.data.f1.standings.ConstructorStanding
 import com.example.motorsportstats.data.f1.standings.DriverStanding
 import com.example.motorsportstats.data.f1.standings.StandingEnum
@@ -72,6 +73,9 @@ class SeasonScreenViewModel @Inject constructor(
 
     suspend fun getMapUrl(race: RaceWeekend): String =
         apiServiceImpl.getWikipediaThumbnailUrl(getUrlEnd(race.url)).orEmpty()
+
+    suspend fun getPhotoUrl(driver: Driver): String =
+        apiServiceImpl.getWikipediaThumbnailUrl(getUrlEnd(driver.url)).orEmpty()
 
     fun retryApiCall() = getSeasonStandings(_season.value)
 

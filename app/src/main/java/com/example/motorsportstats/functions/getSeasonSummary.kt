@@ -13,11 +13,11 @@ data class SeasonSummary(
     val sprints: Int,
     val driver: Driver?, // champion, or leader while the season is in progress
     val constructor: Constructor?,
-    val topWinners: List<Driver>, // more than one if they are tied
-    val mostWins: Int,
-    val winners: Int,
+    val winners: List<DriverStanding>, // the ones who won the most go first
 ) {
     val isFinished = completedRounds == rounds
+    val mostWins = winners.firstOrNull()?.wins?.toIntOrNull() ?: 0
+    val topWinners = winners.takeWhile { it.wins == winners.first().wins } // more than one if they are tied
 }
 
 fun getSeasonSummary(
@@ -30,16 +30,12 @@ fun getSeasonSummary(
     // Before the first race the standings can already be there, all with 0 points
     val drivers = if (completed == 0) emptyList() else driverStandings
     val constructors = if (completed == 0) emptyList() else constructorStandings
-    val wins = drivers.associate { it.Driver to (it.wins.toIntOrNull() ?: 0) }.filterValues { it > 0 }
-    val mostWins = wins.values.maxOrNull() ?: 0
     return SeasonSummary(
         rounds = raceWeekends.size,
         completedRounds = completed,
         sprints = raceWeekends.count { it.Sprint != null },
         driver = drivers.firstOrNull()?.Driver,
         constructor = constructors.firstOrNull()?.Constructor,
-        topWinners = wins.filterValues { it == mostWins }.keys.toList(),
-        mostWins = mostWins,
-        winners = wins.size,
+        winners = drivers.filter { (it.wins.toIntOrNull() ?: 0) > 0 }.sortedByDescending { it.wins.toInt() },
     )
 }

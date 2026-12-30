@@ -537,21 +537,32 @@ fun SessionWinner(
         "${driver.givenName} ${driver.familyName}"
     } else constructor?.name ?: stringResource(R.string.not_available)
 
+    ArrowRow(
+        text = "$sessionName: $name$detail",
+        onClick = {
+            if (driver != null) {
+                onNavigate(MotorsportStatsScreen.Driver.name + "/${driver.driverId}")
+            } else if (constructor != null) {
+                onNavigate(MotorsportStatsScreen.Constructor.name + "/${constructor.constructorId}")
+            }
+        },
+    )
+}
+
+@Composable
+fun ArrowRow(
+    text: String,
+    onClick: () -> Unit,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable {
-                if (driver != null) {
-                    onNavigate(MotorsportStatsScreen.Driver.name + "/${driver.driverId}")
-                } else if (constructor != null) {
-                    onNavigate(MotorsportStatsScreen.Constructor.name + "/${constructor.constructorId}")
-                }
-            },
+            .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(
-            text = "$sessionName: $name$detail",
+            text = text,
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.weight(1f), // a long name must not push the arrow out
         )
@@ -832,6 +843,12 @@ fun SessionDatePreview() {
         date = "2025-03-23",
         time = "13:00:00Z"
     )
+}
+
+@Preview(showBackground = true)
+@Composable
+fun ArrowRowPreview() {
+    ArrowRow(text = "4 different winners", onClick = {})
 }
 
 @Preview(showBackground = true)

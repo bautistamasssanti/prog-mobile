@@ -34,14 +34,20 @@ class SeasonSummaryTest {
         assertEquals(3 to 1, result.rounds to result.sprints)
         assertEquals("norris", result.driver?.driverId)
         assertEquals("mclaren", result.constructor?.constructorId)
-        assertEquals(listOf("verstappen"), result.topWinners.map { it.driverId })
-        assertEquals(8 to 2, result.mostWins to result.winners)
+        assertEquals(listOf("verstappen"), result.topWinners.map { it.Driver.driverId })
+        assertEquals(8, result.mostWins)
+        assertEquals(listOf("verstappen", "norris"), result.winners.map { it.Driver.driverId })
     }
 
     @Test fun `several drivers can be tied on wins`() {
         val tied = summary(driver("a", "20", "2"), driver("b", "20", "2"), driver("c", "9", "1"))
-        assertEquals(listOf("a", "b"), tied.topWinners.map { it.driverId })
-        assertEquals(3, tied.winners)
+        assertEquals(listOf("a", "b"), tied.topWinners.map { it.Driver.driverId })
+        assertEquals(3, tied.winners.size)
+    }
+
+    @Test fun `ten wins go before nine`() {
+        val result = summary(driver("a", "300", "9"), driver("b", "290", "10"))
+        assertEquals(listOf("b", "a"), result.winners.map { it.Driver.driverId })
     }
 
     @Test fun `a season in progress is not finished until the day after the last race`() {
@@ -55,6 +61,7 @@ class SeasonSummaryTest {
         val result = summary(driver("a", "0", "0"), driver("b", "0", "0"), today = "2025-01-10")
         assertNull(result.driver)
         assertNull(result.constructor)
-        assertEquals(0, result.winners)
+        assertEquals(0, result.winners.size)
+        assertEquals(0, result.topWinners.size)
     }
 }
