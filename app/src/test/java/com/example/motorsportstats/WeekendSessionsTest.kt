@@ -31,6 +31,8 @@ class WeekendSessionsTest {
     private lateinit var api: ApiServiceImpl
     private val asked = mutableListOf<String>()
     private var broken = ""
+    private var brokenCode = 404
+    private var laps = "[]"
 
     private val sessions = """[
         {"session_key":1,"meeting_key":10,"session_name":"Race","date_start":"2024-11-17T06:00:00+00:00","is_cancelled":true},
@@ -62,13 +64,15 @@ class WeekendSessionsTest {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val path = request.path!!
                 asked += path
-                if (broken.isNotEmpty() && broken in path) return MockResponse().setResponseCode(404)
+                if (broken.isNotEmpty() && broken in path) return MockResponse().setResponseCode(brokenCode)
                 return MockResponse().setBody(when {
                     "/v1/sessions" in path -> sessions
                     "/v1/session_result" in path -> results
                     "/v1/drivers" in path -> drivers
                     "/v1/stints" in path -> """[{"driver_number":1,"stint_number":1,"lap_start":1,"lap_end":50,"compound":"HARD"}]"""
-                    "/v1/pit" in path || "/v1/race_control" in path || "/v1/laps" in path || "/v1/weather" in path -> "[]"
+                    "/v1/pit" in path || "/v1/race_control" in path || "/v1/weather" in path ||
+                        "/v1/position" in path || "/v1/overtakes" in path || "/v1/location" in path -> "[]"
+                    "/v1/laps" in path -> laps
                     else -> standings
                 })
             }
@@ -161,6 +165,36 @@ class WeekendSessionsTest {
         asked.clear()
         assertNull(api.getRaceStory(LocalDate.of(2022, 11, 20), listOf(winner)))
         assertEquals(emptyList<String>(), asked)
+    }
+
+    private fun lap(number: Int, start: String) =
+        """{"driver_number":1,"lap_number":$number,"date_start":"$start","lap_duration":90.5,"duration_sector_1":30,"duration_sector_2":30,"duration_sector_3":30.5,"is_pit_out_lap":false}"""
+
+    @Test fun `the race map asks for one lap of the car, in UTC`() = runBlocking {
+        laps = "[" + lap(1, "2024-11-24T03:05:10.700000-03:00") + "]"
+        repeat(2) { assertEquals(1, api.getRaceMap(LocalDate.of(2024, 11, 23), listOf(winner.copy(laps = "1")))!!.laps) }
+        assertEquals(
+            setOf("laps?session_key=4", "position?session_key=4", "overtakes?session_key=4", "drivers?meeting_key=20",
+                "location?session_key=4&driver_number=1&date%3E=2024-11-24T06%3A05%3A10&date%3C=2024-11-24T06%3A06%3A42"),
+            asked.map { it.removePrefix("/v1/") }.toSet() -
+                setOf("sessions?year=2024", "stints?session_key=4", "pit?session_key=4", "race_control?session_key=4",
+                    "weather?session_key=4", "laps?session_key=4&driver_number=1")
+        )
+        assertEquals(11, asked.size) // the second time it takes none
+    }
+
+    @Test fun `the race map is null without laps`() = runBlocking {
+        assertNull(api.getRaceMap(LocalDate.of(2024, 11, 23), listOf(winner)))
+    }
+
+    @Test fun `the race map works without data that does not exist, but not if a request fails`() = runBlocking {
+        val race = LocalDate.of(2024, 11, 23)
+        laps = "[" + lap(1, "2024-11-24T06:05:10+00:00") + "]"
+        broken = "overtakes"
+        brokenCode = 500
+        assertThrows(HttpException::class.java) { runBlocking { api.getRaceMap(race, listOf(winner)) } }
+        brokenCode = 404
+        assertEquals(0, api.getRaceMap(race, listOf(winner))!!.overtakes.size)
     }
 
     @Test fun `a copy saved during the weekend is never used as the final one`() {
