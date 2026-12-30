@@ -25,8 +25,9 @@ De arriba hacia abajo:
 ### Tarjeta de la tabla
 
 - Cada fila: puesto, color del equipo, sigla, apellido y neumático (color y letra, como en "Race story").
-- "PIT" para quien está en boxes. "OUT" y fila apagada para quien abandonó.
+- "PIT" para quien está en boxes. "OUT" y fila apagada para quien dejó de correr, también si lo clasificaron igual o lo descalificaron en plena carrera.
 - Si no entran todas las filas (22 autos o letra grande), la tabla se desplaza hacia abajo.
+- **Al pie, siempre:** "Positions on track. Penalties and disqualifications after the race are not included."
 
 ### Animaciones
 
@@ -57,7 +58,7 @@ De OpenF1. Con "Race story" ya cargada son 4 pedidos nuevos; el resto sale de la
 
 - **Trazado:** los puntos por los que pasó el auto de la vuelta más rápida que tenga los tres sectores y no salga de boxes.
 - **Lugar de cada auto:** se reparte cada sector de su vuelta sobre el mismo sector del trazado. Sin sectores completos, se reparte la vuelta entera. En una muestra de Austria 2024, la mitad de las veces el error fue de 6 metros o menos y el 90%, de 23 o menos. Pedir la posición real de todos los autos sería más exacto, pero son muchísimos más datos.
-- **Orden de la tabla:** el de `position`, que es el oficial en ese momento. Coincide con el orden del mapa entre el 93% y el 95% de las veces; cuando no, manda la tabla. Al final puede diferir del resultado si hubo sanciones después de la carrera.
+- **Orden de la tabla:** el de `position`, que es el oficial en ese momento. Coincide con el orden del mapa entre el 93% y el 95% de las veces; cuando no, manda la tabla. Al final puede diferir del resultado oficial por sanciones o descalificaciones posteriores a la carrera, y la tabla lo aclara al pie.
 
 ### En boxes
 
@@ -68,8 +69,7 @@ La hora de cada parada en `pit` es la de **salida**. El auto está en boxes desd
 Cada fila de `overtakes`, salvo que:
 
 - alguno de los dos esté en boxes, o entre o haya salido en los últimos segundos (la vuelta de salida cuenta desde 30 segundos antes de empezar hasta 45 después);
-- ocurra durante una espera por bandera roja;
-- ocurra en la vuelta 1 o en la primera vuelta tras una nueva largada, donde cambian muchos puestos a la vez. En esas vueltas las filas se mueven sin destello.
+- ocurra en la vuelta 1, o desde una bandera roja hasta el final de la primera vuelta que empieza después de ella. Ahí cambian muchos puestos a la vez, y las filas se mueven sin destello.
 
 Con esa regla quedan 44 de 120 en Silverstone 2024 y 7 de 47 en Mónaco 2024. Un auto que pierde el puesto por un problema también cuenta, porque la API no lo distingue.
 
@@ -80,7 +80,7 @@ Con esa regla quedan 44 de 120 en Silverstone 2024 y 7 de 47 en Mónaco 2024. Un
 - `functions/getRaceMap.kt`: arma el modelo a partir de los datos. Funciones puras: qué muestra la pantalla en un instante dado.
 - `ApiServiceImpl.getRaceMap(...)`: hace los pedidos y reutiliza `getRaceStory` para neumáticos y banderas.
 - `raceMap/`: `RaceMapViewModel` (carga, reloj, velocidad), `RaceMapScreen`, `CircuitCard`, `PositionsCard`, `PlaybackControls`. Todas las piezas visuales con `@Preview`.
-- El mapa se dibuja con `Canvas` y solo se redibuja en cada cuadro. La tabla se recompone únicamente cuando cambia algo de lo que muestra. Las filas se mueven con `animateItem`, que ya trae Compose. Sin librerías nuevas.
+- El mapa se dibuja con `Canvas` y solo se redibuja en cada cuadro. La tabla se recompone únicamente cuando cambia algo de lo que muestra. Las filas se mueven con las animaciones que ya trae Compose. Sin librerías nuevas.
 - El `Carousel` actual tiene alto fijo y tarjetas cuadradas, así que esta pantalla usa `HorizontalPager` directo.
 
 ## Si falta algo
