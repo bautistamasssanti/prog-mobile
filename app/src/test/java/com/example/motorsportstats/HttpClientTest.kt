@@ -49,6 +49,7 @@ class HttpClientTest {
         assertNull(age("current/last/results/"))
         assertNull(age("drivers/colapinto/results/"))
         assertEquals(7 * day, maxAgeSeconds("https://en.wikipedia.org/api/rest_v1/page/summary/X".toHttpUrl(), 2026))
+        assertEquals(600, maxAgeSeconds("https://api.openf1.org/v1/sessions?year=2025".toHttpUrl(), 2026))
     }
 
     @Test fun `past season is requested once even if the api says it expired`() {

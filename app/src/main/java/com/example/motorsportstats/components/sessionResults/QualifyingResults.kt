@@ -98,9 +98,10 @@ fun QualifyingSessionResult (
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
             .padding(MPadding)
-            .clickable {
+            // The reserves of a practice have no page
+            .then(if (result.Driver.driverId.isEmpty()) Modifier else Modifier.clickable {
                 onNavigate(MotorsportStatsScreen.Driver.name + "/${result.Driver.driverId}")
-            }
+            })
     ) {
         Box(
             modifier = Modifier
@@ -276,6 +277,21 @@ fun QualifyingSessionResultPreview() {
     QualifyingSessionResult(
         result = qualifyingResultPreview,
         isMultipleSessions = true,
+        onNavigate = {}
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+fun PracticeResultsPreview() {
+    QualifyingSessionResults(
+        titleText = "Free practice 1",
+        results = listOf(
+            qualifyingResultPreview.copy(Q1 = "1:27.128", Q2 = null, Q3 = null),
+            qualifyingResultPreview.copy(
+                position = "2", Driver = Driver(familyName = "Hirakawa"), Q1 = "1:27.480", Q2 = null, Q3 = null
+            ),
+        ),
         onNavigate = {}
     )
 }

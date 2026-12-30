@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -26,7 +27,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.motorsportstats.R
 import com.example.motorsportstats.data.f1.Constructor
@@ -34,11 +40,15 @@ import com.example.motorsportstats.data.f1.Driver
 import com.example.motorsportstats.data.f1.race.FastestLap
 import com.example.motorsportstats.data.f1.race.Result
 import com.example.motorsportstats.data.f1.race.Time
+import com.example.motorsportstats.functions.placesGained
+import com.example.motorsportstats.functions.retirementReason
+import com.example.motorsportstats.functions.startedFromPitLane
 import com.example.motorsportstats.navigation.MotorsportStatsScreen
 import com.example.motorsportstats.ui.theme.MPadding
 import com.example.motorsportstats.ui.theme.MRadius
 import com.example.motorsportstats.ui.theme.SPadding
 import com.example.motorsportstats.ui.theme.SSpacing
+import com.example.motorsportstats.ui.theme.XLIcon
 import com.example.motorsportstats.ui.theme.XSLineWidth
 import com.example.motorsportstats.ui.theme.XSPadding
 import com.example.motorsportstats.ui.theme.XSSpacing
@@ -49,6 +59,8 @@ import com.example.motorsportstats.ui.theme.red400
 import com.example.motorsportstats.ui.theme.seaShell
 import com.example.motorsportstats.ui.theme.silver
 import java.util.Locale
+
+private const val MIN_ROW_WIDTH_DP = 360
 
 @Composable
 fun RaceResults(
@@ -119,6 +131,9 @@ fun RaceResult(
                 red400
             }
         }
+    // With large text the times take the width of the names, so they go below them
+    val isNarrow = LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale < MIN_ROW_WIDTH_DP
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(SSpacing),
@@ -132,48 +147,86 @@ fun RaceResult(
     ) {
         Box(
             modifier = Modifier
-                .weight(0.15f)
+                .weight(if (isNarrow) 0.2f else 0.15f)
                 .fillMaxHeight(),
             contentAlignment = Alignment.Center,
 
         ) {
             Text(
                 text = resultText,
-                style = resultTextSize
+                style = resultTextSize,
+                maxLines = 1,
+                softWrap = false
             )
         }
         VerticalDivider(
             thickness = XSLineWidth,
             color = color
         )
-        Column (
-            modifier = Modifier
-                .weight(0.4f)
-                .height(IntrinsicSize.Min)
-        ) {
-            Text(
-                text = result.Driver.familyName,
-                style = MaterialTheme.typography.titleMedium
-            )
-            Text(
-                text = result.Constructor.name,
-            )
+        if (isNarrow) {
+            Column(modifier = Modifier.weight(0.8f)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(SSpacing)) {
+                    DriverAndTeam(result, Modifier.weight(1f))
+                    Points(result.points, color, Modifier.widthIn(min = XLIcon))
+                }
+                ResultTimes(result = result, color = color, keepEmptySpace = false)
+            }
+        } else {
+            DriverAndTeam(result, Modifier.weight(0.4f))
+            ResultTimes(result = result, color = color)
+            Points(result.points, color, Modifier.weight(0.15f))
         }
-        ResultTimes (
-            result = result,
-            color = color,
+    }
+}
+
+@Composable
+private fun DriverAndTeam(result: Result, modifier: Modifier) {
+    Column(modifier = modifier.height(IntrinsicSize.Min)) {
+        Text(
+            text = result.Driver.familyName,
+            style = MaterialTheme.typography.titleMedium
         )
-        Box(
-            modifier = Modifier
-                .weight(0.15f)
-                .clip(RoundedCornerShape(MRadius))
-                .background(color = color)
-                .padding(horizontal = XSPadding, vertical = MPadding),
-            contentAlignment = Alignment.Center
-        ) {
+        TeamAndPlaces(result)
+    }
+}
+
+@Composable
+private fun Points(points: String, color: Color, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(MRadius))
+            .background(color = color)
+            .padding(horizontal = XSPadding, vertical = MPadding),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = points,
+            color = seaShell,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
+}
+
+/** The team and, below it, the places won or lost since the start: "▲ 3", or "— 0" if it is the same. */
+@Composable
+fun TeamAndPlaces(result: Result) {
+    val places = placesGained(result)
+    val (short, spoken) = when {
+        startedFromPitLane(result) -> stringResource(R.string.pit_lane).let { it to it }
+        places == null -> "" to ""
+        places > 0 -> "▲ $places" to pluralStringResource(R.plurals.places_gained, places, places)
+        places < 0 -> "▼ ${-places}" to pluralStringResource(R.plurals.places_lost, -places, -places)
+        else -> "— 0" to stringResource(R.string.same_place)
+    }
+    Column {
+        Text(text = result.Constructor.name)
+        if (short.isNotEmpty()) {
             Text(
-                text = result.points,
-                color = seaShell
+                text = short,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.semantics { contentDescription = spoken }
             )
         }
     }
@@ -183,6 +236,7 @@ fun RaceResult(
 fun ResultTimes(
     result: Result,
     color: Color,
+    keepEmptySpace: Boolean = true,
 ) {
     val timeText =
         if (result.Time != null) {
@@ -195,10 +249,15 @@ fun ResultTimes(
             stringResource(R.string.not_available)
         }
 
+    val reason = if (result.Time == null) retirementReason(result) else null
+
     Column (
         modifier = Modifier.width(IntrinsicSize.Max),
         verticalArrangement = Arrangement.spacedBy(SSpacing),
     ) {
+        if (reason != null && result.FastestLap != null) {
+            Text(text = reason, maxLines = 1, softWrap = false, modifier = Modifier.padding(vertical = SPadding))
+        }
         if (result.Time != null) {
             Row(
                 modifier = Modifier.wrapContentWidth(),
@@ -221,7 +280,7 @@ fun ResultTimes(
                 }
             }
         }
-        if (result.Time != null && result.FastestLap != null) {
+        if ((result.Time != null || reason != null) && result.FastestLap != null) {
             Box(
                 modifier = Modifier.wrapContentWidth()
             ) {
@@ -262,34 +321,37 @@ fun ResultTimes(
                 }
             }
         } else {
-            // Invisible row for mantaining layout consistency
-            Row(
-                modifier = Modifier.wrapContentWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(SSpacing),
-            ) {
-                Text(
-                    text = "${stringResource(R.string.fastest_lap)}:",
-                    maxLines = 1,
-                    softWrap = false,
-                    color = Color.Transparent
-                )
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(MRadius))
-                        .background(
-                            Color.Transparent
-                        )
-                        .padding(SPadding)
+            Box(contentAlignment = Alignment.CenterStart) {
+                // Invisible row for mantaining layout consistency
+                if (keepEmptySpace) Row(
+                    modifier = Modifier.wrapContentWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(SSpacing),
                 ) {
                     Text(
-                        //dummy value that will not be shown
-                        text = stringResource(R.string.lap_placeholder),
+                        text = "${stringResource(R.string.fastest_lap)}:",
                         maxLines = 1,
                         softWrap = false,
                         color = Color.Transparent
                     )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(MRadius))
+                            .background(
+                                Color.Transparent
+                            )
+                            .padding(SPadding)
+                    ) {
+                        Text(
+                            //dummy value that will not be shown
+                            text = stringResource(R.string.lap_placeholder),
+                            maxLines = 1,
+                            softWrap = false,
+                            color = Color.Transparent
+                        )
+                    }
                 }
+                if (reason != null) Text(text = reason, maxLines = 1, softWrap = false)
             }
         }
     }
@@ -349,6 +411,38 @@ fun RaceResultsPreview() {
 fun RaceResultPreview() {
     RaceResult(
         result = previewResult,
+        onNavigate = {}
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+fun TeamAndPlacesPreview() {
+    Column {
+        for ((grid, position) in listOf("4" to "1", "1" to "3", "5" to "5", "0" to "12")) {
+            TeamAndPlaces(previewResult.copy(grid = grid, position = position, positionText = position))
+        }
+    }
+}
+
+@Preview(showBackground = true, fontScale = 1.5f)
+@Composable
+fun LargeTextPreview() {
+    RaceResults(
+        titleText = "Feature race",
+        results = listOf(
+            previewResult.copy(grid = "4"),
+            previewResult.copy(position = "18", positionText = "R", points = "0", status = "Engine", Time = null, FastestLap = null),
+        ),
+        onNavigate = {}
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+fun RetirementPreview() {
+    RaceResult(
+        result = previewResult.copy(position = "18", positionText = "R", points = "0", status = "Engine", Time = null, FastestLap = null),
         onNavigate = {}
     )
 }
