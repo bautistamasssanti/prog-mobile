@@ -208,15 +208,16 @@ private fun Points(points: String, color: Color, modifier: Modifier = Modifier) 
     }
 }
 
-/** The team and, below it, the places won or lost since the start: "▲ 3". */
+/** The team and, below it, the places won or lost since the start: "▲ 3", or a line if it is the same. */
 @Composable
 fun TeamAndPlaces(result: Result) {
-    val places = placesGained(result) ?: 0
+    val places = placesGained(result)
     val (short, spoken) = when {
         startedFromPitLane(result) -> stringResource(R.string.pit_lane).let { it to it }
+        places == null -> "" to ""
         places > 0 -> "▲ $places" to pluralStringResource(R.plurals.places_gained, places, places)
         places < 0 -> "▼ ${-places}" to pluralStringResource(R.plurals.places_lost, -places, -places)
-        else -> "" to ""
+        else -> "—" to stringResource(R.string.same_place)
     }
     Column {
         Text(text = result.Constructor.name)

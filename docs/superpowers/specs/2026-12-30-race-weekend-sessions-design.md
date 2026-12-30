@@ -39,7 +39,7 @@ Hoy todo lo que no es de Jolpica dura 7 días, y eso serviría datos viejos dura
 
 ## Resultados de la carrera y del sprint
 Salen de datos que ya se descargan, para todas las temporadas.
-- **Posiciones ganadas o perdidas:** "▲ 3" o "▼ 2" en su propia línea, debajo del equipo, solo para quienes clasificaron. Los lectores de pantalla dicen "3 places gained". Sin cambio no se muestra nada. Grilla "0" es largada desde boxes: dice "Pit lane".
+- **Posiciones ganadas o perdidas:** "▲ 3" o "▼ 2" en su propia línea, debajo del equipo, solo para quienes clasificaron. Los lectores de pantalla dicen "3 places gained". Sin cambio, una línea: "—". Grilla "0" es largada desde boxes: dice "Pit lane".
 - **Abandonos:** el motivo que da la API, por ejemplo "Engine", en el lugar del tiempo. Las temporadas recientes solo dicen "Retired": en Miami 2025, los cuatro. En ese caso no se agrega nada, porque ya dice DNF.
 
 ## Pruebas

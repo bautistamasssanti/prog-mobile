@@ -5,12 +5,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -89,6 +91,7 @@ class SessionResultsTest {
         rule.onNodeWithContentDescription("3 places gained").assertIsDisplayed()
         rule.onNodeWithContentDescription("1 place lost").assertIsDisplayed()
         rule.onNodeWithContentDescription("Pit lane").assertIsDisplayed()
+        rule.onAllNodesWithContentDescription("Same position as at the start").assertCountEquals(1) // not in the retired ones
         val places = rule.onNodeWithContentDescription("3 places gained", useUnmergedTree = true).getBoundsInRoot()
         val team = rule.onAllNodesWithText("McLaren", useUnmergedTree = true)[0].getBoundsInRoot()
         assertTrue(places.top >= team.bottom && places.left == team.left)
