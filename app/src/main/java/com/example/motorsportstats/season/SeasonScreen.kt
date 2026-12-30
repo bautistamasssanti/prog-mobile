@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -66,12 +67,11 @@ import com.example.motorsportstats.data.f1.weekend.RaceWeekend
 import com.example.motorsportstats.data.f1.weekend.Session
 import com.example.motorsportstats.functions.SeasonSummary
 import com.example.motorsportstats.functions.adjustDateTimeToDeviceTimeZoneString
-import com.example.motorsportstats.functions.getFlagCode
+import com.example.motorsportstats.functions.getFlagUrl
 import com.example.motorsportstats.functions.getSeasonSummary
 import com.example.motorsportstats.navigation.MotorsportStatsScreen
 import com.example.motorsportstats.raceWeekend.ArrowRow
 import com.example.motorsportstats.raceWeekend.SessionWinner
-import com.example.motorsportstats.ui.theme.ImageSize
 import com.example.motorsportstats.ui.theme.LPadding
 import com.example.motorsportstats.ui.theme.LRadius
 import com.example.motorsportstats.ui.theme.MPadding
@@ -429,7 +429,6 @@ fun RaceCard(
     race: RaceWeekend,
     onClick: () -> Unit,
 ) {
-    val flagUrl = getFlagCode(race.Circuit.Location)?.let { "${stringResource(R.string.flag_cdn_url)}w640/$it.png" }
     val twoLines = with(LocalDensity.current) { MaterialTheme.typography.titleLarge.lineHeight.toDp() * 2 }
     Card(
         onClick = onClick,
@@ -443,7 +442,7 @@ fun RaceCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(ImageSize)
+                    .aspectRatio(1.6f) // wider cuts stars and stripes off the 3:2 flags
                     .clip(RoundedCornerShape(LRadius))
                     .background(seaShell)
                     .clearAndSetSemantics {}, // the text below already names the circuit
@@ -456,7 +455,7 @@ fun RaceCard(
                     color = charcoal,
                 )
                 AsyncImage(
-                    model = flagUrl,
+                    model = getFlagUrl(race),
                     contentDescription = null,
                     contentScale = ContentScale.Crop, // flags have different proportions
                     modifier = Modifier.fillMaxSize(),
