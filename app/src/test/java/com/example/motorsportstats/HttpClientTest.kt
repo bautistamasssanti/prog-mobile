@@ -165,4 +165,10 @@ class HttpClientTest {
         val time = measureTimeMillis { repeat(5) { get("/ergast/f1/$thisYear/$it/results/") } }
         assertTrue("took $time ms", time >= 1_000)
     }
+
+    @Test fun `fourth request to openf1 waits for the next second`() {
+        repeat(4) { server.enqueue(ok("a")) }
+        val time = measureTimeMillis { repeat(4) { get("/v1/stints?session_key=$it") } }
+        assertTrue("took $time ms", time >= 1_000)
+    }
 }

@@ -5,7 +5,9 @@ import com.example.motorsportstats.apiManager.createApiService
 import com.example.motorsportstats.apiManager.createHttpClient
 import com.example.motorsportstats.apiManager.maxStaleDays
 import com.example.motorsportstats.data.f1.Constructor
+import com.example.motorsportstats.data.f1.Driver
 import com.example.motorsportstats.data.f1.qualifying.QualifyingResult
+import com.example.motorsportstats.data.f1.race.Result
 import com.example.motorsportstats.functions.fillMissingTimes
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.Dispatcher
@@ -15,10 +17,12 @@ import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import retrofit2.HttpException
 import java.time.LocalDate
 
 class WeekendSessionsTest {
@@ -63,6 +67,8 @@ class WeekendSessionsTest {
                     "/v1/sessions" in path -> sessions
                     "/v1/session_result" in path -> results
                     "/v1/drivers" in path -> drivers
+                    "/v1/stints" in path -> """[{"driver_number":1,"stint_number":1,"lap_start":1,"lap_end":50,"compound":"HARD"}]"""
+                    "/v1/pit" in path || "/v1/race_control" in path || "/v1/laps" in path || "/v1/weather" in path -> "[]"
                     else -> standings
                 })
             }
@@ -131,6 +137,30 @@ class WeekendSessionsTest {
     @Test fun `an old race opened again takes no requests`() = runBlocking {
         repeat(2) { api.getWeekendSessions(LocalDate.of(2024, 11, 23)) }
         assertEquals(4, asked.size)
+    }
+
+    private val winner = Result("1", "1", "1", "25", Driver(), Constructor(), "1", "50", "", null, null)
+
+    @Test fun `the story of a race takes six requests, and none when it is opened again`() = runBlocking {
+        repeat(2) { assertEquals(50, api.getRaceStory(LocalDate.of(2024, 11, 23), listOf(winner))!!.laps) }
+        assertEquals(
+            setOf("sessions?year=2024", "stints?session_key=4", "pit?session_key=4", "race_control?session_key=4",
+                "weather?session_key=4", "laps?session_key=4&driver_number=1"),
+            asked.map { it.removePrefix("/v1/") }.toSet()
+        )
+        assertEquals(6, asked.size)
+    }
+
+    @Test fun `the story needs the tyres, but not the rest`() = runBlocking {
+        broken = "stints" // first, or its copy would be saved
+        assertThrows(HttpException::class.java) {
+            runBlocking { api.getRaceStory(LocalDate.of(2024, 11, 23), listOf(winner)) }
+        }
+        broken = "weather"
+        assertEquals(1, api.getRaceStory(LocalDate.of(2024, 11, 23), listOf(winner))!!.drivers.size)
+        asked.clear()
+        assertNull(api.getRaceStory(LocalDate.of(2022, 11, 20), listOf(winner)))
+        assertEquals(emptyList<String>(), asked)
     }
 
     @Test fun `a copy saved during the weekend is never used as the final one`() {
