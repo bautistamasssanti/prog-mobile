@@ -100,6 +100,8 @@ fun RaceWeekendScreen(
     val qualifyingResults by viewModel.qualifyingResults.collectAsState()
     val sprintResults by viewModel.sprintResults.collectAsState()
     val weekendSessions by viewModel.weekendSessions.collectAsState()
+    val raceStory by viewModel.raceStory.collectAsState()
+    val showRaceStory by viewModel.showRaceStory.collectAsState()
     val constructorStandings by viewModel.constructorStandings.collectAsState()
     val driverStandings by viewModel.driverStandings.collectAsState()
     val showSessions by viewModel.showSessions.collectAsState()
@@ -223,6 +225,12 @@ fun RaceWeekendScreen(
                                 )
                             }
                         }
+                    }
+                }
+                if (showRaceStory) {
+                    item {
+                        LaunchedEffect(Unit) { viewModel.loadRaceStory() }
+                        RaceStoryCard(raceStory)
                     }
                 }
                 if (driverStandings.isNotEmpty()) {

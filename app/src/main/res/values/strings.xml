@@ -32,6 +32,35 @@
     </plurals>
     <string name="same_place">Same position as at the start</string>
     <string name="pit_lane">Pit lane</string>
+    <string name="race_story">Race story</string>
+    <string name="lap">Lap</string>
+    <string name="lap_number">Lap %1$d</string>
+    <plurals name="laps">
+        <item quantity="one">%d lap</item>
+        <item quantity="other">%d laps</item>
+    </plurals>
+    <string name="track">Track</string>
+    <string name="air">Air</string>
+    <string name="rain">Rain</string>
+    <string name="rain_laps">%1$d of %2$d laps</string>
+    <string name="on_laps">%1$s, laps %2$s</string>
+    <string name="no">No</string>
+    <string name="safety_car_short">SC</string>
+    <string name="virtual_safety_car_short">VSC</string>
+    <string name="red_flag_short">Red</string>
+    <string name="red_flag">Red flag</string>
+    <string name="seconds_in_pits">%1$s s in the pits</string>
+    <string name="show_stops">Show stops</string>
+    <string name="stops_shown">Stops shown</string>
+    <string name="stops_hidden">Stops hidden</string>
+    <string name="no_stops">No stops</string>
+    <string name="retired_after">Retired after %1$s</string>
+    <string name="tyre_soft">Soft</string>
+    <string name="tyre_medium">Medium</string>
+    <string name="tyre_hard">Hard</string>
+    <string name="tyre_intermediate">Intermediate</string>
+    <string name="tyre_wet">Wet</string>
+    <string name="tyre_unknown">Unknown</string>
     <string name="openf1_credit">Some session data: OpenF1</string>
     <string name="constructor_standings">Constructors</string>
     <string name="date_grand_prix">Race date:</string>

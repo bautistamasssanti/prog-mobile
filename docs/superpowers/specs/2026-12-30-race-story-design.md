@@ -10,7 +10,7 @@
 Una tarjeta "Race story" debajo de "Sessions results" y antes de las posiciones del campeonato. De arriba hacia abajo:
 1. **Clima en tres datos:** temperatura de pista, del aire (mínima y máxima) y vueltas con lluvia ("23 of 52 laps" o "No").
 2. **Franja de lluvia,** solo si llovió.
-3. **Franja de banderas,** solo si hubo: safety car (SC), virtual (VSC) o bandera roja (RED), con su texto.
+3. **Una franja por bandera,** solo si hubo: safety car (SC), virtual (VSC) o bandera roja (Red), con su nombre a la izquierda.
 4. **Eje de vueltas,** cada 10.
 5. **Una fila por piloto,** en orden de llegada: sigla y una barra partida por neumático. El corte es la parada. Quien abandonó dice "DNF" donde termina su barra. Quien no largó no aparece.
 6. **Referencias** de los neumáticos usados en esa carrera.
@@ -35,7 +35,13 @@ Todo de OpenF1, con la sesión `Race` del fin de semana que ya se busca para las
 - **Cuándo se piden:** recién cuando la tarjeta entra en pantalla, y si la carrera terminó y es de 2023 o posterior. OpenF1 permite 3 pedidos por segundo y 30 por minuto, así que quien pasa de ronda en ronda sin bajar no los gasta.
 - **Límite por segundo:** se extiende a OpenF1 el que ya existe para la API de F1, con 3 por segundo.
 - **Lo guardado** dura lo mismo que las prácticas.
-- **Calidad:** revisados los neumáticos de 10 carreras entre 2023 y 2026, sin huecos ni tramos superpuestos.
+- **Calidad:** los tramos no tienen huecos ni superposiciones, pero comparados con las paradas hay excepciones:
+  - Mónaco 2024: las paradas están una vuelta después. Se busca en las dos.
+  - Miami 2025: las vueltas de los neumáticos están mal (casi todas dicen 32). Si ninguna parada coincide y hay una por cambio, vale la vuelta de la parada.
+  - Spa 2025: hay cambios durante la bandera roja que no figuran como paradas. Van sin tiempo.
+  - Arabia, Australia y Mónaco 2023: no hay paradas. Los cambios van sin tiempo.
+- **Bandera roja:** los autos esperan en boxes, así que una parada de más de 2 minutos junto a una bandera roja dice "Red flag" en lugar del tiempo.
+- **Errores:** una respuesta "no encontrado" no se guarda; antes quedaba hasta 30 días.
 - **Vueltas que faltan:** a Miami 2025 le faltan de la 2 a la 25 en `laps`. Solo afecta a la lluvia: el comienzo de esas vueltas se reparte en partes iguales entre las que sí están.
 - **Si falla el clima o las banderas,** esa parte no aparece. Si fallan los neumáticos, no aparece la tarjeta. El resto de la pantalla sigue igual.
 

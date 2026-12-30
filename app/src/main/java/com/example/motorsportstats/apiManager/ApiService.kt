@@ -11,8 +11,13 @@ import com.example.motorsportstats.data.f1.response.season.raceWeekends.SeasonRa
 import com.example.motorsportstats.data.f1.response.seasons.SeasonsResponse
 import com.example.motorsportstats.data.f1.response.sprintResults.SprintResultsResponse
 import com.example.motorsportstats.data.openf1.OpenF1Driver
+import com.example.motorsportstats.data.openf1.OpenF1Lap
+import com.example.motorsportstats.data.openf1.OpenF1Message
+import com.example.motorsportstats.data.openf1.OpenF1Pit
 import com.example.motorsportstats.data.openf1.OpenF1Result
 import com.example.motorsportstats.data.openf1.OpenF1Session
+import com.example.motorsportstats.data.openf1.OpenF1Stint
+import com.example.motorsportstats.data.openf1.OpenF1Weather
 import com.example.motorsportstats.data.wikipedia.WikipediaSummary
 import retrofit2.http.GET
 import retrofit2.http.Header
@@ -134,4 +139,35 @@ interface ApiService {
         @Query("meeting_key") meetingKey: Int,
         @Header("Cache-Control") cacheControl: String
     ): List<OpenF1Driver>
+
+    @GET("https://api.openf1.org/v1/stints")
+    suspend fun getOpenF1Stints(
+        @Query("session_key") sessionKey: Int,
+        @Header("Cache-Control") cacheControl: String
+    ): List<OpenF1Stint>
+
+    @GET("https://api.openf1.org/v1/pit")
+    suspend fun getOpenF1Pits(
+        @Query("session_key") sessionKey: Int,
+        @Header("Cache-Control") cacheControl: String
+    ): List<OpenF1Pit>
+
+    @GET("https://api.openf1.org/v1/race_control")
+    suspend fun getOpenF1Messages(
+        @Query("session_key") sessionKey: Int,
+        @Header("Cache-Control") cacheControl: String
+    ): List<OpenF1Message>
+
+    @GET("https://api.openf1.org/v1/weather")
+    suspend fun getOpenF1Weather(
+        @Query("session_key") sessionKey: Int,
+        @Header("Cache-Control") cacheControl: String
+    ): List<OpenF1Weather>
+
+    @GET("https://api.openf1.org/v1/laps")
+    suspend fun getOpenF1Laps(
+        @Query("session_key") sessionKey: Int,
+        @Query("driver_number") driverNumber: String,
+        @Header("Cache-Control") cacheControl: String
+    ): List<OpenF1Lap>
 }

@@ -6,9 +6,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.asFlow
 import androidx.lifecycle.viewModelScope
 import com.example.motorsportstats.apiManager.ApiServiceImpl
+import com.example.motorsportstats.apiManager.FIRST_OPENF1_SEASON
 import com.example.motorsportstats.data.entity.FavoriteRaceWeekend
 import com.example.motorsportstats.data.f1.qualifying.QualifyingResult
 import com.example.motorsportstats.data.f1.race.ConstructorResult
+import com.example.motorsportstats.data.f1.race.RaceStory
 import com.example.motorsportstats.data.f1.race.Result
 import com.example.motorsportstats.data.f1.standings.ConstructorStanding
 import com.example.motorsportstats.data.f1.standings.DriverStanding
@@ -25,6 +27,7 @@ import com.example.motorsportstats.storage.MotorsportStatsDatabase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -85,6 +88,15 @@ class RaceWeekendScreenViewModel @Inject constructor(
     private var _weekendSessions = MutableStateFlow(mapOf<String, List<QualifyingResult>>())
     val weekendSessions = _weekendSessions.asStateFlow()
 
+    // The tyres, flags and weather of the race. Null while it loads
+    private var _raceStory = MutableStateFlow<RaceStory?>(null)
+    val raceStory = _raceStory.asStateFlow()
+
+    private var _showRaceStory = MutableStateFlow(false)
+    val showRaceStory = _showRaceStory.asStateFlow()
+
+    private var raceStoryJob: Job? = null
+
     val qualifyingResults = combine(_qualifyingResults, _weekendSessions) { results, sessions ->
         fillMissingTimes(results, sessions["Qualifying"].orEmpty())
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -139,6 +151,7 @@ class RaceWeekendScreenViewModel @Inject constructor(
                 apiServiceImpl.getWikipediaThumbnailUrl(getUrlEnd(_raceWeekend.value.url))?.let { _imageUrl.value = it }
             }
             loadResults(year, round)
+            _showRaceStory.value = year >= FIRST_OPENF1_SEASON && _raceResults.value.isNotEmpty()
             loadWeekendSessions()
         }
     }
@@ -152,6 +165,21 @@ class RaceWeekendScreenViewModel @Inject constructor(
             throw e
         } catch (e: Exception) {
             Log.w("RaceWeekend", "No practice data", e)
+        }
+    }
+
+    /** Called when its card is on screen, because it takes several requests. Without the data the card goes away. */
+    fun loadRaceStory() {
+        if (raceStoryJob?.isActive == true || _raceStory.value != null) return
+        raceStoryJob = viewModelScope.launch {
+            try {
+                _raceStory.value = apiServiceImpl.getRaceStory(LocalDate.parse(_raceWeekend.value.date), _raceResults.value)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("RaceWeekend", "No race story", e)
+            }
+            _showRaceStory.value = _raceStory.value != null
         }
     }
 

@@ -25,3 +25,38 @@ data class OpenF1Driver(
     @SerializedName("last_name") val lastName: String?,
     @SerializedName("team_name") val teamName: String?,
 )
+
+data class OpenF1Stint(
+    @SerializedName("driver_number") val driverNumber: Int,
+    @SerializedName("stint_number") val number: Int,
+    @SerializedName("lap_start") val lapStart: Int,
+    @SerializedName("lap_end") val lapEnd: Int,
+    val compound: String?,
+)
+
+data class OpenF1Pit(
+    @SerializedName("driver_number") val driverNumber: Int,
+    @SerializedName("lap_number") val lap: Int,
+    @SerializedName("lane_duration") val seconds: Double?, // the whole pit lane, not only the stop
+)
+
+/** Messages from race control: flags, safety cars, start and finish. */
+data class OpenF1Message(
+    val date: String,
+    @SerializedName("lap_number") val lap: Int?,
+    val category: String?,
+    val flag: String?,
+    val message: String,
+)
+
+data class OpenF1Weather(
+    val date: String,
+    @SerializedName("track_temperature") val trackTemperature: Double,
+    @SerializedName("air_temperature") val airTemperature: Double,
+    val rainfall: Double, // 0 or 1
+)
+
+data class OpenF1Lap(
+    @SerializedName("lap_number") val number: Int,
+    @SerializedName("date_start") val start: String?,
+)

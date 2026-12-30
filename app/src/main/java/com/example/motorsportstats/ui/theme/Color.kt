@@ -33,4 +33,14 @@ val bronze = Color(0xFFCD7F32)
 
 val purple = Color(0xFFAF39DD)
 
+//race story: the tyre colors of F1, light enough for dark letters and the dark card
+val tyreSoft = Color(0xFFF4777A)
+val tyreMedium = Color(0xFFF2C230)
+val tyreHard = Color(0xFFF0ECE8)
+val tyreIntermediate = Color(0xFF3DAF5C)
+val tyreWet = Color(0xFF4C9BE8)
+val rainBlue = Color(0xFF86B9EE)
+val flagYellow = Color(0xFFF2A33A)
+val flagRed = Color(0xFFF0524F)
+
 val black = Color(0xFF000000)

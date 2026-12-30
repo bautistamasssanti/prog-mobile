@@ -29,7 +29,8 @@ fun createHttpClient(
     .addInterceptor { relaxWithoutRaces(it, today()) }
     .addInterceptor(::savedCopyOnFailure)
     // Network interceptors only see what is not answered by the cache
-    .addNetworkInterceptor(F1RateLimit())
+    .addNetworkInterceptor(RateLimit(perSecond = 4, ::isF1))
+    .addNetworkInterceptor(RateLimit(perSecond = 3, ::isOpenF1))
     .addNetworkInterceptor { overrideLifetime(it, today()) }
     .build()
 
@@ -52,9 +53,10 @@ fun maxAgeSeconds(url: HttpUrl, currentYear: Int): Int? {
 
 private fun overrideLifetime(chain: Interceptor.Chain, today: LocalDate): Response {
     val response = chain.proceed(chain.request())
-    val maxAge = maxAgeSeconds(chain.request().url, today.year)
+    // OkHttp saves a 404 too, and an old race would use that copy for a month
+    if (!response.isSuccessful && response.code != 304) return response.newBuilder().header("Cache-Control", "no-store").build()
     // A 304 also replaces the headers of the saved copy
-    if (maxAge == null || !(response.isSuccessful || response.code == 304)) return response
+    val maxAge = maxAgeSeconds(chain.request().url, today.year) ?: return response
     return response.newBuilder()
         .removeHeader("Age") // Wikipedia sends hours here, the copy would start expired
         .removeHeader("Expires")
@@ -130,18 +132,18 @@ private fun savedCopyOnFailure(chain: Interceptor.Chain): Response {
     return failed ?: throw error!!
 }
 
-/** The F1 API allows 4 requests per second. */
-private class F1RateLimit : Interceptor {
+/** Each API allows a number of requests per second. */
+private class RateLimit(private val perSecond: Int, private val applies: (HttpUrl) -> Boolean) : Interceptor {
     private val sent = ArrayDeque<Long>()
 
     override fun intercept(chain: Interceptor.Chain): Response {
-        if (isF1(chain.request().url)) waitTurn()
+        if (applies(chain.request().url)) waitTurn()
         return chain.proceed(chain.request())
     }
 
     @Synchronized
     private fun waitTurn() {
-        if (sent.size == 4) {
+        if (sent.size == perSecond) {
             val wait = sent.removeFirst() + 1_000 - now()
             if (wait > 0) Thread.sleep(wait)
         }
