@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -26,6 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -45,6 +48,7 @@ import com.example.motorsportstats.ui.theme.MPadding
 import com.example.motorsportstats.ui.theme.MRadius
 import com.example.motorsportstats.ui.theme.SPadding
 import com.example.motorsportstats.ui.theme.SSpacing
+import com.example.motorsportstats.ui.theme.XLIcon
 import com.example.motorsportstats.ui.theme.XSLineWidth
 import com.example.motorsportstats.ui.theme.XSPadding
 import com.example.motorsportstats.ui.theme.XSSpacing
@@ -55,6 +59,8 @@ import com.example.motorsportstats.ui.theme.red400
 import com.example.motorsportstats.ui.theme.seaShell
 import com.example.motorsportstats.ui.theme.silver
 import java.util.Locale
+
+private const val MIN_ROW_WIDTH_DP = 360
 
 @Composable
 fun RaceResults(
@@ -125,6 +131,9 @@ fun RaceResult(
                 red400
             }
         }
+    // With large text the times take the width of the names, so they go below them
+    val isNarrow = LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale < MIN_ROW_WIDTH_DP
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(SSpacing),
@@ -138,48 +147,64 @@ fun RaceResult(
     ) {
         Box(
             modifier = Modifier
-                .weight(0.15f)
+                .weight(if (isNarrow) 0.2f else 0.15f)
                 .fillMaxHeight(),
             contentAlignment = Alignment.Center,
 
         ) {
             Text(
                 text = resultText,
-                style = resultTextSize
+                style = resultTextSize,
+                maxLines = 1,
+                softWrap = false
             )
         }
         VerticalDivider(
             thickness = XSLineWidth,
             color = color
         )
-        Column (
-            modifier = Modifier
-                .weight(0.4f)
-                .height(IntrinsicSize.Min)
-        ) {
-            Text(
-                text = result.Driver.familyName,
-                style = MaterialTheme.typography.titleMedium
-            )
-            TeamAndPlaces(result)
+        if (isNarrow) {
+            Column(modifier = Modifier.weight(0.8f)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(SSpacing)) {
+                    DriverAndTeam(result, Modifier.weight(1f))
+                    Points(result.points, color, Modifier.widthIn(min = XLIcon))
+                }
+                ResultTimes(result = result, color = color, keepEmptySpace = false)
+            }
+        } else {
+            DriverAndTeam(result, Modifier.weight(0.4f))
+            ResultTimes(result = result, color = color)
+            Points(result.points, color, Modifier.weight(0.15f))
         }
-        ResultTimes (
-            result = result,
-            color = color,
+    }
+}
+
+@Composable
+private fun DriverAndTeam(result: Result, modifier: Modifier) {
+    Column(modifier = modifier.height(IntrinsicSize.Min)) {
+        Text(
+            text = result.Driver.familyName,
+            style = MaterialTheme.typography.titleMedium
         )
-        Box(
-            modifier = Modifier
-                .weight(0.15f)
-                .clip(RoundedCornerShape(MRadius))
-                .background(color = color)
-                .padding(horizontal = XSPadding, vertical = MPadding),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = result.points,
-                color = seaShell
-            )
-        }
+        TeamAndPlaces(result)
+    }
+}
+
+@Composable
+private fun Points(points: String, color: Color, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(MRadius))
+            .background(color = color)
+            .padding(horizontal = XSPadding, vertical = MPadding),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = points,
+            color = seaShell,
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }
 
@@ -205,6 +230,7 @@ fun TeamAndPlaces(result: Result) {
 fun ResultTimes(
     result: Result,
     color: Color,
+    keepEmptySpace: Boolean = true,
 ) {
     val timeText =
         if (result.Time != null) {
@@ -291,7 +317,7 @@ fun ResultTimes(
         } else {
             Box(contentAlignment = Alignment.CenterStart) {
                 // Invisible row for mantaining layout consistency
-                Row(
+                if (keepEmptySpace) Row(
                     modifier = Modifier.wrapContentWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(SSpacing),
@@ -391,6 +417,19 @@ fun TeamAndPlacesPreview() {
             TeamAndPlaces(previewResult.copy(grid = grid, positionText = position))
         }
     }
+}
+
+@Preview(showBackground = true, fontScale = 1.5f)
+@Composable
+fun LargeTextPreview() {
+    RaceResults(
+        titleText = "Feature race",
+        results = listOf(
+            previewResult.copy(grid = "4"),
+            previewResult.copy(positionText = "R", points = "0", status = "Engine", Time = null, FastestLap = null),
+        ),
+        onNavigate = {}
+    )
 }
 
 @Preview(showBackground = true)

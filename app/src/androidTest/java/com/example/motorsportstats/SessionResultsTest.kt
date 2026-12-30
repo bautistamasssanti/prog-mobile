@@ -1,19 +1,29 @@
 package com.example.motorsportstats
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import com.example.motorsportstats.components.sessionResults.QualifyingSessionResults
 import com.example.motorsportstats.components.sessionResults.RaceResults
 import com.example.motorsportstats.components.sessionResults.previewResult
 import com.example.motorsportstats.components.sessionResults.qualifyingResultPreview
 import com.example.motorsportstats.data.f1.Driver
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -39,6 +49,25 @@ class SessionResultsTest {
         assertEquals(listOf("Driver/bottas"), opened)
         rule.onNodeWithText("Hirakawa").assertIsDisplayed()
         rule.onNode(hasText("Hirakawa") and hasClickAction()).assertDoesNotExist()
+    }
+
+    @Test fun with_large_text_the_times_go_below_the_name() {
+        var fontScale by mutableFloatStateOf(1f)
+        rule.setContent {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
+                RaceResults(titleText = "Feature race", results = listOf(previewResult), onNavigate = {})
+            }
+        }
+        fun bounds(text: String) = rule.onNodeWithText(text, useUnmergedTree = true).getBoundsInRoot()
+
+        assertTrue(bounds("Fastest lap:").left > bounds("Piastri").right)
+        for (scale in listOf(1.3f, 1.5f, 2f)) {
+            fontScale = scale
+            rule.waitForIdle()
+            assertTrue("$scale", bounds("Fastest lap:").top >= bounds("McLaren").bottom)
+            assertTrue("$scale", bounds("25").let { it.width > it.height * 0.7f }) // one line
+        }
     }
 
     @Test fun a_race_tells_the_places_and_the_reason_of_a_retirement() {
