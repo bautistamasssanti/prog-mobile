@@ -208,7 +208,7 @@ private fun Points(points: String, color: Color, modifier: Modifier = Modifier) 
     }
 }
 
-/** "McLaren ▲ 3": the places won or lost since the start. */
+/** The team and, below it, the places won or lost since the start: "▲ 3". */
 @Composable
 fun TeamAndPlaces(result: Result) {
     val places = placesGained(result) ?: 0
@@ -218,12 +218,17 @@ fun TeamAndPlaces(result: Result) {
         places < 0 -> "▼ ${-places}" to pluralStringResource(R.plurals.places_lost, -places, -places)
         else -> "" to ""
     }
-    val team = result.Constructor.name
-    Text(
-        // The space inside does not break, so the arrow and the number stay together
-        text = "$team ${short.replace(' ', '\u00A0')}".trim(),
-        modifier = if (short.isEmpty()) Modifier else Modifier.semantics { contentDescription = "$team, $spoken" }
-    )
+    Column {
+        Text(text = result.Constructor.name)
+        if (short.isNotEmpty()) {
+            Text(
+                text = short,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.semantics { contentDescription = spoken }
+            )
+        }
+    }
 }
 
 @Composable

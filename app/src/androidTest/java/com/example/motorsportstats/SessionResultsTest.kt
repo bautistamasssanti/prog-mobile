@@ -11,6 +11,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -85,9 +86,12 @@ class SessionResultsTest {
                 onNavigate = {},
             )
         }
-        rule.onNodeWithContentDescription("McLaren, 3 places gained").assertIsDisplayed()
-        rule.onNodeWithContentDescription("McLaren, 1 place lost").assertIsDisplayed()
-        rule.onNodeWithContentDescription("McLaren, Pit lane").assertIsDisplayed()
+        rule.onNodeWithContentDescription("3 places gained").assertIsDisplayed()
+        rule.onNodeWithContentDescription("1 place lost").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Pit lane").assertIsDisplayed()
+        val places = rule.onNodeWithContentDescription("3 places gained", useUnmergedTree = true).getBoundsInRoot()
+        val team = rule.onAllNodesWithText("McLaren", useUnmergedTree = true)[0].getBoundsInRoot()
+        assertTrue(places.top >= team.bottom && places.left == team.left)
         rule.onNodeWithText("Engine").assertExists()
         rule.onNodeWithText("Retired").assertDoesNotExist()
     }
