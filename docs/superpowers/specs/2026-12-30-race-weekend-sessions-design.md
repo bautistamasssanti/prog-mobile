@@ -15,7 +15,7 @@ La API actual (Jolpica) solo tiene los horarios. OpenF1 tiene los resultados des
 | `session_result?meeting_key=1259` | resultados de todas las sesiones del fin de semana | 18 KB |
 | `drivers?meeting_key=1259` | nombre y equipo de cada número | 41 KB |
 
-- **Encontrar el fin de semana:** el que tiene una sesión `Race` no cancelada a un día o menos de la fecha del calendario. Se admite un día porque algunas carreras cambian de fecha al pasar a UTC. En 2023 y 2025 cada carrera coincide con un único fin de semana, con esa tolerancia. Falta comprobar 2024 y 2026.
+- **Encontrar el fin de semana:** el que tiene una sesión `Race` no cancelada a un día o menos de la fecha del calendario. Se admite un día porque una carrera puede cambiar de fecha al pasar a UTC, como Las Vegas 2024. Comprobado: las 93 carreras de 2023 a 2026 coinciden con un único fin de semana.
 - **Las 3 se piden recién después** de cargar la carrera, y solo si es de 2023 o posterior y ya terminó alguna práctica.
 - **Si OpenF1 falla o no tiene la sesión,** esas tarjetas no aparecen y el resto de la pantalla sigue igual.
 
@@ -26,7 +26,7 @@ Hoy todo lo que no es de Jolpica dura 7 días, y eso serviría datos viejos dura
 
 ## Pilotos
 - El nombre y el equipo salen de OpenF1, así que los suplentes de la FP1 también aparecen. En la última FP1 de 2025 eran 9 de 20.
-- Para abrir la ficha hace falta el identificador de Jolpica. Se busca por la sigla ("VER") en las posiciones de la temporada, que casi siempre ya están guardadas. No se usa el número, porque el campeón puede correr con el 1.
+- Para abrir la ficha hace falta el identificador de Jolpica. Se busca por la sigla ("VER") en las posiciones de la temporada, que casi siempre ya están guardadas. No se usa el número, porque el campeón puede correr con el 1. Comprobado con la última carrera de cada año, de 2023 a 2026: todas las siglas coinciden.
 - Si no está, la fila se ve igual pero no se puede tocar.
 
 ## Pantalla
