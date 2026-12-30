@@ -34,9 +34,11 @@ fun createHttpClient(
     .build()
 
 private fun isF1(url: HttpUrl) = url.pathSegments.first() == "ergast"
+private fun isOpenF1(url: HttpUrl) = url.pathSegments.first() == "v1"
 
 /** How long a response is good for, or null to respect what the API says. */
 fun maxAgeSeconds(url: HttpUrl, currentYear: Int): Int? {
+    if (isOpenF1(url)) return 10 * 60 // the results of a weekend keep arriving
     if (!isF1(url)) return 7 * DAY
     val path = url.pathSegments.drop(2).filter { it.isNotEmpty() } // drops "ergast/f1"
     val year = path.firstOrNull()?.toIntOrNull()

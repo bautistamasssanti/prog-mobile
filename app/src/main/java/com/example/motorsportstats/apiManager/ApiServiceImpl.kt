@@ -9,8 +9,14 @@ import com.example.motorsportstats.data.f1.race.Result
 import com.example.motorsportstats.data.f1.standings.ConstructorStanding
 import com.example.motorsportstats.data.f1.standings.DriverStanding
 import com.example.motorsportstats.data.f1.weekend.RaceWeekend
+import com.example.motorsportstats.functions.getSessionResults
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import retrofit2.HttpException
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -18,6 +24,12 @@ import javax.inject.Singleton
 private const val LIMIT = 100 // max page size of the API
 private const val FIRST_CONSTRUCTORS_SEASON = 1958
 private const val ONLY_SAVED = "only-if-cached"
+private const val FIRST_OPENF1_SEASON = 2023
+private val openF1Sessions = setOf("Practice 1", "Practice 2", "Practice 3", "Sprint Qualifying")
+
+/** How old a copy of the weekend can be: never from before the third day after the race, when it is final. */
+fun maxStaleDays(raceDate: LocalDate, today: LocalDate): Int =
+    ChronoUnit.DAYS.between(raceDate.plusDays(3), today).coerceIn(0, 30).toInt()
 
 /** Every function throws if the request fails. An empty list means the API has no data yet. */
 @Singleton
@@ -80,6 +92,31 @@ class ApiServiceImpl @Inject constructor(private val api: ApiService) {
 
     suspend fun getSprintResults(year: Int, round: Int): List<Result> =
         api.getSprintResults(year, round, LIMIT).MRData.RaceTable.Races.flatMap { it.SprintResults }.onEach(::remember)
+
+    /** Practices and sprint qualifying by their OpenF1 name, only the ones with results. */
+    suspend fun getWeekendSessions(raceDate: LocalDate): Map<String, List<QualifyingResult>> = coroutineScope {
+        if (raceDate.year < FIRST_OPENF1_SEASON) return@coroutineScope emptyMap()
+        val stale = "max-stale=${maxStaleDays(raceDate, LocalDate.now(ZoneOffset.UTC)) * 24 * 60 * 60}"
+        val season = api.getOpenF1Sessions(raceDate.year, stale)
+        val race = season.find {
+            // Las Vegas 2024 is one day later in UTC
+            it.name == "Race" && it.isCancelled != true &&
+                LocalDate.parse(it.start.take(10)) in raceDate.minusDays(1)..raceDate.plusDays(1)
+        } ?: return@coroutineScope emptyMap()
+        val results = async { api.getOpenF1Results(race.meetingKey, stale) }
+        val drivers = async { api.getOpenF1Drivers(race.meetingKey, stale) }
+        // Only to open the page of each driver
+        val seasonDrivers = try {
+            getDriverStandings(raceDate.year).map { it.Driver }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            emptyList()
+        }
+        val bySession = results.await().groupBy { it.sessionKey }
+        season.filter { it.meetingKey == race.meetingKey && it.name in openF1Sessions && it.sessionKey in bySession }
+            .associate { it.name to getSessionResults(bySession.getValue(it.sessionKey), drivers.await(), seasonDrivers) }
+    }
 
     // The API only sorts from oldest to newest, so the total is needed to ask for the last ones
     suspend fun getDriverLastRaces(driverId: String, amount: Int): List<Race> {

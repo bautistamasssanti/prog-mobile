@@ -22,7 +22,7 @@ La API actual (Jolpica) solo tiene los horarios. OpenF1 tiene los resultados des
 ## Cuánto dura lo guardado
 Hoy todo lo que no es de Jolpica dura 7 días, y eso serviría datos viejos durante un fin de semana.
 - OpenF1 dura 10 minutos.
-- Si la carrera fue hace más de tres días, el pedido acepta una copia de hasta 30 días (`max-stale`), igual que las temporadas pasadas.
+- Si la carrera fue hace más de tres días, el pedido acepta una copia vieja (`max-stale`), de hasta 30 días, pero nunca una guardada antes de ese tercer día: la del viernes no tiene todavía las sesiones del sábado.
 
 ## Pilotos
 - El nombre y el equipo salen de OpenF1, así que los suplentes de la FP1 también aparecen. En la última FP1 de 2025 eran 9 de 20.

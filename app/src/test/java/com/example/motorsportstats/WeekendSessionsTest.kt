@@ -1,0 +1,126 @@
+package com.example.motorsportstats
+
+import com.example.motorsportstats.apiManager.ApiServiceImpl
+import com.example.motorsportstats.apiManager.createApiService
+import com.example.motorsportstats.apiManager.createHttpClient
+import com.example.motorsportstats.apiManager.maxStaleDays
+import kotlinx.coroutines.runBlocking
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.time.LocalDate
+
+class WeekendSessionsTest {
+    @get:Rule val folder = TemporaryFolder()
+    private val server = MockWebServer()
+    private lateinit var api: ApiServiceImpl
+    private val asked = mutableListOf<String>()
+    private var broken = ""
+
+    private val sessions = """[
+        {"session_key":1,"meeting_key":10,"session_name":"Race","date_start":"2024-11-17T06:00:00+00:00","is_cancelled":true},
+        {"session_key":2,"meeting_key":20,"session_name":"Practice 1","date_start":"2024-11-22T02:30:00+00:00","is_cancelled":false},
+        {"session_key":3,"meeting_key":20,"session_name":"Sprint Qualifying","date_start":"2024-11-22T06:00:00+00:00","is_cancelled":false},
+        {"session_key":4,"meeting_key":20,"session_name":"Race","date_start":"2024-11-24T06:00:00+00:00","is_cancelled":false}]"""
+    private val results = """[
+        {"session_key":2,"driver_number":50,"position":null,"duration":null},
+        {"session_key":2,"driver_number":44,"position":2,"duration":59.9},
+        {"session_key":2,"driver_number":1,"position":1,"duration":87.128},
+        {"session_key":3,"driver_number":1,"position":1,"duration":[87.858,87.384,86.482]},
+        {"session_key":3,"driver_number":44,"position":2,"duration":[89.825,null,null]},
+        {"session_key":4,"driver_number":1,"position":1,"duration":5331.587}]"""
+    private fun driver(session: Int, number: Int, code: String, name: String, team: String) =
+        """{"session_key":$session,"driver_number":$number,"name_acronym":"$code","last_name":"$name","team_name":"$team"}"""
+    private val drivers = listOf(
+        driver(2, 1, "VER", "Verstappen", "Red Bull Racing"), driver(2, 44, "HAM", "Hamilton", "Mercedes"),
+        driver(2, 50, "HIR", "Hirakawa", "McLaren"),
+        driver(3, 1, "VER", "Verstappen", "Red Bull Racing"), driver(3, 44, "HAM", "Hamilton", "Mercedes"),
+    ).toString()
+    private val standings = """{"MRData":{"total":"2","StandingsTable":{"StandingsLists":[{"round":"24","DriverStandings":[
+        {"Driver":{"driverId":"max_verstappen","code":"VER","familyName":"Verstappen"},"Constructors":[]},
+        {"Driver":{"driverId":"hamilton","code":"HAM","familyName":"Hamilton"},"Constructors":[]}]}]}}}"""
+
+    @Before fun start() {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path!!
+                asked += path
+                if (broken.isNotEmpty() && broken in path) return MockResponse().setResponseCode(404)
+                return MockResponse().setBody(when {
+                    "/v1/sessions" in path -> sessions
+                    "/v1/session_result" in path -> results
+                    "/v1/drivers" in path -> drivers
+                    else -> standings
+                })
+            }
+        }
+        server.start()
+        val client = createHttpClient(folder.root).newBuilder().addInterceptor { chain ->
+            val url = chain.request().url.newBuilder()
+                .scheme("http").host(server.hostName).port(server.port).build()
+            chain.proceed(chain.request().newBuilder().url(url).build())
+        }.build()
+        api = ApiServiceImpl(createApiService(client, server.url("/ergast/f1/").toString()))
+    }
+
+    @After fun stop() = server.shutdown()
+
+    @Test fun `the weekend is found even if its date moves in UTC`() = runBlocking {
+        val weekend = api.getWeekendSessions(LocalDate.of(2024, 11, 23))
+        assertEquals(setOf("Practice 1", "Sprint Qualifying"), weekend.keys)
+        assertEquals(listOf("/v1/session_result?meeting_key=20"), asked.filter { "session_result" in it })
+    }
+
+    @Test fun `a cancelled race or a date without race has no sessions`() = runBlocking {
+        assertEquals(emptyMap<Any, Any>(), api.getWeekendSessions(LocalDate.of(2024, 11, 17)))
+        assertEquals(emptyMap<Any, Any>(), api.getWeekendSessions(LocalDate.of(2024, 7, 7)))
+    }
+
+    @Test fun `a practice has one time per driver, sorted, and reserves have no page`() = runBlocking {
+        val practice = api.getWeekendSessions(LocalDate.of(2024, 11, 23)).getValue("Practice 1")
+        assertEquals(listOf("1", "2", ""), practice.map { it.position })
+        assertEquals(listOf("1:27.128", "0:59.900", ""), practice.map { it.Q1 })
+        assertEquals(listOf("max_verstappen", "hamilton", ""), practice.map { it.Driver.driverId })
+        assertEquals("Hirakawa" to "McLaren", practice.last().let { it.Driver.familyName to it.Constructor.name })
+        assertNull(practice.first().Q2)
+    }
+
+    @Test fun `sprint qualifying has three times`() = runBlocking {
+        val sprint = api.getWeekendSessions(LocalDate.of(2024, 11, 23)).getValue("Sprint Qualifying")
+        assertEquals(listOf("1:27.858", "1:27.384", "1:26.482"), sprint.first().let { listOf(it.Q1, it.Q2, it.Q3) })
+        assertEquals(listOf("1:29.825", null, null), sprint.last().let { listOf(it.Q1, it.Q2, it.Q3) })
+    }
+
+    @Test fun `before 2023 nothing is requested`() = runBlocking {
+        assertEquals(emptyMap<Any, Any>(), api.getWeekendSessions(LocalDate.of(2022, 11, 20)))
+        assertEquals(emptyList<String>(), asked)
+    }
+
+    @Test fun `without standings the results are still there, without pages`() = runBlocking {
+        broken = "driverStandings"
+        val practice = api.getWeekendSessions(LocalDate.of(2024, 11, 23)).getValue("Practice 1")
+        assertEquals("" to "Verstappen", practice.first().Driver.let { it.driverId to it.familyName })
+    }
+
+    @Test fun `an old race opened again takes no requests`() = runBlocking {
+        repeat(2) { api.getWeekendSessions(LocalDate.of(2024, 11, 23)) }
+        assertEquals(4, asked.size)
+    }
+
+    @Test fun `a copy saved during the weekend is never used as the final one`() {
+        val race = LocalDate.of(2026, 12, 6)
+        fun days(today: LocalDate) = maxStaleDays(race, today)
+        assertEquals(0, days(LocalDate.of(2026, 12, 4)))
+        assertEquals(0, days(LocalDate.of(2026, 12, 9)))
+        assertEquals(1, days(LocalDate.of(2026, 12, 10)))
+        assertEquals(30, days(LocalDate.of(2027, 6, 1)))
+    }
+}

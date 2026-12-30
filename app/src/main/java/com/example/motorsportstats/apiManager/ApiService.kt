@@ -10,6 +10,9 @@ import com.example.motorsportstats.data.f1.response.raceResults.RaceResultsRespo
 import com.example.motorsportstats.data.f1.response.season.raceWeekends.SeasonRaceWeekendsResponse
 import com.example.motorsportstats.data.f1.response.seasons.SeasonsResponse
 import com.example.motorsportstats.data.f1.response.sprintResults.SprintResultsResponse
+import com.example.motorsportstats.data.openf1.OpenF1Driver
+import com.example.motorsportstats.data.openf1.OpenF1Result
+import com.example.motorsportstats.data.openf1.OpenF1Session
 import com.example.motorsportstats.data.wikipedia.WikipediaSummary
 import retrofit2.http.GET
 import retrofit2.http.Header
@@ -112,4 +115,23 @@ interface ApiService {
     suspend fun getWikipediaSummary(
         @Path("title", encoded = true) title: String
     ): WikipediaSummary
+
+    // OpenF1 has the practices, since 2023. Without a key: 3 requests per second and 30 per minute
+    @GET("https://api.openf1.org/v1/sessions")
+    suspend fun getOpenF1Sessions(
+        @Query("year") year: Int,
+        @Header("Cache-Control") cacheControl: String
+    ): List<OpenF1Session>
+
+    @GET("https://api.openf1.org/v1/session_result")
+    suspend fun getOpenF1Results(
+        @Query("meeting_key") meetingKey: Int,
+        @Header("Cache-Control") cacheControl: String
+    ): List<OpenF1Result>
+
+    @GET("https://api.openf1.org/v1/drivers")
+    suspend fun getOpenF1Drivers(
+        @Query("meeting_key") meetingKey: Int,
+        @Header("Cache-Control") cacheControl: String
+    ): List<OpenF1Driver>
 }
