@@ -34,7 +34,8 @@ Hoy todo lo que no es de Jolpica dura 7 días, y eso serviría datos viejos dura
 - **Se reutiliza `QualifyingSessionResults`,** que ya sabe mostrar un solo tiempo o tres. Para una práctica se usa un tiempo; para la clasificación del sprint, tres.
 - **Tiempos:** OpenF1 los da en segundos (87.128) y se muestran como 1:27.128. Quien no marcó tiempo queda sin tiempo.
 - **Viernes y sábado:** la sección aparece apenas hay una práctica con resultados, sin esperar a la clasificación.
-- **Crédito:** una línea "Practice data: OpenF1" debajo del carrusel, que la licencia pide.
+- **Crédito:** una línea "Some session data: OpenF1" debajo del carrusel, que la licencia pide.
+- **Clasificación incompleta:** si a Jolpica le faltan los tiempos de un piloto, o la clasificación entera, se toman de OpenF1. Pasa en Miami 2025. No suma pedidos: ya vienen con el resto del fin de semana.
 
 ## Resultados de la carrera y del sprint
 Salen de datos que ya se descargan, para todas las temporadas.

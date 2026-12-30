@@ -25,7 +25,7 @@ private const val LIMIT = 100 // max page size of the API
 private const val FIRST_CONSTRUCTORS_SEASON = 1958
 private const val ONLY_SAVED = "only-if-cached"
 private const val FIRST_OPENF1_SEASON = 2023
-private val openF1Sessions = setOf("Practice 1", "Practice 2", "Practice 3", "Sprint Qualifying")
+private val openF1Sessions = setOf("Practice 1", "Practice 2", "Practice 3", "Sprint Qualifying", "Qualifying")
 
 /** How old a copy of the weekend can be: never from before the third day after the race, when it is final. */
 fun maxStaleDays(raceDate: LocalDate, today: LocalDate): Int =
@@ -93,7 +93,7 @@ class ApiServiceImpl @Inject constructor(private val api: ApiService) {
     suspend fun getSprintResults(year: Int, round: Int): List<Result> =
         api.getSprintResults(year, round, LIMIT).MRData.RaceTable.Races.flatMap { it.SprintResults }.onEach(::remember)
 
-    /** Practices and sprint qualifying by their OpenF1 name, only the ones with results. */
+    /** Practices and both qualifyings by their OpenF1 name, only the ones with results. */
     suspend fun getWeekendSessions(raceDate: LocalDate): Map<String, List<QualifyingResult>> = coroutineScope {
         if (raceDate.year < FIRST_OPENF1_SEASON) return@coroutineScope emptyMap()
         val stale = "max-stale=${maxStaleDays(raceDate, LocalDate.now(ZoneOffset.UTC)) * 24 * 60 * 60}"

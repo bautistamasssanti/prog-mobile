@@ -144,7 +144,7 @@ fun RaceWeekendScreen(
                     RaceWeekendInfoCard(
                         raceWeekend = raceWeekend,
                         raceWinner = raceResults.firstOrNull()?.Driver,
-                        poleMan = qualifyingResults.firstOrNull()?.Driver,
+                        poleMan = qualifyingResults.firstOrNull()?.Driver?.takeIf { it.driverId.isNotEmpty() },
                         sprintWinner = sprintResults.firstOrNull()?.Driver,
                         constructorWinner = constructorsRaceResults.firstOrNull()?.constructor,
                         showSessions = showSessions,
@@ -217,7 +217,7 @@ fun RaceWeekendScreen(
                             )
                             if (weekendSessions.isNotEmpty()) {
                                 Text(
-                                    text = stringResource(R.string.practice_credit),
+                                    text = stringResource(R.string.openf1_credit),
                                     style = MaterialTheme.typography.bodySmall,
                                     modifier = Modifier.padding(horizontal = SPadding)
                                 )

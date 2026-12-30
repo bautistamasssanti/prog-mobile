@@ -28,6 +28,14 @@ fun getSessionResults(
     )
 }
 
+/** The F1 API can lack the times of some drivers, or the whole qualifying (Miami 2025 has no times). */
+fun fillMissingTimes(results: List<QualifyingResult>, fallback: List<QualifyingResult>): List<QualifyingResult> =
+    if (results.isEmpty()) fallback
+    else results.map { result ->
+        val other = if (result.Q1.isEmpty()) fallback.find { it.number == result.number } else null
+        if (other == null) result else result.copy(Q1 = other.Q1, Q2 = other.Q2, Q3 = other.Q3)
+    }
+
 private fun lapTime(seconds: JsonElement?): String? {
     if (seconds == null || seconds.isJsonNull) return null
     val millis = Math.round(seconds.asDouble * 1000)

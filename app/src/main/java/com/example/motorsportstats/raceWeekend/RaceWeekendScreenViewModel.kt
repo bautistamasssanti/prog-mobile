@@ -17,6 +17,7 @@ import com.example.motorsportstats.data.f1.weekend.OptionalSession
 import com.example.motorsportstats.data.f1.weekend.RaceWeekend
 import com.example.motorsportstats.data.f1.weekend.SessionState
 import com.example.motorsportstats.functions.adjustDateTime
+import com.example.motorsportstats.functions.fillMissingTimes
 import com.example.motorsportstats.functions.getConstructorRaceResults
 import com.example.motorsportstats.functions.getUrlEnd
 import com.example.motorsportstats.functions.hasDateTimePassed
@@ -76,14 +77,17 @@ class RaceWeekendScreenViewModel @Inject constructor(
     val constructorsRaceResults = _constructorsRaceResults.asStateFlow()
 
     private var _qualifyingResults = MutableStateFlow(listOf<QualifyingResult>())
-    val qualifyingResults = _qualifyingResults.asStateFlow()
 
     private var _sprintResults = MutableStateFlow(listOf<Result>())
     val sprintResults = _sprintResults.asStateFlow()
 
-    // Practices and sprint qualifying, by their OpenF1 name
+    // Practices and both qualifyings, by their OpenF1 name
     private var _weekendSessions = MutableStateFlow(mapOf<String, List<QualifyingResult>>())
     val weekendSessions = _weekendSessions.asStateFlow()
+
+    val qualifyingResults = combine(_qualifyingResults, _weekendSessions) { results, sessions ->
+        fillMissingTimes(results, sessions["Qualifying"].orEmpty())
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private var _showSessions = OptionalSession.entries.associateWith { MutableStateFlow(false) }
     val showSessions = combine(_showSessions.values) {

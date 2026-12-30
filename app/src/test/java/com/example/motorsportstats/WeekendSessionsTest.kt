@@ -4,6 +4,9 @@ import com.example.motorsportstats.apiManager.ApiServiceImpl
 import com.example.motorsportstats.apiManager.createApiService
 import com.example.motorsportstats.apiManager.createHttpClient
 import com.example.motorsportstats.apiManager.maxStaleDays
+import com.example.motorsportstats.data.f1.Constructor
+import com.example.motorsportstats.data.f1.qualifying.QualifyingResult
+import com.example.motorsportstats.functions.fillMissingTimes
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
@@ -29,6 +32,7 @@ class WeekendSessionsTest {
         {"session_key":1,"meeting_key":10,"session_name":"Race","date_start":"2024-11-17T06:00:00+00:00","is_cancelled":true},
         {"session_key":2,"meeting_key":20,"session_name":"Practice 1","date_start":"2024-11-22T02:30:00+00:00","is_cancelled":false},
         {"session_key":3,"meeting_key":20,"session_name":"Sprint Qualifying","date_start":"2024-11-22T06:00:00+00:00","is_cancelled":false},
+        {"session_key":5,"meeting_key":20,"session_name":"Qualifying","date_start":"2024-11-23T06:00:00+00:00","is_cancelled":false},
         {"session_key":4,"meeting_key":20,"session_name":"Race","date_start":"2024-11-24T06:00:00+00:00","is_cancelled":false}]"""
     private val results = """[
         {"session_key":2,"driver_number":50,"position":null,"duration":null},
@@ -36,6 +40,7 @@ class WeekendSessionsTest {
         {"session_key":2,"driver_number":1,"position":1,"duration":87.128},
         {"session_key":3,"driver_number":1,"position":1,"duration":[87.858,87.384,86.482]},
         {"session_key":3,"driver_number":44,"position":2,"duration":[89.825,null,null]},
+        {"session_key":5,"driver_number":1,"position":1,"duration":[86.87,86.643,86.204]},
         {"session_key":4,"driver_number":1,"position":1,"duration":5331.587}]"""
     private fun driver(session: Int, number: Int, code: String, name: String, team: String) =
         """{"session_key":$session,"driver_number":$number,"name_acronym":"$code","last_name":"$name","team_name":"$team"}"""
@@ -75,7 +80,7 @@ class WeekendSessionsTest {
 
     @Test fun `the weekend is found even if its date moves in UTC`() = runBlocking {
         val weekend = api.getWeekendSessions(LocalDate.of(2024, 11, 23))
-        assertEquals(setOf("Practice 1", "Sprint Qualifying"), weekend.keys)
+        assertEquals(setOf("Practice 1", "Sprint Qualifying", "Qualifying"), weekend.keys)
         assertEquals(listOf("/v1/session_result?meeting_key=20"), asked.filter { "session_result" in it })
     }
 
@@ -97,6 +102,19 @@ class WeekendSessionsTest {
         val sprint = api.getWeekendSessions(LocalDate.of(2024, 11, 23)).getValue("Sprint Qualifying")
         assertEquals(listOf("1:27.858", "1:27.384", "1:26.482"), sprint.first().let { listOf(it.Q1, it.Q2, it.Q3) })
         assertEquals(listOf("1:29.825", null, null), sprint.last().let { listOf(it.Q1, it.Q2, it.Q3) })
+    }
+
+    @Test fun `missing qualifying times are taken from the other api, the rest stays`() {
+        fun row(number: String, q1: String, q2: String? = null, team: String = "Jolpica") =
+            QualifyingResult(number = number, position = number, Constructor = Constructor(name = team), Q1 = q1, Q2 = q2)
+        val other = listOf(row("1", "1:26.870", "1:26.643", "OpenF1"), row("2", "1:27.000", null, "OpenF1"))
+
+        assertEquals(
+            listOf(row("1", "1:26.870", "1:26.643"), row("2", "1:30.000"), row("3", "")),
+            fillMissingTimes(listOf(row("1", "", ""), row("2", "1:30.000"), row("3", "")), other)
+        )
+        assertEquals(other, fillMissingTimes(emptyList(), other))
+        assertEquals(listOf(row("1", "", "")), fillMissingTimes(listOf(row("1", "", "")), emptyList()))
     }
 
     @Test fun `before 2023 nothing is requested`() = runBlocking {
