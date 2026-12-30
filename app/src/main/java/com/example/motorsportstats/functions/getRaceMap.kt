@@ -73,10 +73,11 @@ fun getRaceMap(
         drivers = drivers.values.toList(),
         circuit = fastest?.let { getCircuit(it, location) },
         overtakes = overtakes.filter { isOnTrack(it, laps, pits, clock, lapAt) }.mapNotNull {
+            val time = clock.at(it.date)
             Overtake(
-                lap = lapAt.at(clock.at(it.date)),
+                lap = lapAt.at(time),
                 driver = drivers[it.driverNumber] ?: return@mapNotNull null,
-                passed = drivers[it.passedNumber] ?: return@mapNotNull null,
+                passed = drivers[it.passedNumber]?.takeUnless { car -> car.isOut(time) } ?: return@mapNotNull null,
                 position = it.position,
             )
         }.sortedBy { it.lap },

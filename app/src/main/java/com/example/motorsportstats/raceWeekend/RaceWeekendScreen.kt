@@ -230,7 +230,7 @@ fun RaceWeekendScreen(
                 if (showRaceStory) {
                     item {
                         LaunchedEffect(Unit) { viewModel.loadRaceStory() }
-                        RaceStoryCard(raceStory)
+                        RaceStoryCard(raceStory, onOpenMap = { onNavigate("${MotorsportStatsScreen.RaceMap.name}/$season/$round") })
                     }
                 }
                 if (driverStandings.isNotEmpty()) {

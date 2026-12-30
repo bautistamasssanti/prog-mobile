@@ -32,6 +32,13 @@ class RaceStoryCardTest {
         Column(Modifier.verticalScroll(rememberScrollState())) { RaceStoryCard(story) }
     }
 
+    @Test fun it_opens_the_race_map() {
+        var opened = 0
+        rule.setContent { RaceStoryCard(previewStory, onOpenMap = { opened++ }) }
+        rule.onNodeWithText("Race map").performClick()
+        rule.runOnIdle { assertTrue(opened == 1) }
+    }
+
     @Test fun a_driver_is_read_whole_and_opens_one_at_a_time() {
         show(previewStory)
         val verstappen = rule.onNodeWithContentDescription("Verstappen: Medium, 26 laps. Intermediate, 12 laps. Hard, 14 laps")

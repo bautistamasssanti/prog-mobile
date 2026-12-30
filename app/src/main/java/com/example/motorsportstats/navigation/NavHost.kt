@@ -19,6 +19,7 @@ import androidx.navigation.navArgument
 import com.example.motorsportstats.constructor.ConstructorScreen
 import com.example.motorsportstats.driver.DriverScreen
 import com.example.motorsportstats.home.HomeScreen
+import com.example.motorsportstats.raceMap.RaceMapScreen
 import com.example.motorsportstats.raceWeekend.RaceWeekendScreen
 import com.example.motorsportstats.season.SeasonScreen
 import com.example.motorsportstats.seasons.SeasonsScreen
@@ -108,6 +109,18 @@ fun NavHostComposable(innerPadding: PaddingValues, navController: NavHostControl
                     onNavigate = { navController.navigate(it) }
                 )
             }
+        }
+
+        composable(
+            route = "${MotorsportStatsScreen.RaceMap.name}/{year}/{round}",
+            arguments = listOf(
+                navArgument("year") { type = NavType.IntType },
+                navArgument("round") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            val year = backStackEntry.arguments?.getInt("year")
+            val round = backStackEntry.arguments?.getInt("round")
+            if (year != null && round != null) RaceMapScreen(season = year, round = round)
         }
     }
 }

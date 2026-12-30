@@ -69,6 +69,7 @@ La hora de cada parada en `pit` es la de **salida**. El auto está en boxes desd
 Cada fila de `overtakes`, salvo que:
 
 - alguno de los dos esté en boxes, o entre o haya salido en los últimos segundos (la vuelta de salida cuenta desde 30 segundos antes de empezar hasta 45 después);
+- sea sobre un auto que ya abandonó;
 - ocurra en la vuelta 1, o desde una bandera roja hasta el final de la primera vuelta que empieza después de ella. Ahí cambian muchos puestos a la vez, y las filas se mueven sin destello.
 
 Con esa regla quedan 44 de 120 en Silverstone 2024 y 7 de 47 en Mónaco 2024. Un auto que pierde el puesto por un problema también cuenta, porque la API no lo distingue.

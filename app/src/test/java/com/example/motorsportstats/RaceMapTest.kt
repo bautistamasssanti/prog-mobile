@@ -179,6 +179,12 @@ class RaceMapTest {
         assertEquals(listOf(160.0, 250.0), listOf(160.0, 175.0, 240.0, 250.0).filter { map(out, overtakes = listOf(overtake(it)))!!.overtakes.isNotEmpty() })
     }
 
+    @Test fun `going past who is already out is not an overtake`() { // Norris in Austria 2024
+        val laps = laps(1, 100.0) + laps(2, 110.0, 1..2)
+        val results = listOf(result(1), result(2, "R", 2))
+        assertEquals(listOf(210.0), listOf(210.0, 250.0).filter { map(laps, results, overtakes = listOf(overtake(it, 1, 2)))!!.overtakes.isNotEmpty() })
+    }
+
     @Test fun `no overtake until the first whole lap after a red flag ends`() { // Sao Paulo 2024
         val laps = laps(1, 100.0) + laps(2, 110.0)
         val flags = listOf(startMessage, message(110.0, 2, "RED FLAG", "RED", "Flag"), message(150.0, 2, "SESSION RESUMED"))

@@ -1,0 +1,104 @@
+package com.example.motorsportstats
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.unit.Density
+import com.example.motorsportstats.data.f1.race.Line
+import com.example.motorsportstats.data.f1.race.RaceMap
+import com.example.motorsportstats.raceMap.Playback
+import com.example.motorsportstats.raceMap.RaceMapContent
+import com.example.motorsportstats.raceMap.previewRaceMap
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+class RaceMapScreenTest {
+    @get:Rule val rule = createComposeRule()
+    private val playback = Playback(1, 5).apply { isPlaying = false }
+
+    private fun show(map: RaceMap = previewRaceMap, fontScale: Float = 1f) = rule.setContent {
+        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+            RaceMapContent("British Grand Prix 2024", map, playback)
+        }
+    }
+
+    private fun goTo(lap: Double) = rule.runOnIdle {
+        playback.jumpTo(1)
+        playback.speed = 1
+        playback.advance((lap - 1) * 10)
+    }
+
+    private fun openTable() = rule.onRoot().performTouchInput { swipeLeft() }
+    private fun top(start: String) = rule.onNodeWithContentDescription(start, substring = true).getBoundsInRoot().top
+
+    @Test fun the_map_tells_an_overtake_for_two_seconds() {
+        show()
+        goTo(3.4)
+        rule.onNodeWithText("Hamilton passes Verstappen").assertDoesNotExist()
+        goTo(3.6)
+        rule.onNodeWithText("Hamilton passes Verstappen").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Lap 3. 1 Russell, 2 Hamilton, 3 Verstappen").assertExists()
+        goTo(3.8)
+        rule.onNodeWithText("Hamilton passes Verstappen").assertDoesNotExist()
+        goTo(3.6)
+        rule.runOnIdle { playback.speed = 4 }
+        rule.onNodeWithText("Hamilton passes Verstappen").assertDoesNotExist()
+    }
+
+    @Test fun the_table_moves_the_rows_and_tells_the_pits_and_who_is_out() {
+        show()
+        openTable()
+        goTo(3.4)
+        assertTrue(top("Verstappen, Medium") < top("Hamilton, Soft"))
+        goTo(3.6)
+        assertTrue(top("Hamilton, Soft") < top("Verstappen, Medium"))
+        rule.onNodeWithContentDescription("4, Norris, Intermediate").assertIsDisplayed()
+        goTo(5.1)
+        rule.onNodeWithContentDescription("3, Verstappen, Medium, PIT").assertIsDisplayed()
+        rule.onNodeWithContentDescription("4, Norris, Intermediate, OUT").assertIsDisplayed()
+        rule.onNodeWithText("Penalties and disqualifications after the race", substring = true).assertIsDisplayed()
+    }
+
+    @Test fun the_controls_move_the_same_clock() {
+        show()
+        rule.onNode(hasStateDescription("Lap 1 of 5")).performSemanticsAction(SemanticsActions.SetProgress) { it(4.2f) }
+        rule.runOnIdle { assertEquals(4.0, playback.lap, 0.0) }
+        rule.onNodeWithText("Lap 4 of 5").assertIsDisplayed()
+        rule.onNodeWithText("Safety car").assertIsDisplayed()
+
+        rule.onNodeWithContentDescription("4× speed", useUnmergedTree = true).performClick()
+        rule.runOnIdle { assertEquals(4, playback.speed) }
+        rule.onNodeWithContentDescription("Play").performClick()
+        rule.onNodeWithContentDescription("Pause").performClick()
+        rule.runOnIdle { assertEquals(false, playback.isPlaying) }
+    }
+
+    @Test fun without_outline_there_is_only_the_table() {
+        show(RaceMap(26, 57, emptyList(), null, emptyList(), previewLine, emptyList(), emptyMap()))
+        rule.onNodeWithText("Laps 1–25 are not available").assertIsDisplayed()
+        rule.onNodeWithText("Penalties and disqualifications after the race", substring = true).assertIsDisplayed()
+    }
+
+    @Test fun with_large_text_the_table_still_reaches_the_last_one() {
+        show(fontScale = 2f)
+        openTable()
+        rule.onNodeWithContentDescription("4, Norris", substring = true).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithContentDescription("8× speed", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    private val previewLine = Line(doubleArrayOf(26.0, 58.0), doubleArrayOf(0.0, 3200.0))
+}

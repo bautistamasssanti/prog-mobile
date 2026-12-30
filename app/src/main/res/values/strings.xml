@@ -49,6 +49,8 @@
     <string name="virtual_safety_car_short">VSC</string>
     <string name="red_flag_short">Red</string>
     <string name="red_flag">Red flag</string>
+    <string name="safety_car">Safety car</string>
+    <string name="virtual_safety_car">Virtual safety car</string>
     <string name="stop_seconds">%1$s s stop</string>
     <string name="pit_lane_seconds">%1$s s in pit lane</string>
     <string name="show_stops">Show stops</string>
@@ -145,5 +147,15 @@
     <string name="log_in_text">Log in to access your profile</string>
     <string name="log_in">Log in</string>
     <string name="save_session_dates">Save session dates</string>
+    <string name="race_map">Race map</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="speed">%1$d× speed</string>
+    <string name="lap_of">Lap %1$d of %2$d</string>
+    <string name="missing_laps">Laps 1–%1$d are not available</string>
+    <string name="in_pits_short">PIT</string>
+    <string name="out_short">OUT</string>
+    <string name="overtake">%1$s passes %2$s</string>
+    <string name="later_penalties">Positions on track. Penalties and disqualifications after the race are not included.</string>
 
 </resources>

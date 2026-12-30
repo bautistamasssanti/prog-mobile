@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
@@ -79,21 +80,26 @@ fun Carousel(
         }
 
         // Indicadores por fuera, debajo del carrusel
-        Row(
-            modifier = Modifier
-                .padding(top = MPadding),
-            horizontalArrangement = Arrangement.Center
-        ) {
-            repeat(pagerState.pageCount) { index ->
-                val isSelected = pagerState.currentPage == index
-                Box(
-                    modifier = Modifier
-                        .padding(horizontal = SPadding)
-                        .size(MPadding)
-                        .clip(CircleShape)
-                        .background(if (isSelected) Color.White else Color.DarkGray)
-                )
-            }
+        PagerDots(pagerState)
+    }
+}
+
+@Composable
+fun PagerDots(pagerState: PagerState) {
+    Row(
+        modifier = Modifier
+            .padding(top = MPadding),
+        horizontalArrangement = Arrangement.Center
+    ) {
+        repeat(pagerState.pageCount) { index ->
+            val isSelected = pagerState.currentPage == index
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = SPadding)
+                    .size(MPadding)
+                    .clip(CircleShape)
+                    .background(if (isSelected) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f))
+            )
         }
     }
 }
