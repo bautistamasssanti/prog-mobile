@@ -31,7 +31,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 
@@ -49,6 +48,8 @@ import androidx.compose.ui.tooling.preview.Preview
 
 import androidx.hilt.navigation.compose.hiltViewModel
 
+import coil3.compose.AsyncImage
+
 import com.example.motorsportstats.R
 import com.example.motorsportstats.components.commons.CircularLoader
 import com.example.motorsportstats.components.commons.RetryLoad
@@ -65,10 +66,10 @@ import com.example.motorsportstats.data.f1.weekend.RaceWeekend
 import com.example.motorsportstats.data.f1.weekend.Session
 import com.example.motorsportstats.functions.SeasonSummary
 import com.example.motorsportstats.functions.adjustDateTimeToDeviceTimeZoneString
+import com.example.motorsportstats.functions.getFlagCode
 import com.example.motorsportstats.functions.getSeasonSummary
 import com.example.motorsportstats.navigation.MotorsportStatsScreen
 import com.example.motorsportstats.raceWeekend.ArrowRow
-import com.example.motorsportstats.raceWeekend.CircuitMap
 import com.example.motorsportstats.raceWeekend.SessionWinner
 import com.example.motorsportstats.ui.theme.ImageSize
 import com.example.motorsportstats.ui.theme.LPadding
@@ -124,7 +125,6 @@ fun SeasonScreen(
                     item {
                         RaceCards(
                             raceWeekends = seasonRaceWeekends,
-                            loadMap = viewModel::getMapUrl,
                             onNavigate = onNavigate,
                         )
                     }
@@ -388,7 +388,6 @@ fun SeasonFactsPreview() {
 @Composable
 fun RaceCardPreview() {
     RaceCard(
-        // Without a map, so it shows the country
         race = RaceWeekend(
             season = "2025",
             round = "8",
@@ -399,7 +398,6 @@ fun RaceCardPreview() {
                 Location = Location(country = "Monaco"),
             ),
         ),
-        loadMap = { "" },
         onClick = {},
     )
 }
@@ -407,7 +405,6 @@ fun RaceCardPreview() {
 @Composable
 fun RaceCards(
     raceWeekends: List<RaceWeekend>,
-    loadMap: suspend (RaceWeekend) -> String,
     onNavigate: (String) -> Unit,
 ) {
     // The current season starts at the next race, the others at the first one
@@ -421,7 +418,6 @@ fun RaceCards(
         items(raceWeekends) { race ->
             RaceCard(
                 race = race,
-                loadMap = loadMap,
                 onClick = { onNavigate(MotorsportStatsScreen.RaceWeekend.name + "/${race.season}/${race.round}") },
             )
         }
@@ -431,11 +427,9 @@ fun RaceCards(
 @Composable
 fun RaceCard(
     race: RaceWeekend,
-    loadMap: suspend (RaceWeekend) -> String,
     onClick: () -> Unit,
 ) {
-    // Only the cards on screen ask for their map
-    val mapUrl by produceState("", race.url) { value = loadMap(race) }
+    val flagUrl = getFlagCode(race.Circuit.Location)?.let { "${stringResource(R.string.flag_cdn_url)}w640/$it.png" }
     val twoLines = with(LocalDensity.current) { MaterialTheme.typography.titleLarge.lineHeight.toDp() * 2 }
     Card(
         onClick = onClick,
@@ -455,17 +449,17 @@ fun RaceCard(
                     .clearAndSetSemantics {}, // the text below already names the circuit
                 contentAlignment = Alignment.Center,
             ) {
-                // Stays visible if there is no map
+                // Stays visible if there is no flag
                 Text(
                     text = race.Circuit.Location.country,
                     style = MaterialTheme.typography.titleLarge,
                     color = charcoal,
                 )
-                CircuitMap(
-                    imageUrl = mapUrl,
-                    circuitName = race.Circuit.circuitName,
+                AsyncImage(
+                    model = flagUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop, // flags have different proportions
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit,
                 )
             }
             Text(
@@ -496,10 +490,13 @@ fun RaceCard(
 @Composable
 fun RaceCardsPreview() {
     RaceCards(
-        raceWeekends = listOf("Australian Grand Prix", "Chinese Grand Prix").mapIndexed { index, name ->
-            RaceWeekend(season = "2025", round = "${index + 1}", raceName = name, date = "2025-03-16")
+        // The first one has no flag, so it shows the country
+        raceWeekends = listOf(
+            "Unknown Grand Prix" to Location(country = "Atlantis"),
+            "Miami Grand Prix" to Location(country = "USA", locality = "Miami"),
+        ).mapIndexed { index, (name, location) ->
+            RaceWeekend(season = "2025", round = "${index + 1}", raceName = name, date = "2025-03-16", Circuit = Circuit(Location = location))
         },
-        loadMap = { "" },
         onNavigate = {},
     )
 }

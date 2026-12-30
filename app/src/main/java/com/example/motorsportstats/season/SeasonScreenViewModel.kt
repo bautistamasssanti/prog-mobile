@@ -71,9 +71,6 @@ class SeasonScreenViewModel @Inject constructor(
         }
     }
 
-    suspend fun getMapUrl(race: RaceWeekend): String =
-        apiServiceImpl.getWikipediaThumbnailUrl(getUrlEnd(race.url)).orEmpty()
-
     suspend fun getPhotoUrl(driver: Driver): String =
         apiServiceImpl.getWikipediaThumbnailUrl(getUrlEnd(driver.url)).orEmpty()
 
