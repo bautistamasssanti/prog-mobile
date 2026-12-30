@@ -43,6 +43,9 @@ class SeasonScreenViewModel @Inject constructor(
     private var _seasonRaceWeekends = MutableStateFlow(listOf<RaceWeekend>())
     val seasonRaceWeekends = _seasonRaceWeekends.asStateFlow()
 
+    private var _seasons = MutableStateFlow(listOf<Int>())
+    val seasons = _seasons.asStateFlow()
+
     private var _loading = MutableStateFlow(true)
     val loading = _loading.asStateFlow()
 
@@ -50,6 +53,13 @@ class SeasonScreenViewModel @Inject constructor(
     val showRetry = _showRetry.asStateFlow()
 
     fun getSeasonStandings(season: Int) {
+        viewModelScope.launch {
+            try {
+                _seasons.value = apiServiceImpl.getSeasons().map { it.season.toInt() }
+            } catch (e: Exception) {
+                // The season can be seen without the buttons to the previous and next ones
+            }
+        }
         viewModelScope.launch {
             _season.value = season
             _showRetry.value = false

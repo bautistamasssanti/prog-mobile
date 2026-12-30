@@ -26,10 +26,11 @@ class SeasonCardTest {
     private fun driver(name: String, points: String, wins: String) =
         DriverStanding("1", "1", points, wins, Driver(driverId = name.lowercase(), givenName = "Mr", familyName = name), emptyList())
 
-    private fun show(first: LocalDate, vararg drivers: DriverStanding, teams: Boolean = true) = rule.setContent {
+    private fun show(first: LocalDate, vararg drivers: DriverStanding, teams: Boolean = true, seasons: List<Int> = emptyList()) = rule.setContent {
         SeasonCard(
             onNavigate = { opened += it },
             season = 2025,
+            seasons = seasons,
             raceWeekends = List(3) {
                 val date = first.plusWeeks(it.toLong()).toString()
                 RaceWeekend(season = "2025", round = "${it + 1}", raceName = "Race", date = date, Sprint = if (it == 0) Session(date, "") else null)
@@ -69,6 +70,19 @@ class SeasonCardTest {
         show(LocalDate.of(2025, 3, 16), driver("A", "26", "1"), driver("B", "25", "1"))
         rule.onNodeWithText("Most wins: 2 drivers, 1 each").performClick()
         rule.onNodeWithText("2025 winners").assertExists()
+    }
+
+    @Test fun goes_to_the_previous_and_the_next_season() {
+        show(LocalDate.of(2025, 3, 16), seasons = listOf(2024, 2025, 2026))
+        rule.onNodeWithText("2024 season").performClick()
+        rule.onNodeWithText("2026 season").performClick()
+        assertEquals(listOf("Season/2024", "Season/2026"), opened)
+    }
+
+    @Test fun the_last_season_has_no_next_one() {
+        show(LocalDate.of(2025, 3, 16), seasons = listOf(2024, 2025))
+        rule.onNodeWithText("Previous").assertExists()
+        rule.onNodeWithText("Next").assertDoesNotExist()
     }
 
     @Test fun season_in_progress_has_leaders_and_tied_winners() {

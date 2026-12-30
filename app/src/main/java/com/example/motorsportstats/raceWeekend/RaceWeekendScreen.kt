@@ -658,22 +658,33 @@ fun RoundNavigationButton(
     isNextRound: Boolean,
     onNavigate: (String) -> Unit
 ) {
-    val text = if (isNextRound) {
+    NavigationButton(
+        label = "$season ${stringResource(R.string.round)} $round",
+        isNext = isNextRound,
+        onClick = { onNavigate(MotorsportStatsScreen.RaceWeekend.name + "/${season}/${round}") },
+    )
+}
+
+@Composable
+fun NavigationButton(
+    label: String,
+    isNext: Boolean,
+    onClick: () -> Unit
+) {
+    val text = if (isNext) {
         stringResource(R.string.next)
     } else {
         stringResource(R.string.previous)
     }
     Row(
         modifier = Modifier
-            .clickable {
-                onNavigate(MotorsportStatsScreen.RaceWeekend.name + "/${season}/${round}")
-            }
+            .clickable(onClick = onClick)
             .padding(vertical = SPadding)
             .fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        if(!isNextRound) {
+        if(!isNext) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                 contentDescription = null,
@@ -683,8 +694,9 @@ fun RoundNavigationButton(
         }
         Column (
             modifier = Modifier
+                .weight(1f, fill = false) // large text must not push the arrow out
                 .width(IntrinsicSize.Max),
-            horizontalAlignment = if (isNextRound) Alignment.Start else Alignment.End,
+            horizontalAlignment = if (isNext) Alignment.Start else Alignment.End,
         ){
             Text(
                 text = text,
@@ -696,11 +708,11 @@ fun RoundNavigationButton(
             )
             Row {
                 Text(
-                    text = "$season ${stringResource(R.string.round)} $round",
+                    text = label,
                 )
             }
         }
-        if(isNextRound) {
+        if(isNext) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,

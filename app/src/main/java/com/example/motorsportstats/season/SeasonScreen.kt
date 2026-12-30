@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -71,6 +73,7 @@ import com.example.motorsportstats.functions.getFlagUrl
 import com.example.motorsportstats.functions.getSeasonSummary
 import com.example.motorsportstats.navigation.MotorsportStatsScreen
 import com.example.motorsportstats.raceWeekend.ArrowRow
+import com.example.motorsportstats.raceWeekend.NavigationButton
 import com.example.motorsportstats.raceWeekend.SessionWinner
 import com.example.motorsportstats.ui.theme.LPadding
 import com.example.motorsportstats.ui.theme.LRadius
@@ -101,6 +104,7 @@ fun SeasonScreen(
     val isLoading by viewModel.loading.collectAsState()
     val isRetry by viewModel.showRetry.collectAsState()
     val seasonRaceWeekends by viewModel.seasonRaceWeekends.collectAsState()
+    val seasons by viewModel.seasons.collectAsState()
 
     Column {
         if (isLoading){
@@ -116,6 +120,7 @@ fun SeasonScreen(
                         SeasonCard(
                             onNavigate = onNavigate,
                             season = season,
+                            seasons = seasons,
                             raceWeekends = seasonRaceWeekends,
                             driverStandings = driverStandings,
                             constructorStandings = constructorStandings,
@@ -161,6 +166,7 @@ fun SeasonScreen(
 fun SeasonCard(
     onNavigate: (String) -> Unit,
     season: Int,
+    seasons: List<Int>,
     raceWeekends: List<RaceWeekend>,
     driverStandings: List<DriverStanding>,
     constructorStandings: List<ConstructorStanding>,
@@ -246,7 +252,35 @@ fun SeasonCard(
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 }
+                HorizontalDivider(
+                    thickness = XSLineWidth,
+                    color = red400
+                )
+                SeasonNavigation(season, seasons, onNavigate)
             }
+        }
+    }
+}
+
+/** Same as the round navigation of the race screen. */
+@Composable
+fun SeasonNavigation(
+    season: Int,
+    seasons: List<Int>,
+    onNavigate: (String) -> Unit,
+) {
+    Row(modifier = Modifier.fillMaxWidth()) {
+        for (other in listOf(season - 1, season + 1)) {
+            Box(modifier = Modifier.weight(0.4f)) {
+                if (other in seasons) {
+                    NavigationButton(
+                        label = "$other ${stringResource(R.string.season).lowercase()}",
+                        isNext = other > season,
+                        onClick = { onNavigate(MotorsportStatsScreen.Season.name + "/$other") },
+                    )
+                }
+            }
+            if (other < season) Spacer(modifier = Modifier.weight(0.2f))
         }
     }
 }
@@ -313,6 +347,7 @@ fun SeasonCardPreview() {
     SeasonCard(
         onNavigate = {},
         season = 2025,
+        seasons = listOf(2024, 2025, 2026),
         raceWeekends = listOf(
             RaceWeekend(
                 season = "2025",
@@ -362,6 +397,13 @@ fun SeasonCardPreview() {
         constructorStandings = mockedConstructors,
         loadPhoto = { "" },
     )
+}
+
+@Preview(showBackground = true)
+@Composable
+fun SeasonNavigationPreview() {
+    // The first season, so there is no previous one
+    SeasonNavigation(season = 1950, seasons = listOf(1950, 1951), onNavigate = {})
 }
 
 @Preview(showBackground = true)
