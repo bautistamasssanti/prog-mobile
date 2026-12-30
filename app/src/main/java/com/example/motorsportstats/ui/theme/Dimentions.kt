@@ -59,5 +59,8 @@ val XLButtonHeight = 125.dp
 
 val ImageSize = 125.dp
 val RaceCardWidth = 260.dp
+val WinnerCardWidth = 320.dp
+val DriverPhotoWidth = 120.dp
+val DriverPhotoHeight = 160.dp
 val FavoriteIcon = 32.dp
 

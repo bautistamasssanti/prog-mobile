@@ -460,10 +460,6 @@ fun SessionInProgress(
 fun CircuitMap(
     imageUrl: String,
     circuitName: String,
-    modifier: Modifier = Modifier
-        .fillMaxWidth()
-        .padding(vertical = XLPadding),
-    contentScale: ContentScale = ContentScale.FillWidth,
 ) {
     // Tries the sharp version, then the original one, then shows nothing
     var model by remember(imageUrl) { mutableStateOf(getSharpImageUrl(imageUrl)) }
@@ -475,12 +471,14 @@ fun CircuitMap(
             CircularLoader()
         },
         onError = { model = if (model == imageUrl) "" else imageUrl },
-        modifier = modifier
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = XLPadding)
             .clip(RoundedCornerShape(LRadius))
             // The maps are drawn for a light page, so the panel is light in dark mode too
             .background(seaShell)
             .padding(SPadding),
-        contentScale = contentScale,
+        contentScale = ContentScale.FillWidth,
     )
 }
 
@@ -530,28 +528,41 @@ fun SessionWinner(
     sessionName: String,
     driver: Driver?,
     constructor: Constructor?,
-    onNavigate: (String) -> Unit
+    onNavigate: (String) -> Unit,
+    detail: String = "",
 ) {
     val name = if (driver != null) {
         "${driver.givenName} ${driver.familyName}"
     } else constructor?.name ?: stringResource(R.string.not_available)
 
+    ArrowRow(
+        text = "$sessionName: $name$detail",
+        onClick = {
+            if (driver != null) {
+                onNavigate(MotorsportStatsScreen.Driver.name + "/${driver.driverId}")
+            } else if (constructor != null) {
+                onNavigate(MotorsportStatsScreen.Constructor.name + "/${constructor.constructorId}")
+            }
+        },
+    )
+}
+
+@Composable
+fun ArrowRow(
+    text: String,
+    onClick: () -> Unit,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable {
-                if (driver != null) {
-                    onNavigate(MotorsportStatsScreen.Driver.name + "/${driver.driverId}")
-                } else if (constructor != null) {
-                    onNavigate(MotorsportStatsScreen.Constructor.name + "/${constructor.constructorId}")
-                }
-            },
+            .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(
-            text = "$sessionName: $name",
+            text = text,
             style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.weight(1f), // a long name must not push the arrow out
         )
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -647,22 +658,33 @@ fun RoundNavigationButton(
     isNextRound: Boolean,
     onNavigate: (String) -> Unit
 ) {
-    val text = if (isNextRound) {
+    NavigationButton(
+        label = "$season ${stringResource(R.string.round)} $round",
+        isNext = isNextRound,
+        onClick = { onNavigate(MotorsportStatsScreen.RaceWeekend.name + "/${season}/${round}") },
+    )
+}
+
+@Composable
+fun NavigationButton(
+    label: String,
+    isNext: Boolean,
+    onClick: () -> Unit
+) {
+    val text = if (isNext) {
         stringResource(R.string.next)
     } else {
         stringResource(R.string.previous)
     }
     Row(
         modifier = Modifier
-            .clickable {
-                onNavigate(MotorsportStatsScreen.RaceWeekend.name + "/${season}/${round}")
-            }
+            .clickable(onClick = onClick)
             .padding(vertical = SPadding)
             .fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        if(!isNextRound) {
+        if(!isNext) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                 contentDescription = null,
@@ -672,8 +694,9 @@ fun RoundNavigationButton(
         }
         Column (
             modifier = Modifier
+                .weight(1f, fill = false) // large text must not push the arrow out
                 .width(IntrinsicSize.Max),
-            horizontalAlignment = if (isNextRound) Alignment.Start else Alignment.End,
+            horizontalAlignment = if (isNext) Alignment.Start else Alignment.End,
         ){
             Text(
                 text = text,
@@ -685,11 +708,11 @@ fun RoundNavigationButton(
             )
             Row {
                 Text(
-                    text = "$season ${stringResource(R.string.round)} $round",
+                    text = label,
                 )
             }
         }
-        if(isNextRound) {
+        if(isNext) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
@@ -806,6 +829,15 @@ fun SessionInProgressPreview() {
 
 @Preview(showBackground = true)
 @Composable
+fun CircuitMapPreview() {
+    CircuitMap(
+        imageUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Monte_Carlo_Formula_1_track_map.svg/330px-Monte_Carlo_Formula_1_track_map.svg.png",
+        circuitName = "Circuit de Monaco",
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
 fun RaceCircuitPreview() {
     RaceCircuit(
         circuit = circuit,
@@ -821,6 +853,12 @@ fun SessionDatePreview() {
         date = "2025-03-23",
         time = "13:00:00Z"
     )
+}
+
+@Preview(showBackground = true)
+@Composable
+fun ArrowRowPreview() {
+    ArrowRow(text = "4 different winners", onClick = {})
 }
 
 @Preview(showBackground = true)

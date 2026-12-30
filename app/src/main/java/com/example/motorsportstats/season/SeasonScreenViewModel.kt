@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 
 import com.example.motorsportstats.apiManager.ApiServiceImpl
+import com.example.motorsportstats.data.f1.Driver
 import com.example.motorsportstats.data.f1.standings.ConstructorStanding
 import com.example.motorsportstats.data.f1.standings.DriverStanding
 import com.example.motorsportstats.data.f1.standings.StandingEnum
@@ -42,6 +43,9 @@ class SeasonScreenViewModel @Inject constructor(
     private var _seasonRaceWeekends = MutableStateFlow(listOf<RaceWeekend>())
     val seasonRaceWeekends = _seasonRaceWeekends.asStateFlow()
 
+    private var _seasons = MutableStateFlow(listOf<Int>())
+    val seasons = _seasons.asStateFlow()
+
     private var _loading = MutableStateFlow(true)
     val loading = _loading.asStateFlow()
 
@@ -49,6 +53,13 @@ class SeasonScreenViewModel @Inject constructor(
     val showRetry = _showRetry.asStateFlow()
 
     fun getSeasonStandings(season: Int) {
+        viewModelScope.launch {
+            try {
+                _seasons.value = apiServiceImpl.getSeasons().map { it.season.toInt() }
+            } catch (e: Exception) {
+                // The season can be seen without the buttons to the previous and next ones
+            }
+        }
         viewModelScope.launch {
             _season.value = season
             _showRetry.value = false
@@ -70,8 +81,8 @@ class SeasonScreenViewModel @Inject constructor(
         }
     }
 
-    suspend fun getMapUrl(race: RaceWeekend): String =
-        apiServiceImpl.getWikipediaThumbnailUrl(getUrlEnd(race.url)).orEmpty()
+    suspend fun getPhotoUrl(driver: Driver): String =
+        apiServiceImpl.getWikipediaThumbnailUrl(getUrlEnd(driver.url)).orEmpty()
 
     fun retryApiCall() = getSeasonStandings(_season.value)
 

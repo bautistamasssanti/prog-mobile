@@ -24,7 +24,6 @@ class RaceCardsTest {
             raceWeekends = List(20) {
                 RaceWeekend(season = "2025", round = "${it + 1}", raceName = "Race ${it + 1}", date = "${first.plusWeeks(it.toLong())}")
             },
-            loadMap = { "" },
             onNavigate = { opened += it },
         )
     }
