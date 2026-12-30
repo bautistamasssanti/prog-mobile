@@ -34,6 +34,7 @@ data class TyreChange(
     val lap: Int,
     val from: Tyre,
     val to: Tyre,
-    val pitLaneSeconds: Double?,
-    val underRedFlag: Boolean = false,
+    val stopSeconds: Double? = null,
+    val pitLaneSeconds: Double? = null,
+    val underRedFlag: Boolean = false, // then no time counts
 )

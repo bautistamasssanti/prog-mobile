@@ -37,7 +37,8 @@ data class OpenF1Stint(
 data class OpenF1Pit(
     @SerializedName("driver_number") val driverNumber: Int,
     @SerializedName("lap_number") val lap: Int,
-    @SerializedName("lane_duration") val seconds: Double?, // the whole pit lane, not only the stop
+    @SerializedName("lane_duration") val laneSeconds: Double?, // from the entry to the exit of the pit lane
+    @SerializedName("stop_duration") val stopSeconds: Double?, // only since October 2024, and not for every stop
 )
 
 /** Messages from race control: flags, safety cars, start and finish. */

@@ -24,6 +24,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -322,6 +323,8 @@ private fun TyreLetter(tyre: Tyre) {
     )
 }
 
+private fun seconds(value: Double) = "%.1f".format(Locale.US, value)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StopList(story: DriverStory) {
@@ -347,12 +350,15 @@ private fun StopList(story: DriverStory) {
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
-                val time = when {
-                    stop.underRedFlag -> stringResource(R.string.red_flag)
-                    stop.pitLaneSeconds != null -> stringResource(R.string.seconds_in_pits, "%.1f".format(Locale.US, stop.pitLaneSeconds))
-                    else -> return@FlowRow
+                Column(modifier = Modifier.padding(start = MPadding)) {
+                    if (stop.underRedFlag) Text(text = stringResource(R.string.red_flag), style = MaterialTheme.typography.bodyMedium)
+                    stop.stopSeconds?.let {
+                        Text(text = stringResource(R.string.stop_seconds, seconds(it)), style = MaterialTheme.typography.bodyMedium)
+                    }
+                    stop.pitLaneSeconds?.let {
+                        Text(text = stringResource(R.string.pit_lane_seconds, seconds(it)), style = MaterialTheme.typography.bodySmall)
+                    }
                 }
-                Text(text = time, style = MaterialTheme.typography.bodyMedium)
             }
         }
         if (story.stops.isEmpty()) Text(text = stringResource(R.string.no_stops), style = MaterialTheme.typography.bodyMedium)
@@ -398,14 +404,14 @@ val previewStory = RaceStory(
             laps = 52,
             isRetired = false,
             stints = listOf(Stint(Tyre.MEDIUM, 1..26), Stint(Tyre.INTERMEDIATE, 27..38), Stint(Tyre.HARD, 39..52)),
-            stops = listOf(TyreChange(26, Tyre.MEDIUM, Tyre.INTERMEDIATE, 28.3), TyreChange(38, Tyre.INTERMEDIATE, Tyre.HARD, 29.0)),
+            stops = listOf(TyreChange(26, Tyre.MEDIUM, Tyre.INTERMEDIATE, 2.4, 28.3), TyreChange(38, Tyre.INTERMEDIATE, Tyre.HARD, null, 29.0)),
         ),
         DriverStory(
             driver = Driver(driverId = "russell", code = "RUS", familyName = "Russell"),
             laps = 33,
             isRetired = true,
             stints = listOf(Stint(Tyre.MEDIUM, 1..31), Stint(Tyre.SOFT, 32..33)),
-            stops = listOf(TyreChange(31, Tyre.MEDIUM, Tyre.SOFT, null, underRedFlag = true)),
+            stops = listOf(TyreChange(31, Tyre.MEDIUM, Tyre.SOFT, underRedFlag = true)),
         ),
         DriverStory(
             driver = Driver(driverId = "gasly", code = "GAS", familyName = "Gasly"),
@@ -442,8 +448,10 @@ fun RaceStoryLargeTextPreview() {
 @Composable
 fun StopListPreview() {
     MotorsportStatsTheme {
-        Column(verticalArrangement = Arrangement.spacedBy(MSpacing), modifier = Modifier.padding(MPadding)) {
-            previewStory.drivers.forEach { StopList(it) }
+        Surface {
+            Column(verticalArrangement = Arrangement.spacedBy(MSpacing), modifier = Modifier.padding(MPadding)) {
+                previewStory.drivers.forEach { StopList(it) }
+            }
         }
     }
 }

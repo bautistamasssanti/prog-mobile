@@ -6,9 +6,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -34,11 +36,14 @@ class RaceStoryCardTest {
         show(previewStory)
         val verstappen = rule.onNodeWithContentDescription("Verstappen: Medium, 26 laps. Intermediate, 12 laps. Hard, 14 laps")
         verstappen.assertHasClickAction().performScrollTo().performClick()
-        rule.onNodeWithText("28.3 s in the pits", substring = true).assertExists()
+        rule.onNodeWithText("28.3 s in pit lane", substring = true).assertExists()
         rule.onNodeWithText("Medium → Intermediate", substring = true).assertExists()
+        rule.onNodeWithText("2.4 s stop", substring = true).assertExists()
+        rule.onNodeWithText("29.0 s in pit lane", substring = true).assertExists() // without the time of the stop
+        rule.onAllNodesWithText("s stop", substring = true).assertCountEquals(1)
 
         rule.onNodeWithContentDescription("Russell: Medium, 31 laps. Soft, 2 laps. DNF").performScrollTo().performClick()
-        rule.onNodeWithText("28.3 s in the pits", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("28.3 s in pit lane", substring = true).assertDoesNotExist()
         rule.onNodeWithText("Red flag", substring = true).assertExists()
         rule.onNodeWithText("Retired after 33 laps").assertExists().performScrollTo()
 
@@ -69,7 +74,7 @@ class RaceStoryCardTest {
         fun bounds(text: String) = rule.onNodeWithText(text, useUnmergedTree = true).getBoundsInRoot()
         val change = bounds("Medium → Intermediate")
         assertTrue(change.height < 40.dp) // one line
-        assertTrue(bounds("28.3 s in the pits").top >= change.bottom)
+        assertTrue(bounds("28.3 s in pit lane").top >= change.bottom)
     }
 
     @Test fun a_dry_race_without_flags_has_only_the_tyres() {

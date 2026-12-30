@@ -49,7 +49,8 @@
     <string name="virtual_safety_car_short">VSC</string>
     <string name="red_flag_short">Red</string>
     <string name="red_flag">Red flag</string>
-    <string name="seconds_in_pits">%1$s s in the pits</string>
+    <string name="stop_seconds">%1$s s stop</string>
+    <string name="pit_lane_seconds">%1$s s in pit lane</string>
     <string name="show_stops">Show stops</string>
     <string name="stops_shown">Stops shown</string>
     <string name="stops_hidden">Stops hidden</string>

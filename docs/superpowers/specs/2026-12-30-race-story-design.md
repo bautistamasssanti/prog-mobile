@@ -15,7 +15,7 @@ Una tarjeta "Race story" debajo de "Sessions results" y antes de las posiciones 
 5. **Una fila por piloto,** en orden de llegada: sigla y una barra partida por neumático. El corte es la parada. Quien abandonó dice "DNF" donde termina su barra. Quien no largó no aparece.
 6. **Referencias** de los neumáticos usados en esa carrera.
 
-**Tocar un piloto** abre debajo sus paradas: "Lap 26 · Medium → Intermediate · 28.3 s in the pits". Tocar de nuevo lo cierra. Uno abierto a la vez. El tiempo es el del paso completo por boxes, no el de la detención.
+**Tocar un piloto** abre debajo sus paradas: "Lap 26 · Medium → Intermediate · 2.4 s stop · 28.3 s in pit lane". Tocar de nuevo lo cierra. Uno abierto a la vez. El primer tiempo es la detención, que OpenF1 tiene desde Austin 2024 y no en todas las paradas; el segundo, el paso completo por boxes. Si falta uno, queda el otro.
 
 **Colores:** los oficiales de la F1 (blando rojo, medio amarillo, duro blanco, intermedio verde, lluvia azul), con la letra S, M, H, I o W encima para que no dependa solo del color. Si el tramo es muy corto para la letra, queda sin ella: el detalle está al tocar. En modo claro las barras llevan un borde, porque el blanco se perdería sobre el fondo.
 
@@ -38,9 +38,8 @@ Todo de OpenF1, con la sesión `Race` del fin de semana que ya se busca para las
 - **Calidad:** los tramos no tienen huecos ni superposiciones, pero comparados con las paradas hay excepciones:
   - Mónaco 2024: las paradas están una vuelta después. Se busca en las dos.
   - Miami 2025: las vueltas de los neumáticos están mal (casi todas dicen 32). Si ninguna parada coincide y hay una por cambio, vale la vuelta de la parada.
-  - Spa 2025: hay cambios durante la bandera roja que no figuran como paradas. Van sin tiempo.
   - Arabia, Australia y Mónaco 2023: no hay paradas. Los cambios van sin tiempo.
-- **Bandera roja:** los autos esperan en boxes, así que una parada de más de 2 minutos junto a una bandera roja dice "Red flag" en lugar del tiempo.
+- **Bandera roja:** se pueden cambiar neumáticos durante la espera y no corresponde ningún tiempo. La API da la espera entera como paso por boxes (Mónaco 2024) o ninguna parada (Spa 2025). En los dos casos dice "Red flag".
 - **Errores:** una respuesta "no encontrado" no se guarda; antes quedaba hasta 30 días.
 - **Vueltas que faltan:** a Miami 2025 le faltan de la 2 a la 25 en `laps`. Solo afecta a la lluvia: el comienzo de esas vueltas se reparte en partes iguales entre las que sí están.
 - **Si falla el clima o las banderas,** esa parte no aparece. Si fallan los neumáticos, no aparece la tarjeta. El resto de la pantalla sigue igual.

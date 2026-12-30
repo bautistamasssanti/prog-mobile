@@ -68,10 +68,12 @@ private fun getDriverStory(
     val stops = changes.mapIndexed { index, (before, after) ->
         val pit = matches[index]
         val lap = pit?.lap ?: before.lapEnd.coerceAtLeast(1)
-        // The cars wait in the pit lane until the race is resumed
-        val underRedFlag = (pit?.seconds ?: 0.0) > LONGEST_STOP_SECONDS &&
+        // The tyres can be changed while the cars wait. The API gives the whole wait as the time in the
+        // pit lane (Monaco 2024, 40 minutes) or no stop at all (Spa 2025)
+        val underRedFlag = (pit == null || (pit.laneSeconds ?: 0.0) > LONGEST_STOP_SECONDS) &&
             redFlags.any { lap in it.first - 1..it.last + 1 }
-        TyreChange(lap, tyre(before), tyre(after), pit?.seconds.takeUnless { underRedFlag }, underRedFlag)
+        if (underRedFlag) TyreChange(lap, tyre(before), tyre(after), underRedFlag = true)
+        else TyreChange(lap, tyre(before), tyre(after), pit?.stopSeconds, pit?.laneSeconds)
     }
     return DriverStory(
         driver = result.Driver,
