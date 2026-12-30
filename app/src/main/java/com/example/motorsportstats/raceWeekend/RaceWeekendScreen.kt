@@ -54,6 +54,7 @@ import com.example.motorsportstats.data.f1.Constructor
 import com.example.motorsportstats.data.f1.Driver
 import com.example.motorsportstats.data.f1.circuit.Circuit
 import com.example.motorsportstats.data.f1.circuit.Location
+import com.example.motorsportstats.data.f1.qualifying.QualifyingResult
 import com.example.motorsportstats.data.f1.standings.StandingEnum
 import com.example.motorsportstats.data.f1.weekend.OptionalSession
 import com.example.motorsportstats.data.f1.weekend.RaceWeekend
@@ -98,6 +99,7 @@ fun RaceWeekendScreen(
     val constructorsRaceResults by viewModel.constructorsRaceResults.collectAsState()
     val qualifyingResults by viewModel.qualifyingResults.collectAsState()
     val sprintResults by viewModel.sprintResults.collectAsState()
+    val weekendSessions by viewModel.weekendSessions.collectAsState()
     val constructorStandings by viewModel.constructorStandings.collectAsState()
     val driverStandings by viewModel.driverStandings.collectAsState()
     val showSessions by viewModel.showSessions.collectAsState()
@@ -110,7 +112,7 @@ fun RaceWeekendScreen(
     val isResultsRetry by viewModel.showResultsRetry.collectAsState()
 
     val showResults = raceResults.isNotEmpty() || constructorsRaceResults.isNotEmpty() ||
-            qualifyingResults.isNotEmpty() || sprintResults.isNotEmpty()
+            qualifyingResults.isNotEmpty() || sprintResults.isNotEmpty() || weekendSessions.isNotEmpty()
 
     val isFavorite = favoriteRaceWeekends.any { it.season == season && it.round == round }
 
@@ -205,6 +207,7 @@ fun RaceWeekendScreen(
                                             )
                                         }
                                     } else null,
+                                    *weekendSessionPages(weekendSessions, onNavigate).toTypedArray(),
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -212,6 +215,13 @@ fun RaceWeekendScreen(
                                 pageSize = XLCardHeight,
                                 color = MaterialTheme.colorScheme.surface
                             )
+                            if (weekendSessions.isNotEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.practice_credit),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.padding(horizontal = SPadding)
+                                )
+                            }
                         }
                     }
                 }
@@ -251,6 +261,19 @@ fun RaceWeekendScreen(
             }
         }
     }
+}
+
+/** From the last session to the first one, only the ones with results. */
+private fun weekendSessionPages(
+    sessions: Map<String, List<QualifyingResult>>,
+    onNavigate: (String) -> Unit,
+): List<@Composable () -> Unit> = listOf(
+    "Sprint Qualifying" to R.string.sprint_qualifying,
+    "Practice 3" to R.string.FP3,
+    "Practice 2" to R.string.FP2,
+    "Practice 1" to R.string.FP1,
+).filter { (name, _) -> name in sessions }.map { (name, title) ->
+    @Composable { QualifyingSessionResults(stringResource(title), sessions.getValue(name), onNavigate) }
 }
 
 @Composable

@@ -22,6 +22,16 @@
         <item quantity="one">%d winner</item>
         <item quantity="other">%d different winners</item>
     </plurals>
+    <plurals name="places_gained">
+        <item quantity="one">%d place gained</item>
+        <item quantity="other">%d places gained</item>
+    </plurals>
+    <plurals name="places_lost">
+        <item quantity="one">%d place lost</item>
+        <item quantity="other">%d places lost</item>
+    </plurals>
+    <string name="pit_lane">Pit lane</string>
+    <string name="practice_credit">Practice data: OpenF1</string>
     <string name="constructor_standings">Constructors</string>
     <string name="date_grand_prix">Race date:</string>
     <string name="date_of_birth">Born in:</string>
