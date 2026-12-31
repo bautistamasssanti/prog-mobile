@@ -21,6 +21,7 @@ import com.example.motorsportstats.functions.getRaceStory
 import com.example.motorsportstats.functions.getSessionResults
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import retrofit2.HttpException
 import java.time.LocalDate
@@ -265,12 +266,11 @@ class ApiServiceImpl @Inject constructor(private val api: ApiService) {
         null
     }
 
-    private suspend fun <T> allPages(fetch: suspend (offset: Int) -> Pair<Int, List<T>>): List<T> {
-        val all = mutableListOf<T>()
-        do {
-            val (total, page) = fetch(all.size)
-            all += page
-        } while (page.isNotEmpty() && all.size < total)
-        return all
+    /** The first page says how many rows there are, the rest are asked together. */
+    private suspend fun <T> allPages(fetch: suspend (offset: Int) -> Pair<Int, List<T>>): List<T> = coroutineScope {
+        val (total, first) = fetch(0)
+        if (first.isEmpty()) return@coroutineScope first
+        val rest = (first.size until total step first.size).map { offset -> async { fetch(offset).second } }
+        first + rest.awaitAll().flatten()
     }
 }

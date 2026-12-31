@@ -18,6 +18,8 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import retrofit2.HttpException
 import java.time.LocalDate
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class ApiServiceImplTest {
     @get:Rule val folder = TemporaryFolder()
@@ -56,6 +58,25 @@ class ApiServiceImplTest {
         assertEquals(listOf("1950", "1951", "1952"), api.getSeasons().map { it.season })
         server.takeRequest()
         assertEquals("/ergast/f1/seasons/?limit=100&offset=2", server.takeRequest().path)
+    }
+
+    @Test fun `pages after the first are asked together and keep their order`() = runBlocking {
+        val others = CountDownLatch(2)
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val offset = request.requestUrl!!.queryParameter("offset")!!.toInt()
+                if (offset > 0) {
+                    others.countDown()
+                    // Asked one by one, the second page would wait for a third that never comes
+                    if (!others.await(3, TimeUnit.SECONDS)) return MockResponse().setResponseCode(404)
+                }
+                val seasons = listOf("1950", "1951", "1952", "1953", "1954").drop(offset).take(2)
+                return MockResponse().setBodyDelay(if (offset == 2) 300 else 0, TimeUnit.MILLISECONDS)
+                    .setBody("""{"MRData":{"total":"5","SeasonTable":{"Seasons":[${seasons.joinToString { """{"season":"$it"}""" }}]}}}""")
+            }
+        }
+        assertEquals(listOf("1950", "1951", "1952", "1953", "1954"), api.getSeasons().map { it.season })
+        assertEquals(3, server.requestCount)
     }
 
     private fun seasonRace(round: Int, list: String, vararg drivers: String) = """{"season":"2007","round":"$round","$list":[${

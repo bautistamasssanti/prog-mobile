@@ -65,7 +65,7 @@ Explicar cómo le fue a cada equipo en una temporada, más allá de la tabla: cu
 | Sprints | `{year}/sprint/`, nuevo, solo si el calendario tiene alguno | 1 o 2 páginas |
 | Calendario y tabla de equipos | ya los pide la temporada | 0 |
 
-- Se piden al abrir la pantalla, no antes. Una temporada moderna son 12 a 14 pedidos, 3 o 4 segundos la primera vez, con el límite de 4 por segundo que ya tiene la app.
+- Se piden al abrir la pantalla, no antes. Una temporada moderna son 12 a 14 pedidos, unos 4 segundos la primera vez, con el límite de 4 por segundo que ya tiene la app. La primera página dice cuántas filas hay y las demás se piden juntas; de a una eran 6 a 8 segundos. Medido el 31/12/2026: la API corta cerca de los 20 pedidos por minuto, aunque no lo documenta, así que dos temporadas nuevas seguidas pueden dar error en la segunda. Lo que ya llegó queda guardado y al reintentar pasado el minuto se completa.
 - Después queda en la caché: 30 días si el año terminó. El actual sigue las reglas de siempre.
 - Si la API responde que son muchos pedidos, la app ya espera y reintenta.
 - **Una carrera puede venir partida entre dos páginas** (pasa en 1965, 1978 y 2007): se juntan por número de fecha antes de calcular.
