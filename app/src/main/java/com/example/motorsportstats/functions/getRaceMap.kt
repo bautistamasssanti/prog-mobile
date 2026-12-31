@@ -1,9 +1,13 @@
 package com.example.motorsportstats.functions
 
 import com.example.motorsportstats.data.f1.race.Circuit
+import com.example.motorsportstats.data.f1.race.DriverGaps
 import com.example.motorsportstats.data.f1.race.Line
 import com.example.motorsportstats.data.f1.race.MapDriver
 import com.example.motorsportstats.data.f1.race.Overtake
+import com.example.motorsportstats.data.f1.race.PitBattle
+import com.example.motorsportstats.data.f1.race.RaceFlag
+import com.example.motorsportstats.data.f1.race.RaceGaps
 import com.example.motorsportstats.data.f1.race.RaceMap
 import com.example.motorsportstats.data.f1.race.RaceStory
 import com.example.motorsportstats.data.f1.race.Result
@@ -14,15 +18,41 @@ import com.example.motorsportstats.data.openf1.OpenF1Message
 import com.example.motorsportstats.data.openf1.OpenF1Overtake
 import com.example.motorsportstats.data.openf1.OpenF1Pit
 import com.example.motorsportstats.data.openf1.OpenF1Position
+import kotlin.math.abs
 
 private const val MOST_CARS = 0.75
 private const val LATEST_START_MILLIS = 60_000 // from the pit lane
 private const val USUAL_PIT_LANE_SECONDS = 25.0
+private const val MOST_LAPS_BETWEEN_STOPS = 6
+private const val BATTLE_SECONDS = 4.0
+private const val LONG_STOP_SECONDS = 5.0 // more than usual
 
 /** The lap that draws the circuit: whole, with its sectors and not from the pit lane. */
 fun fastestLap(laps: List<OpenF1Lap>): OpenF1Lap? = laps
     .filter { it.start != null && it.duration != null && it.sector1 != null && it.sector2 != null && it.sector3 != null && it.isPitOut != true }
     .minByOrNull { it.duration!! }
+
+/** Without the lap back to the pits after the finish, nor a first one that begins long after the start. */
+internal fun getRaceLaps(allLaps: List<OpenF1Lap>, total: Int): List<OpenF1Lap> {
+    val start = allLaps.filter { it.number == 1 && it.start != null }.minOfOrNull { millis(it.start!!) } ?: 0
+    return allLaps.filter { it.start != null && it.number <= total && (it.number > 1 || millis(it.start) < start + LATEST_START_MILLIS) }
+}
+
+/** The first one with most of the cars. */
+internal fun getFirstLap(laps: List<OpenF1Lap>): Int? {
+    val cars = laps.distinctBy { it.driverNumber }.size
+    return laps.groupBy { it.number }.toSortedMap().entries.find { it.value.size >= cars * MOST_CARS }?.key
+}
+
+/** When a driver ends each lap: the start of the next one, or its duration after the start. */
+internal fun getLapEnds(laps: List<OpenF1Lap>, shown: IntRange, at: (date: String, plus: Double) -> Double): Map<Int, Double> {
+    val byNumber = laps.associateBy { it.number }
+    return shown.mapNotNull { number ->
+        val end = byNumber[number + 1]?.let { at(it.start!!, 0.0) }
+            ?: byNumber[number]?.let { lap -> lap.duration?.let { at(lap.start!!, it) } }
+        end?.let { number to it }
+    }.toMap()
+}
 
 /** Null without laps. Everything else is optional. */
 fun getRaceMap(
@@ -36,12 +66,9 @@ fun getRaceMap(
     teams: List<OpenF1Driver> = emptyList(),
     location: List<OpenF1Location> = emptyList(),
 ): RaceMap? {
-    // The API also has the lap back to the pits after the finish
-    val start = allLaps.filter { it.number == 1 && it.start != null }.minOfOrNull { millis(it.start!!) } ?: 0
-    val laps = allLaps.filter { it.start != null && it.number <= story.laps && (it.number > 1 || millis(it.start) < start + LATEST_START_MILLIS) }
+    val laps = getRaceLaps(allLaps, story.laps)
+    val firstLap = getFirstLap(laps) ?: return null
     val byLap = laps.groupBy { it.number }.toSortedMap()
-    val cars = laps.distinctBy { it.driverNumber }.size
-    val firstLap = byLap.entries.find { it.value.size >= cars * MOST_CARS }?.key ?: return null
 
     val clock = Clock(byLap.getValue(firstLap).minOf { millis(it.start!!) }, getWaits(messages))
     val starts = byLap.tailMap(firstLap).map { (number, laps) -> number.toDouble() to laps.minOf { clock.at(it.start!!) } }
@@ -59,7 +86,7 @@ fun getRaceMap(
         number to MapDriver(
             code = story.driver.code,
             name = story.driver.familyName,
-            teamColor = teams.find { it.driverNumber == number }?.teamColor?.toLongOrNull(16)?.or(0xFF000000),
+            teamColor = teams.find { it.driverNumber == number }?.argb,
             laps = story.laps,
             stints = story.stints,
             stops = if (pits.isEmpty()) driverLaps.filter { it.isPitOut == true && it.number > 1 }
@@ -86,7 +113,60 @@ fun getRaceMap(
         timeAt = timeAt,
         orders = getOrders(positions, drivers, clock),
         flags = story.flags,
+        gaps = getGaps(drivers, lapsByDriver, pits, story.flags, clock, firstLap..story.laps, timeAt.at(story.laps + 1.0)),
     )
+}
+
+private fun getGaps(
+    drivers: Map<Int, MapDriver>,
+    laps: Map<Int, List<OpenF1Lap>>,
+    pits: List<OpenF1Pit>,
+    flags: Map<RaceFlag, List<IntRange>>,
+    clock: Clock,
+    shown: IntRange,
+    finish: Double,
+): RaceGaps {
+    val ends = drivers.keys.associateWith { number -> getLapEnds(laps[number].orEmpty(), shown, clock::at) }
+    val leader = shown.associateWith { lap -> ends.values.mapNotNull { it[lap] }.minOrNull() }
+    // With a red flag some cars end the lap before the wait and others after it
+    val stopped = flags[RaceFlag.RED].orEmpty().flatMap { it.first..it.last + 1 }.toSet()
+    val gaps = drivers.entries.associate { (number, driver) ->
+        driver to DriverGaps(
+            seconds = ends.getValue(number).filterKeys { it !in stopped }.mapValues { (lap, end) -> end - leader.getValue(lap)!! },
+            stops = pits.filter { it.driverNumber == number }.map { it.lap }.sorted(),
+            isOut = driver.isOut(finish),
+        )
+    }
+    val lanes = pits.mapNotNull { it.laneSeconds }.sorted()
+    val longStop = lanes.getOrElse(lanes.size / 2) { USUAL_PIT_LANE_SECONDS } + LONG_STOP_SECONDS
+    val longStops = pits.filter { (it.laneSeconds ?: 0.0) > longStop }.map { drivers[it.driverNumber] to it.lap }
+
+    fun getBattle(first: MapDriver, second: MapDriver, firstLap: Int): PitBattle? {
+        val own = gaps.getValue(first)
+        val other = gaps.getValue(second)
+        val secondLap = other.stops.find { it >= firstLap } ?: return null
+        val laps = firstLap..secondLap + 1
+        if (secondLap - firstLap !in 1..MOST_LAPS_BETWEEN_STOPS || own.stops.any { it in firstLap + 1..secondLap + 1 }) return null
+        if (flags[RaceFlag.RED].orEmpty().any { it.first <= laps.last && it.last >= laps.first }) return null
+        val before = (own.seconds[firstLap - 1] ?: return null) - (other.seconds[firstLap - 1] ?: return null)
+        val after = (own.seconds[laps.last] ?: return null) - (other.seconds[laps.last] ?: return null)
+        if (abs(before) >= BATTLE_SECONDS || before * after >= 0) return null
+        val isUndercut = after < 0
+        return PitBattle(
+            winner = if (isUndercut) first else second,
+            loser = if (isUndercut) second else first,
+            firstLap = firstLap,
+            secondLap = secondLap,
+            isUndercut = isUndercut,
+            isLongStop = (if (isUndercut) second to secondLap else first to firstLap) in longStops,
+            isSafetyCar = (flags[RaceFlag.SAFETY_CAR].orEmpty() + flags[RaceFlag.VIRTUAL_SAFETY_CAR].orEmpty())
+                .any { it.first <= secondLap && it.last >= firstLap },
+        )
+    }
+    val battles = gaps.flatMap { (first, own) ->
+        own.stops.flatMap { lap -> gaps.keys.filter { it != first }.mapNotNull { getBattle(first, it, lap) } }
+    }
+    return RaceGaps(gaps, battles.sortedBy { it.firstLap })
 }
 
 /** Seconds since [start], without counting the [waits]. */

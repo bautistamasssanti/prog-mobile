@@ -51,11 +51,14 @@ import androidx.compose.ui.unit.toSize
 import com.example.motorsportstats.R
 import com.example.motorsportstats.data.f1.race.Car
 import com.example.motorsportstats.data.f1.race.Circuit
+import com.example.motorsportstats.data.f1.race.DriverGaps
 import com.example.motorsportstats.data.f1.race.Line
 import com.example.motorsportstats.data.f1.race.MapDriver
 import com.example.motorsportstats.data.f1.race.Overtake
+import com.example.motorsportstats.data.f1.race.PitBattle
 import com.example.motorsportstats.data.f1.race.PositionRow
 import com.example.motorsportstats.data.f1.race.RaceFlag
+import com.example.motorsportstats.data.f1.race.RaceGaps
 import com.example.motorsportstats.data.f1.race.RaceMap
 import com.example.motorsportstats.data.f1.race.Stint
 import com.example.motorsportstats.data.f1.race.Tyre
@@ -278,7 +281,7 @@ private fun previewDriver(code: String, name: String, color: Long, tyre: Tyre, s
 val previewRaceMap = run {
     val russell = previewDriver("RUS", "Russell", 0xFF27F4D2, Tyre.HARD, 100.0)
     val verstappen = previewDriver("VER", "Verstappen", 0xFF3671C6, Tyre.MEDIUM, 104.0, 5, 400.0..425.0)
-    val hamilton = previewDriver("HAM", "Hamilton", 0xFFE80020, Tyre.SOFT, 103.0)
+    val hamilton = previewDriver("HAM", "Hamilton", 0xFF27F4D2, Tyre.SOFT, 103.0)
     val norris = previewDriver("NOR", "Norris", 0xFFFF8000, Tyre.INTERMEDIATE, 110.0, 3)
     val turns = List(60) { it / 60.0 }
     RaceMap(
@@ -294,6 +297,15 @@ val previewRaceMap = run {
         timeAt = Line(doubleArrayOf(1.0, 6.0), doubleArrayOf(0.0, 500.0)),
         orders = listOf(0.0 to listOf(russell, verstappen, hamilton, norris), 250.0 to listOf(russell, hamilton, verstappen, norris)),
         flags = mapOf(RaceFlag.SAFETY_CAR to listOf(4..4)),
+        gaps = RaceGaps(
+            byDriver = mapOf(
+                russell to DriverGaps((1..5).associateWith { 0.0 }, listOf(2), isOut = false),
+                hamilton to DriverGaps((1..5).associateWith { it * 3.0 }, listOf(3), isOut = false),
+                verstappen to DriverGaps((1..5).associateWith { if (it < 4) it * 2.0 else it * 4.0 }, listOf(4), isOut = false),
+                norris to DriverGaps((1..3).associateWith { it * 10.0 }, emptyList(), isOut = true),
+            ),
+            battles = listOf(PitBattle(hamilton, verstappen, 3, 4, isUndercut = true, isLongStop = true, isSafetyCar = true)),
+        ),
     )
 }
 

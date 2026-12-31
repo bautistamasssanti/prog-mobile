@@ -18,6 +18,7 @@ import com.example.motorsportstats.data.openf1.OpenF1Stint
 import com.example.motorsportstats.functions.fastestLap
 import com.example.motorsportstats.functions.getRaceMap
 import com.example.motorsportstats.functions.getRaceStory
+import com.example.motorsportstats.raceMap.spread
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -84,6 +85,85 @@ class RaceMapTest {
         assertEquals(3, map.firstLap)
         assertEquals(0.5, map.fraction(1, 3.5), 1e-6)
         assertNull(map(laps = emptyList()))
+    }
+
+    private fun RaceMap.gaps(number: Int) = gaps.byDriver.entries.first { it.key.code == "D$number" }.value
+
+    @Test fun `the gap is how much later each one ends the lap`() {
+        val map = map()!!
+        assertEquals(mapOf(1 to 0.0, 2 to 0.0, 3 to 0.0, 4 to 0.0, 5 to 0.0), map.gaps(1).seconds)
+        assertEquals(20.0, map.gaps(2).seconds.getValue(2), 1e-6)
+        assertEquals(100.0, map.gaps(3).seconds.getValue(5), 1e-6)
+        assertEquals(listOf(false, false, false), listOf(1, 2, 3).map { map.gaps(it).isOut })
+    }
+
+    @Test fun `a lap without data has no gap, and who stops running is out`() {
+        val map = map(laps(1, 100.0) + laps(2, 110.0).filter { it.number != 3 && it.number != 4 } + laps(3, 120.0, 1..2), listOf(result(1), result(2), result(3, "R", 2)))!!
+        assertEquals(setOf(1, 2, 4, 5), map.gaps(2).seconds.keys) // the start of the fifth ends the fourth
+        assertEquals(setOf(1, 2), map.gaps(3).seconds.keys)
+        assertEquals(true, map.gaps(3).isOut)
+    }
+
+    @Test fun `the wait of a red flag is not a gap, and its laps have none`() { // some end them before the wait and others after it
+        val laps = listOf(lap(1, 1, 0.0, 100.0), lap(1, 2, 100.0, 1600.0), lap(1, 3, 1700.0, 100.0), lap(1, 4, 1800.0, 100.0)) +
+            listOf(lap(2, 1, 0.0, 103.0), lap(2, 2, 103.0, null), lap(2, 3, 1702.0, 101.0), lap(2, 4, 1803.0, 101.0))
+        val flags = listOf(startMessage, message(150.0, 2, "RED FLAG", "RED", "Flag"), message(1650.0, 2, "SESSION RESUMED"))
+        val gaps = map(laps, listOf(result(1, laps = 4), result(2, laps = 4)), messages = flags)!!.gaps(2).seconds
+        assertEquals(mapOf(1 to 3.0, 4 to 4.0), gaps)
+    }
+
+    @Test fun `the labels that touch move apart without leaving the chart`() {
+        assertEquals(listOf(0f, 10f, 20f, 50f), spread(listOf(0f, 2f, 5f, 50f), height = 10f, bottom = 90f))
+        assertEquals(listOf(70f, 80f, 90f), spread(listOf(85f, 88f, 95f), height = 10f, bottom = 90f))
+        assertEquals(emptyList<Float>(), spread(emptyList(), 10f, 90f))
+    }
+
+    private fun lapsOf(driver: Int, vararg durations: Double) = durations.mapIndexed { index, duration ->
+        lap(driver, index + 1, durations.take(index).sum(), duration)
+    }
+    private fun pit(driver: Int, lap: Int, lane: Double? = 20.0) = OpenF1Pit(at(lap * 100.0), driver, lap, lane, null)
+
+    // The second one is 2 seconds behind and stops first
+    private val undercut = lapsOf(1, 100.0, 100.0, 100.0, 120.0, 100.0) + lapsOf(2, 102.0, 100.0, 120.0, 95.0, 100.0)
+    private val undercutPits = listOf(pit(2, 2), pit(1, 3))
+    private fun battles(laps: List<OpenF1Lap> = undercut, pits: List<OpenF1Pit> = undercutPits, messages: List<OpenF1Message> = emptyList()) =
+        map(laps, listOf(result(1), result(2)), pits = pits, messages = listOf(startMessage) + messages)!!.gaps.battles
+
+    @Test fun `stopping first can win the place`() {
+        val battle = battles().single()
+        assertEquals(listOf("D2", "D1"), listOf(battle.winner.code, battle.loser.code))
+        assertEquals(listOf(2, 3), listOf(battle.firstLap, battle.secondLap))
+        assertEquals(listOf(true, false, false), listOf(battle.isUndercut, battle.isLongStop, battle.isSafetyCar))
+        assertEquals(listOf(2), map(undercut, listOf(result(1), result(2)), pits = undercutPits)!!.gaps(2).stops)
+    }
+
+    @Test fun `stopping later can win it too`() {
+        val laps = lapsOf(1, 100.0, 100.0, 125.0, 100.0, 100.0) + lapsOf(2, 102.0, 98.0, 98.0, 120.0, 100.0)
+        val battle = battles(laps, listOf(pit(1, 2), pit(2, 3))).single()
+        assertEquals(listOf("D2", "D1"), listOf(battle.winner.code, battle.loser.code))
+        assertEquals(false, battle.isUndercut)
+    }
+
+    @Test fun `no battle if they were far, nobody passed or they did not stop near`() {
+        val far = lapsOf(1, 100.0, 100.0, 100.0, 120.0, 100.0) + lapsOf(2, 105.0, 100.0, 118.0, 95.0, 100.0)
+        val same = lapsOf(1, 100.0, 100.0, 100.0, 120.0, 100.0) + lapsOf(2, 102.0, 100.0, 120.0, 99.0, 100.0)
+        assertEquals(emptyList<Any>(), battles(far))
+        assertEquals(emptyList<Any>(), battles(same))
+        assertEquals(emptyList<Any>(), battles(pits = listOf(pit(2, 2), pit(1, 2))))
+        assertEquals(emptyList<Any>(), battles(pits = listOf(pit(2, 2))))
+        assertEquals(emptyList<Any>(), battles(pits = listOf(pit(2, 2), pit(2, 3), pit(1, 3)))) // stops again before the other
+    }
+
+    @Test fun `a red flag between the stops is not a battle, and a safety car is told`() {
+        val red = listOf(message(250.0, 3, "RED FLAG", "RED", "Flag"), message(260.0, 3, "SESSION RESUMED"))
+        assertEquals(emptyList<Any>(), battles(messages = red))
+        val virtual = listOf(message(250.0, 3, "VIRTUAL SAFETY CAR DEPLOYED", category = "SafetyCar"), message(290.0, 3, "VIRTUAL SAFETY CAR ENDING", category = "SafetyCar"))
+        assertEquals(true, battles(messages = virtual).single().isSafetyCar)
+    }
+
+    @Test fun `a long stop is told only if it is of who lost the place`() { // Alonso in Austria 2024
+        assertEquals(true, battles(pits = undercutPits.take(1) + pit(1, 3, 34.0) + pit(1, 5)).single().isLongStop)
+        assertEquals(false, battles(pits = listOf(pit(2, 2, 34.0), pit(1, 3), pit(1, 5))).single().isLongStop)
     }
 
     @Test fun `each sector is placed on the same sector of the fastest lap`() {

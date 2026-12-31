@@ -9,10 +9,13 @@ import com.example.motorsportstats.data.f1.race.Result
 import com.example.motorsportstats.data.f1.standings.ConstructorStanding
 import com.example.motorsportstats.data.f1.standings.DriverStanding
 import com.example.motorsportstats.data.f1.weekend.RaceWeekend
+import com.example.motorsportstats.data.f1.race.RaceAnalysis
 import com.example.motorsportstats.data.f1.race.RaceMap
 import com.example.motorsportstats.data.f1.race.RaceStory
 import com.example.motorsportstats.data.openf1.OpenF1Session
 import com.example.motorsportstats.functions.fastestLap
+import com.example.motorsportstats.functions.fillMissingTimes
+import com.example.motorsportstats.functions.getRaceAnalysis
 import com.example.motorsportstats.functions.getRaceMap
 import com.example.motorsportstats.functions.getRaceStory
 import com.example.motorsportstats.functions.getSessionResults
@@ -152,6 +155,24 @@ class ApiServiceImpl @Inject constructor(private val api: ApiService) {
         getRaceMap(
             story, results, laps.await(), positions.await(), overtakes.await(), pits.await(), messages.await(),
             drivers.await().filter { it.sessionKey == key }, location
+        )
+    }
+
+    /** The numbers of the race, or null without its laps. If a request fails it throws, except the one of the qualifying. */
+    suspend fun getRaceAnalysis(raceDate: LocalDate, results: List<Result>, qualifying: List<QualifyingResult>): RaceAnalysis? = coroutineScope {
+        val story = getRaceStory(raceDate, results) ?: return@coroutineScope null
+        val stale = staleHeader(raceDate)
+        val season = api.getOpenF1Sessions(raceDate.year, stale)
+        val race = season.findRace(raceDate) ?: return@coroutineScope null
+        val laps = async { ifExists { api.getOpenF1Laps(race.sessionKey, null, stale) } }
+        val pits = async { ifExists { api.getOpenF1Pits(race.sessionKey, stale) } }
+        val drivers = async { ifExists { api.getOpenF1Drivers(race.meetingKey, stale) } }
+        val qualifyingLaps = season.find { it.meetingKey == race.meetingKey && it.name == "Qualifying" }
+            ?.let { orEmpty { api.getOpenF1Laps(it.sessionKey, null, stale) } }.orEmpty()
+        val official = if (qualifying.isNotEmpty() && qualifying.none { it.Q1.isEmpty() }) qualifying
+        else fillMissingTimes(qualifying, orEmpty { getWeekendSessions(raceDate)["Qualifying"].orEmpty() })
+        getRaceAnalysis(
+            story, results, laps.await(), pits.await(), drivers.await().filter { it.sessionKey == race.sessionKey }, official, qualifyingLaps
         )
     }
 

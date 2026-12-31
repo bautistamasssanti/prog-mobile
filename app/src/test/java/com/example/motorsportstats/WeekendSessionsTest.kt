@@ -197,6 +197,28 @@ class WeekendSessionsTest {
         assertEquals(0, api.getRaceMap(race, listOf(winner))!!.overtakes.size)
     }
 
+    @Test fun `the analysis only adds the laps of the qualifying, and works without them`() = runBlocking {
+        val race = LocalDate.of(2024, 11, 23)
+        val qualifying = listOf(QualifyingResult("1", "1", winner.Driver, winner.Constructor, "1:30.500"))
+        laps = "[" + lap(1, "2024-11-24T06:05:10+00:00") + "]"
+        val results = listOf(winner.copy(laps = "1"))
+        api.getRaceMap(race, results)
+        asked.clear()
+        broken = "laps?session_key=5"
+        assertEquals(0, api.getRaceAnalysis(race, results, qualifying)!!.qualifying.size)
+        broken = ""
+        assertEquals(listOf(30.0, 30.0, 30.5), api.getRaceAnalysis(race, results, qualifying)!!.qualifying.single().sectors)
+        assertEquals(listOf("/v1/laps?session_key=5", "/v1/laps?session_key=5"), asked)
+    }
+
+    @Test fun `the analysis takes the qualifying times that the F1 API lacks from the other one`() = runBlocking {
+        laps = "[" + lap(1, "2024-11-24T06:05:10+00:00").replace("90.5", "86.204") + "]"
+        val qualifying = listOf(QualifyingResult("1", "1", winner.Driver, winner.Constructor, Q1 = "", Q2 = "", Q3 = ""))
+        val lap = api.getRaceAnalysis(LocalDate.of(2024, 11, 23), listOf(winner.copy(laps = "1")), qualifying)!!.qualifying.single()
+        assertEquals("Q3", lap.part)
+        assertEquals(86.204, lap.seconds, 1e-9)
+    }
+
     @Test fun `a copy saved during the weekend is never used as the final one`() {
         val race = LocalDate.of(2026, 12, 6)
         fun days(today: LocalDate) = maxStaleDays(race, today)

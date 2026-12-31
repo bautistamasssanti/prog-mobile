@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -29,6 +30,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -113,8 +115,9 @@ private val Tyre.color get() = when (this) {
 }
 
 /** Everything shares the same lap axis, so it is easy to see who reacted to the rain or to a safety car. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun RaceStoryCard(story: RaceStory?, onOpenMap: () -> Unit = {}) {
+fun RaceStoryCard(story: RaceStory?, onOpenMap: () -> Unit = {}, onOpenAnalysis: () -> Unit = {}) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -132,13 +135,25 @@ fun RaceStoryCard(story: RaceStory?, onOpenMap: () -> Unit = {}) {
             if (story == null) {
                 CircularLoader()
             } else {
-                Button(
-                    onClick = onOpenMap,
-                    colors = ButtonDefaults.buttonColors(contentColor = seaShell),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                    Text(text = stringResource(R.string.race_map), modifier = Modifier.padding(start = MPadding))
+                // Side by side, or one below the other if the text is too large
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(MSpacing)) {
+                    Button(
+                        onClick = onOpenMap,
+                        colors = ButtonDefaults.buttonColors(contentColor = seaShell),
+                        contentPadding = PaddingValues(horizontal = MPadding),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                        Text(text = stringResource(R.string.race_map), modifier = Modifier.padding(start = SSpacing), maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = onOpenAnalysis,
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+                        contentPadding = PaddingValues(horizontal = MPadding),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(text = stringResource(R.string.race_analysis), maxLines = 1)
+                    }
                 }
                 story.weather?.let { WeatherSummary(it, story.rain, story.laps) }
                 Column(verticalArrangement = Arrangement.spacedBy(XSSpacing)) {

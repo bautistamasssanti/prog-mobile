@@ -1,0 +1,255 @@
+package com.example.motorsportstats.raceAnalysis
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.unit.dp
+import com.example.motorsportstats.R
+import com.example.motorsportstats.data.f1.race.AnalyzedDriver
+import com.example.motorsportstats.data.f1.race.QualifyingLap
+import com.example.motorsportstats.data.f1.race.RaceAnalysis
+import com.example.motorsportstats.data.f1.race.RaceStart
+import com.example.motorsportstats.raceMap.highlightColor
+import com.example.motorsportstats.ui.theme.LPadding
+import com.example.motorsportstats.ui.theme.MPadding
+import com.example.motorsportstats.ui.theme.MSpacing
+import com.example.motorsportstats.ui.theme.MotorsportStatsTheme
+import com.example.motorsportstats.ui.theme.SPadding
+import com.example.motorsportstats.ui.theme.SRadius
+import com.example.motorsportstats.ui.theme.SSpacing
+import com.example.motorsportstats.ui.theme.XSLineWidth
+import com.example.motorsportstats.ui.theme.XXSLineWidth
+import com.example.motorsportstats.ui.theme.grey400
+import com.example.motorsportstats.ui.theme.red400
+
+/** Two of the same team would look the same with its color. This one and the magenta are different for everyone. */
+internal val secondColor @Composable get() = if (isSystemInDarkTheme()) Color(0xFFC2971F) else Color(0xFF7A5B00)
+
+/** For the drivers that are not compared. */
+internal val otherColor @Composable get() = if (isSystemInDarkTheme()) grey400 else Color(0xFF756C67)
+
+internal val AnalyzedDriver.color get() = teamColor?.let { Color(it) } ?: grey400
+
+internal val codeWidth: Dp @Composable get() = (44 * LocalDensity.current.fontScale).dp
+internal val barHeight = 14.dp
+
+/** The two drivers on screen, and how to change them. */
+class Compared(val first: AnalyzedDriver, val second: AnalyzedDriver, val onFirst: (AnalyzedDriver) -> Unit, val onSecond: (AnalyzedDriver) -> Unit)
+
+@Composable
+internal fun AnalysisCard(title: String, help: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = SPadding),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    ) {
+        Column(modifier = Modifier.padding(LPadding), verticalArrangement = Arrangement.spacedBy(MSpacing)) {
+            Column {
+                Text(text = title, style = MaterialTheme.typography.titleLarge)
+                HorizontalDivider(thickness = XSLineWidth, color = red400)
+            }
+            if (help != null) Text(text = help, style = MaterialTheme.typography.bodySmall)
+            content()
+        }
+    }
+}
+
+@Composable
+internal fun DriverSelectors(compared: Compared, drivers: List<AnalyzedDriver>) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MSpacing),
+        modifier = Modifier.padding(horizontal = SPadding),
+    ) {
+        DriverSelector(compared.first, highlightColor, drivers, compared.onFirst, Modifier.weight(1f))
+        Text(text = stringResource(R.string.versus), style = MaterialTheme.typography.bodyMedium)
+        DriverSelector(compared.second, secondColor, drivers, compared.onSecond, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun DriverSelector(
+    driver: AnalyzedDriver,
+    color: Color,
+    drivers: List<AnalyzedDriver>,
+    onSelect: (AnalyzedDriver) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var isOpen by remember { mutableStateOf(false) }
+    val spoken = stringResource(R.string.compare_driver, driver.name)
+    Box(modifier = modifier) {
+        OutlinedButton(
+            onClick = { isOpen = true },
+            shape = RoundedCornerShape(MPadding),
+            contentPadding = PaddingValues(horizontal = MPadding),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .semantics { contentDescription = spoken },
+        ) {
+            ColorKey(color)
+            Text(
+                text = driver.name,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = MPadding),
+            )
+            Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+        }
+        DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }, containerColor = MaterialTheme.colorScheme.surface) {
+            for (option in drivers.sortedBy { it.name }) {
+                DropdownMenuItem(
+                    text = { Text(option.name) },
+                    onClick = {
+                        onSelect(option)
+                        isOpen = false
+                    },
+                    trailingIcon = { if (option == driver) Icon(Icons.Filled.Check, contentDescription = null) },
+                    modifier = Modifier.semantics { selected = option == driver },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ColorKey(color: Color) = Spacer(
+    Modifier
+        .size(12.dp)
+        .background(color, RoundedCornerShape(SRadius))
+)
+
+/** A bar to the right for a positive [part] of the longest one, and to the left for a negative one. */
+@Composable
+internal fun TwoSidedBar(part: Float, text: String, color: Color, textRoom: Int, modifier: Modifier = Modifier, spoken: String = text) {
+    Row(modifier = modifier.clearAndSetSemantics { contentDescription = spoken }, verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) { if (part < 0) BarAndText(-part, text, color, textRoom, isLeft = true) }
+        Spacer(
+            Modifier
+                .width(XXSLineWidth)
+                .height(barHeight * 2)
+                .background(MaterialTheme.colorScheme.onSurface)
+        )
+        Box(Modifier.weight(1f)) { if (part > 0) BarAndText(part, text, color, textRoom) }
+    }
+}
+
+/** The longest bar leaves [textRoom] free, in sp, so its number always fits. */
+@Composable
+internal fun BarAndText(part: Float, text: String, color: Color, textRoom: Int, modifier: Modifier = Modifier, isLeft: Boolean = false) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val longest = (maxWidth - (textRoom * LocalDensity.current.fontScale).dp).coerceAtLeast(0.dp)
+        val bar = @Composable {
+            Spacer(
+                Modifier
+                    .width((longest * part).coerceAtLeast(2.dp))
+                    .height(barHeight)
+                    .background(color, RoundedCornerShape(SRadius))
+            )
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(SSpacing, if (isLeft) Alignment.End else Alignment.Start),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            if (!isLeft) bar()
+            Text(text = text, style = MaterialTheme.typography.bodySmall, maxLines = 1, softWrap = false)
+            if (isLeft) bar()
+        }
+    }
+}
+
+private fun previewDriver(code: String, name: String, color: Long, pace: Double) =
+    AnalyzedDriver(code, name, color, (2..40).associateWith { pace + (it % 7 - 3) * 0.2 }, pace)
+
+/** Austria 2024, with less drivers. */
+val previewAnalysis = run {
+    val verstappen = previewDriver("VER", "Verstappen", 0xFF3671C6, -1.06)
+    val norris = previewDriver("NOR", "Norris", 0xFFFF8000, -0.91)
+    val russell = previewDriver("RUS", "Russell", 0xFF27F4D2, -0.66)
+    val piastri = previewDriver("PIA", "Piastri", 0xFFFF8000, -0.64)
+    val leclerc = AnalyzedDriver("LEC", "Leclerc", 0xFFE80020, mapOf(2 to 0.1), null)
+    RaceAnalysis(
+        laps = 71,
+        firstLap = 1,
+        drivers = listOf(verstappen, norris, russell, piastri, leclerc),
+        leaders = listOf(verstappen to 1..23, piastri to 24..24, norris to 25..63, russell to 64..71),
+        starts = listOf(RaceStart(piastri, 5, 2), RaceStart(norris, 2, 3), RaceStart(leclerc, 1, 13), RaceStart(russell, null, 4), RaceStart(verstappen, 6, null)),
+        qualifying = listOf(
+            QualifyingLap("VER", "Q3", 64.314, listOf(16.254, 28.791, 19.269)),
+            QualifyingLap("NOR", "Q3", 64.718, listOf(16.377, 28.847, 19.494)),
+            QualifyingLap("PIA", "Q3", 64.786, listOf(16.422, 28.924, 19.440)),
+            QualifyingLap("LEC", "Q1", 65.044, listOf(16.200, 29.044, 19.800)),
+        ),
+    )
+}
+
+internal val previewCompared = Compared(previewAnalysis.drivers[0], previewAnalysis.drivers[1], {}, {})
+
+@Preview(widthDp = 400)
+@Composable
+fun DriverSelectorsPreview() {
+    MotorsportStatsTheme { Surface { DriverSelectors(previewCompared, previewAnalysis.drivers) } }
+}
+
+@Preview(widthDp = 300)
+@Composable
+fun TwoSidedBarPreview() {
+    MotorsportStatsTheme {
+        Surface {
+            Column {
+                TwoSidedBar(-1f, "0.225 s", highlightColor, textRoom = 52)
+                TwoSidedBar(0.3f, "0.056 s", secondColor, textRoom = 52)
+            }
+        }
+    }
+}

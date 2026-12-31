@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -27,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -60,7 +60,7 @@ import com.example.motorsportstats.ui.theme.seaShell
 import com.example.motorsportstats.ui.theme.silver
 import java.util.Locale
 
-private const val MIN_ROW_WIDTH_DP = 360
+private const val MIN_ROW_WIDTH_DP = 320
 
 @Composable
 fun RaceResults(
@@ -132,49 +132,51 @@ fun RaceResult(
             }
         }
     // With large text the times take the width of the names, so they go below them
-    val isNarrow = LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale < MIN_ROW_WIDTH_DP
+    BoxWithConstraints {
+        val isNarrow = maxWidth.value / LocalDensity.current.fontScale < MIN_ROW_WIDTH_DP
 
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(SSpacing),
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min)
-            .padding(MPadding)
-            .clickable {
-                onNavigate(MotorsportStatsScreen.Driver.name + "/${result.Driver.driverId}")
-            }
-    ) {
-        Box(
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(SSpacing),
             modifier = Modifier
-                .weight(if (isNarrow) 0.2f else 0.15f)
-                .fillMaxHeight(),
-            contentAlignment = Alignment.Center,
-
-        ) {
-            Text(
-                text = resultText,
-                style = resultTextSize,
-                maxLines = 1,
-                softWrap = false
-            )
-        }
-        VerticalDivider(
-            thickness = XSLineWidth,
-            color = color
-        )
-        if (isNarrow) {
-            Column(modifier = Modifier.weight(0.8f)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(SSpacing)) {
-                    DriverAndTeam(result, Modifier.weight(1f))
-                    Points(result.points, color, Modifier.widthIn(min = XLIcon))
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min)
+                .padding(MPadding)
+                .clickable {
+                    onNavigate(MotorsportStatsScreen.Driver.name + "/${result.Driver.driverId}")
                 }
-                ResultTimes(result = result, color = color, keepEmptySpace = false)
+        ) {
+            Box(
+                modifier = Modifier
+                    .weight(if (isNarrow) 0.2f else 0.15f)
+                    .fillMaxHeight(),
+                contentAlignment = Alignment.Center,
+
+            ) {
+                Text(
+                    text = resultText,
+                    style = resultTextSize,
+                    maxLines = 1,
+                    softWrap = false
+                )
             }
-        } else {
-            DriverAndTeam(result, Modifier.weight(0.4f))
-            ResultTimes(result = result, color = color)
-            Points(result.points, color, Modifier.weight(0.15f))
+            VerticalDivider(
+                thickness = XSLineWidth,
+                color = color
+            )
+            if (isNarrow) {
+                Column(modifier = Modifier.weight(0.8f)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(SSpacing)) {
+                        DriverAndTeam(result, Modifier.weight(1f))
+                        Points(result.points, color, Modifier.widthIn(min = XLIcon))
+                    }
+                    ResultTimes(result = result, color = color, keepEmptySpace = false)
+                }
+            } else {
+                DriverAndTeam(result, Modifier.weight(0.4f))
+                ResultTimes(result = result, color = color)
+                Points(result.points, color, Modifier.weight(0.15f))
+            }
         }
     }
 }

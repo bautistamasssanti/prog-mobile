@@ -12,6 +12,8 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -56,6 +58,8 @@ class RaceMapScreenTest {
         playback.advance((lap - 1) * 10)
     }
 
+    /** The chart next to the table also names them. */
+    private fun row(name: String) = rule.onNode(hasContentDescription(name, substring = true) and hasClickAction())
     private fun openTable() = rule.onRoot().performTouchInput { swipeLeft() }
     private fun top(start: String) = rule.onNodeWithContentDescription(start, substring = true).getBoundsInRoot().top
 
@@ -144,19 +148,34 @@ class RaceMapScreenTest {
         openTable()
         rule.onNodeWithContentDescription("1, Russell", substring = true).assertIsSelected()
 
-        rule.onNodeWithContentDescription("Norris", substring = true).performClick().assertIsSelected()
+        row("Norris").performClick().assertIsSelected()
         rule.onNodeWithContentDescription("1, Russell", substring = true).assertIsNotSelected().performClick()
         rule.onRoot().performTouchInput { swipeRight() }
         tapRussell()
         openTable()
         rule.onNodeWithContentDescription("1, Russell", substring = true).assertIsNotSelected()
-        rule.onNodeWithContentDescription("Norris", substring = true).assertIsNotSelected()
+        row("Norris").assertIsNotSelected()
     }
 
     @Test fun without_outline_there_is_only_the_table() {
         show(RaceMap(26, 57, emptyList(), null, emptyList(), previewLine, emptyList(), emptyMap()))
         rule.onNodeWithText("Laps 1–25 are not available").assertIsDisplayed()
         rule.onNodeWithText("Penalties and disqualifications after the race", substring = true).assertIsDisplayed()
+    }
+
+    @Test fun the_gaps_go_to_the_lap_that_is_touched() {
+        show()
+        openTable()
+        row("Verstappen").performClick()
+        rule.onRoot().performTouchInput { swipeLeft() }
+        rule.onNodeWithText("Dashed: second car of a team", substring = true).assertExists()
+        rule.onNodeWithText("HAM passed VER").assertExists()
+        rule.onNodeWithText("Undercut, laps 3 and 4 · Long stop · Safety car", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("○ Pit stops of Verstappen").assertExists()
+        rule.onNodeWithContentDescription("Russell 0.0 s, Hamilton 15.0 s, Verstappen 20.0 s, Norris OUT", substring = true)
+            .performTouchInput { click(Offset(width / 2f, height / 2f)) }
+        rule.runOnIdle { assertEquals(3.0, playback.lap, 0.0) }
+        rule.onNodeWithText("Lap 3 of 5").assertIsDisplayed()
     }
 
     @Test fun with_large_text_the_table_still_reaches_the_last_one() {
