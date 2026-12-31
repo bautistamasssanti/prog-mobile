@@ -32,11 +32,11 @@ Debajo del gráfico, "Places won in the pits": quién pasó a quién, "Undercut"
 - los dos paran con entre 1 y 6 vueltas de diferencia, y el primero no vuelve a parar en el medio;
 - estaban a menos de 4 segundos al terminar la vuelta anterior a la primera parada;
 - al terminar la vuelta siguiente a la segunda parada, el orden cambió;
-- ninguna de las dos paradas fue con bandera roja.
+- no hubo bandera roja entre la primera parada y la vuelta siguiente a la segunda.
 
 Dos aclaraciones evitan presentar como estrategia lo que no lo fue:
 
-- **"Long stop"**, si alguno tardó en boxes 5 segundos más que la mediana de la carrera. En Austria 2024, Albon pasó a Alonso, que estuvo 12 segundos de más.
+- **"Long stop"**, si el que perdió el puesto tardó en boxes 5 segundos más que la mediana de la carrera. En Austria 2024, Albon pasó a Alonso, que estuvo 12 segundos de más.
 - **"Safety car"**, si hubo uno, real o virtual, entre las dos paradas. En Japón 2026 explica varios cambios.
 
 Si no hubo ninguno, el apartado no aparece. Si no entran, la tarjeta se desplaza hacia abajo.

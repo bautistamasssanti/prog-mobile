@@ -16,7 +16,8 @@ class RaceMap(
     val overtakes: List<Overtake>, // only the ones on track
     private val timeAt: Line,
     private val orders: List<Pair<Double, List<MapDriver>>>, // since which time each order is good
-    private val flags: Map<RaceFlag, List<IntRange>>,
+    val flags: Map<RaceFlag, List<IntRange>>,
+    val gaps: RaceGaps = RaceGaps(emptyMap(), emptyList()),
 ) {
     fun frameAt(lap: Double): RaceFrame {
         val time = timeAt.at(lap)
@@ -41,6 +42,23 @@ class RaceMap(
     fun overtakesAt(lap: Double, during: Double, since: Double = 0.0): List<Overtake> =
         overtakes.filter { it.lap <= lap && it.lap > lap - during && it.lap >= since }
 }
+
+/** How far each driver was from the leader, in finishing order, and the places won in the pits. */
+class RaceGaps(val byDriver: Map<MapDriver, DriverGaps>, val battles: List<PitBattle>)
+
+/** [seconds] behind the leader at the end of each lap. The laps without data are not there. */
+class DriverGaps(val seconds: Map<Int, Double>, val stops: List<Int>, val isOut: Boolean)
+
+/** Two cars that were close, stopped in different laps and changed places. */
+data class PitBattle(
+    val winner: MapDriver,
+    val loser: MapDriver,
+    val firstLap: Int,
+    val secondLap: Int,
+    val isUndercut: Boolean, // the winner stopped first
+    val isLongStop: Boolean, // of the loser
+    val isSafetyCar: Boolean,
+)
 
 /** What the table shows. It only changes when something in the table does. */
 data class RaceFrame(val flag: RaceFlag?, val rows: List<PositionRow>)
