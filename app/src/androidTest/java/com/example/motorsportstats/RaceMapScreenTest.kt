@@ -12,6 +12,8 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -56,6 +58,8 @@ class RaceMapScreenTest {
         playback.advance((lap - 1) * 10)
     }
 
+    /** The chart next to the table also names them. */
+    private fun row(name: String) = rule.onNode(hasContentDescription(name, substring = true) and hasClickAction())
     private fun openTable() = rule.onRoot().performTouchInput { swipeLeft() }
     private fun top(start: String) = rule.onNodeWithContentDescription(start, substring = true).getBoundsInRoot().top
 
@@ -144,13 +148,13 @@ class RaceMapScreenTest {
         openTable()
         rule.onNodeWithContentDescription("1, Russell", substring = true).assertIsSelected()
 
-        rule.onNodeWithContentDescription("Norris", substring = true).performClick().assertIsSelected()
+        row("Norris").performClick().assertIsSelected()
         rule.onNodeWithContentDescription("1, Russell", substring = true).assertIsNotSelected().performClick()
         rule.onRoot().performTouchInput { swipeRight() }
         tapRussell()
         openTable()
         rule.onNodeWithContentDescription("1, Russell", substring = true).assertIsNotSelected()
-        rule.onNodeWithContentDescription("Norris", substring = true).assertIsNotSelected()
+        row("Norris").assertIsNotSelected()
     }
 
     @Test fun without_outline_there_is_only_the_table() {
@@ -162,7 +166,7 @@ class RaceMapScreenTest {
     @Test fun the_gaps_go_to_the_lap_that_is_touched() {
         show()
         openTable()
-        rule.onNodeWithContentDescription("Verstappen", substring = true).performClick()
+        row("Verstappen").performClick()
         rule.onRoot().performTouchInput { swipeLeft() }
         rule.onNodeWithText("HAM passed VER").assertExists()
         rule.onNodeWithText("Undercut, laps 3 and 4 · Long stop · Safety car", useUnmergedTree = true).assertExists()
