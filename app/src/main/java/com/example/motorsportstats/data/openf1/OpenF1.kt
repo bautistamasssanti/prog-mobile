@@ -25,7 +25,9 @@ data class OpenF1Driver(
     @SerializedName("last_name") val lastName: String?,
     @SerializedName("team_name") val teamName: String?,
     @SerializedName("team_colour") val teamColor: String? = null, // like "27F4D2"
-)
+) {
+    val argb get() = teamColor?.toLongOrNull(16)?.or(0xFF000000)
+}
 
 data class OpenF1Stint(
     @SerializedName("driver_number") val driverNumber: Int,
