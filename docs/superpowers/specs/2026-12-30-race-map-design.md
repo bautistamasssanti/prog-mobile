@@ -21,6 +21,7 @@ De arriba hacia abajo:
 - Con el teléfono acostado, las tarjetas ocupan todo el alto y el título y los controles van a la derecha. Sin eso no quedaba lugar para el circuito.
 - Una línea a cuadros marca dónde empieza la vuelta.
 - Cada auto es un punto del color de su equipo con borde blanco. El líder lleva su sigla.
+- Al tocar un auto, o su fila en la tabla, queda resaltado en magenta en las dos tarjetas, con su sigla y por encima del resto. Otro toque lo saca. Hay uno solo a la vez. En el mapa se toma el auto más cercano al dedo.
 - Los doblados (una vuelta entera o más detrás del líder en ese momento) se ven más oscuros, con la referencia "Darker: lapped cars".
 - En un sobrepaso, los dos autos llevan su sigla, una a cada lado, y el que pasa, además, un anillo verde. A 4× y 8× queda solo el anillo, porque hay demasiados a la vez.
 - Un auto en boxes se ve hueco. Uno que abandonó desaparece.

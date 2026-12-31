@@ -4,10 +4,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
@@ -21,7 +24,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import com.example.motorsportstats.data.f1.race.Line
@@ -123,6 +128,29 @@ class RaceMapScreenTest {
         fun middle(text: String) = rule.onNodeWithText(text, useUnmergedTree = true).getBoundsInRoot().let { (it.top + it.bottom) / 2 }
         assertEquals(middle("Lap 4 of 5").value, middle("1×").value, 1f)
         assertEquals(middle("Safety car").value, middle("1×").value, 1f)
+    }
+
+    /** In the first moment of the third lap Russell is on the line, and nobody else is near. */
+    private fun tapRussell(aside: Dp = 0.dp) = rule.onNodeWithContentDescription("Lap 3. 1 Russell", substring = true).performTouchInput {
+        val margin = 20.dp.toPx()
+        val (x, y) = previewRaceMap.circuit!!.fitIn((width - margin * 2).toDouble(), (height - margin * 2).toDouble()).at(0.0)
+        click(Offset(x.toFloat() + margin + aside.toPx(), y.toFloat() + margin))
+    }
+
+    @Test fun a_driver_is_highlighted_from_the_map_or_the_table_one_at_a_time() {
+        show()
+        rule.runOnIdle { playback.jumpTo(3) }
+        tapRussell(aside = 10.dp) // it does not have to be exact
+        openTable()
+        rule.onNodeWithContentDescription("1, Russell", substring = true).assertIsSelected()
+
+        rule.onNodeWithContentDescription("Norris", substring = true).performClick().assertIsSelected()
+        rule.onNodeWithContentDescription("1, Russell", substring = true).assertIsNotSelected().performClick()
+        rule.onRoot().performTouchInput { swipeRight() }
+        tapRussell()
+        openTable()
+        rule.onNodeWithContentDescription("1, Russell", substring = true).assertIsNotSelected()
+        rule.onNodeWithContentDescription("Norris", substring = true).assertIsNotSelected()
     }
 
     @Test fun without_outline_there_is_only_the_table() {

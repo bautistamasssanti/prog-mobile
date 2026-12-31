@@ -21,7 +21,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +38,7 @@ import com.example.motorsportstats.R
 import com.example.motorsportstats.components.carousel.PagerDots
 import com.example.motorsportstats.components.commons.CircularLoader
 import com.example.motorsportstats.components.commons.RetryLoad
+import com.example.motorsportstats.data.f1.race.MapDriver
 import com.example.motorsportstats.data.f1.race.RaceMap
 import com.example.motorsportstats.ui.theme.MPadding
 import com.example.motorsportstats.ui.theme.MotorsportStatsTheme
@@ -92,6 +96,9 @@ fun RaceMapContent(title: String, map: RaceMap, playback: Playback) {
     val isAnimated by remember(map) { derivedStateOf { playback.isAnimated } }
     val lapNumber by remember(map) { derivedStateOf { playback.lap.toInt().coerceAtMost(map.laps) } }
     val hasLapped by remember(map) { derivedStateOf { map.carsAt(playback.lap).any { it.isLapped } } }
+    var highlightedCode by rememberSaveable { mutableStateOf("") }
+    val highlighted = map.drivers.find { it.code == highlightedCode }
+    val onHighlight = { driver: MapDriver -> highlightedCode = if (driver == highlighted) "" else driver.code }
     val circuit = map.circuit
     val pagerState = rememberPagerState { if (circuit == null) 1 else 2 }
 
@@ -128,10 +135,12 @@ fun RaceMapContent(title: String, map: RaceMap, playback: Playback) {
                     overtakes = overtakes,
                     hasLapped = hasLapped,
                     showNotice = playback.speed <= LAST_SPEED_WITH_NOTICE,
+                    highlighted = highlighted,
+                    onHighlight = onHighlight,
                     modifier = card,
                 )
             } else {
-                PositionsCard(frame.rows, overtakes, isAnimated, card)
+                PositionsCard(frame.rows, overtakes, isAnimated, highlighted, onHighlight, card)
             }
         }
         if (circuit != null) PagerDots(pagerState)

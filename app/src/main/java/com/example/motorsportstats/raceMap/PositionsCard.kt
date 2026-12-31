@@ -5,6 +5,8 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -42,6 +44,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.motorsportstats.R
+import com.example.motorsportstats.data.f1.race.MapDriver
 import com.example.motorsportstats.data.f1.race.Overtake
 import com.example.motorsportstats.data.f1.race.PositionRow
 import com.example.motorsportstats.raceWeekend.TyreBadge
@@ -60,7 +63,14 @@ private const val MOVE_MILLIS = 600
 
 /** Every row slides to its new place. Only the overtakes on track turn green. */
 @Composable
-fun PositionsCard(rows: List<PositionRow>, overtakes: List<Overtake>, isAnimated: Boolean, modifier: Modifier = Modifier) {
+fun PositionsCard(
+    rows: List<PositionRow>,
+    overtakes: List<Overtake>,
+    isAnimated: Boolean,
+    highlighted: MapDriver?,
+    onHighlight: (MapDriver) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val fontScale = LocalDensity.current.fontScale
     Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         BoxWithConstraints(modifier = Modifier.weight(1f).padding(horizontal = SPadding).padding(top = SPadding)) {
@@ -87,7 +97,9 @@ fun PositionsCard(rows: List<PositionRow>, overtakes: List<Overtake>, isAnimated
                             .offset { IntOffset(0, top.roundToPx()) }
                             .fillMaxWidth()
                             .height(rowHeight)
-                            .semantics { traversalIndex = row.position.toFloat() },
+                            .semantics { traversalIndex = row.position.toFloat() }
+                            .selectable(selected = row.driver == highlighted, onClick = { onHighlight(row.driver) })
+                            .then(if (row.driver == highlighted) Modifier.border(3.dp, highlightColor, RoundedCornerShape(MRadius)) else Modifier),
                     )
                 }
             }
@@ -154,11 +166,11 @@ private fun PositionLine(row: PositionRow, passed: String?, modifier: Modifier =
 @Preview(widthDp = 400, heightDp = 300)
 @Composable
 fun PositionsCardPreview() {
-    MotorsportStatsTheme { PositionsCard(previewRaceMap.frameAt(3.6).rows, previewRaceMap.overtakes, isAnimated = false) }
+    MotorsportStatsTheme { PositionsCard(previewRaceMap.frameAt(3.6).rows, previewRaceMap.overtakes, isAnimated = false, previewRaceMap.drivers[2], onHighlight = {}) }
 }
 
 @Preview(widthDp = 400, heightDp = 300)
 @Composable
 fun PositionsCardPitAndOutPreview() {
-    MotorsportStatsTheme { PositionsCard(previewRaceMap.frameAt(5.1).rows, emptyList(), isAnimated = false) }
+    MotorsportStatsTheme { PositionsCard(previewRaceMap.frameAt(5.1).rows, emptyList(), isAnimated = false, highlighted = null, onHighlight = {}) }
 }

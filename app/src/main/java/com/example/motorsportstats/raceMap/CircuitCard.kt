@@ -1,6 +1,8 @@
 package com.example.motorsportstats.raceMap
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +19,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -31,6 +35,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -42,6 +47,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import com.example.motorsportstats.R
 import com.example.motorsportstats.data.f1.race.Car
 import com.example.motorsportstats.data.f1.race.Circuit
@@ -68,6 +74,13 @@ import kotlin.math.sin
 // White letters are easy to read on it, in both themes
 internal val overtakeGreen = Color(0xFF2F6B41)
 
+/** Magenta, because no team, flag or overtake uses it. */
+internal val highlightColor @Composable get() = if (isSystemInDarkTheme()) Color(0xFFFF5CD0) else Color(0xFFC2007B)
+
+private val MAP_MARGIN = 20.dp // half of the biggest car, and its name
+private val TOUCH_RADIUS = 32.dp
+private val CAR_RADIUS = 12.dp // with the highlight
+
 internal val MapDriver.color get() = teamColor?.let { Color(it) } ?: grey400
 
 /** The cars on the track. [lap] is read only to draw, so nothing else is done again on each frame. */
@@ -81,6 +94,8 @@ fun CircuitCard(
     overtakes: List<Overtake>,
     hasLapped: Boolean,
     showNotice: Boolean,
+    highlighted: MapDriver?,
+    onHighlight: (MapDriver) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val fontScale = LocalDensity.current.fontScale
@@ -104,9 +119,11 @@ fun CircuitCard(
                 map = map,
                 circuit = circuit,
                 lap = lap,
-                named = (if (showNotice) overtakes else emptyList()).flatMap { listOf(it.driver, it.passed) } + leaders.take(1).map { it.driver },
+                named = (if (showNotice) overtakes else emptyList()).flatMap { listOf(it.driver, it.passed) } + leaders.take(1).map { it.driver } + listOfNotNull(highlighted),
                 passing = overtakes.map { it.driver },
                 passed = overtakes.map { it.passed },
+                highlighted = highlighted,
+                onHighlight = onHighlight,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
@@ -163,17 +180,34 @@ private fun Cars(
     named: List<MapDriver>,
     passing: List<MapDriver>,
     passed: List<MapDriver>,
+    highlighted: MapDriver?,
+    onHighlight: (MapDriver) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val measurer = rememberTextMeasurer(cacheSize = map.drivers.size)
     val ink = MaterialTheme.colorScheme.onSurface
     val card = MaterialTheme.colorScheme.surface
+    val magenta = highlightColor
+    val currentHighlighted by rememberUpdatedState(highlighted)
+    val currentOnHighlight by rememberUpdatedState(onHighlight)
     val style = MaterialTheme.typography.labelLarge.copy(color = ink, shadow = Shadow(card, blurRadius = 8f)) // over the track and the cars
     Spacer(
-        modifier.drawWithCache {
-            val margin = 20.dp.toPx() // half of the biggest car, and its name
-            val placed = if (size.minDimension <= margin * 2) null
-            else circuit.fitIn((size.width - margin * 2).toDouble(), (size.height - margin * 2).toDouble())
+        modifier.pointerInput(map, circuit) {
+            detectTapGestures { tap ->
+                val margin = MAP_MARGIN.toPx()
+                val placed = circuit.placeIn(size.toSize(), margin) ?: return@detectTapGestures
+                val distances = map.carsAt(lap()).associate { car ->
+                    val (x, y) = placed.at(car.fraction)
+                    car.driver to (tap - Offset(x.toFloat() + margin, y.toFloat() + margin)).getDistance()
+                }
+                // The highlighted one is above the others, so it is the one that was touched
+                val touched = currentHighlighted?.takeIf { (distances[it] ?: Float.MAX_VALUE) <= CAR_RADIUS.toPx() }
+                    ?: distances.filterValues { it <= TOUCH_RADIUS.toPx() }.minByOrNull { it.value }?.key
+                touched?.let(currentOnHighlight)
+            }
+        }.drawWithCache {
+            val margin = MAP_MARGIN.toPx()
+            val placed = circuit.placeIn(size, margin)
             val track = Path().apply {
                 placed?.points?.forEachIndexed { index, (x, y) ->
                     if (index == 0) moveTo(x.toFloat(), y.toFloat()) else lineTo(x.toFloat(), y.toFloat())
@@ -189,17 +223,20 @@ private fun Cars(
                     drawPath(track, ink.copy(alpha = 0.6f), style = Stroke(1.dp.toPx(), join = StrokeJoin.Round))
                     drawStart(start, next)
                     // The ones with a name go on top, and the lapped ones below
-                    for (car in map.carsAt(lap()).asReversed().sortedBy { if (it.driver in named) 2 else if (it.isLapped) 0 else 1 }) {
+                    for (car in map.carsAt(lap()).asReversed().sortedBy { if (it.driver == highlighted) 3 else if (it.driver in named) 2 else if (it.isLapped) 0 else 1 }) {
                         val (x, y) = placed.at(car.fraction)
                         val center = Offset(x.toFloat(), y.toFloat())
-                        drawCar(car, center, car.driver in passing, card)
-                        if (car.driver in named) drawName(measurer, car.driver.code, center, style, margin, onLeft = car.driver in passed)
+                        drawCar(car, center, car.driver in passing, card, magenta.takeIf { car.driver == highlighted })
+                        if (car.driver in named) drawName(measurer, car.driver.code, center, style, margin, onLeft = car.driver in passed, gap = (if (car.driver == highlighted) 14.dp else 10.dp).toPx())
                     }
                 }
             }
         }
     )
 }
+
+private fun Circuit.placeIn(size: Size, margin: Float): Circuit? =
+    if (size.minDimension <= margin * 2) null else fitIn((size.width - margin * 2).toDouble(), (size.height - margin * 2).toDouble())
 
 /** A checkered line across the track, where the lap begins. */
 private fun DrawScope.drawStart(start: Offset, next: Offset) {
@@ -216,17 +253,17 @@ private fun DrawScope.drawStart(start: Offset, next: Offset) {
     }
 }
 
-private fun DrawScope.drawCar(car: Car, center: Offset, isPassing: Boolean, card: Color) {
-    if (isPassing) drawCircle(tyreIntermediate, 12.dp.toPx(), center, style = Stroke(3.dp.toPx()))
+private fun DrawScope.drawCar(car: Car, center: Offset, isPassing: Boolean, card: Color, highlight: Color?) {
+    if (isPassing) drawCircle(tyreIntermediate, (if (highlight == null) 12.dp else 15.dp).toPx(), center, style = Stroke(3.dp.toPx()))
+    if (highlight != null) drawCircle(highlight, CAR_RADIUS.toPx(), center)
     drawCircle(Color.Black, 7.dp.toPx(), center) // the light theme needs it around the white
     drawCircle(if (car.isLapped) grey400 else Color.White, 6.dp.toPx(), center)
     drawCircle(if (car.isLapped) lerp(car.driver.color, Color.Black, 0.35f) else car.driver.color, 5.dp.toPx(), center)
     if (car.inPits) drawCircle(card, 3.dp.toPx(), center)
 }
 
-private fun DrawScope.drawName(measurer: TextMeasurer, name: String, car: Offset, style: TextStyle, margin: Float, onLeft: Boolean) {
+private fun DrawScope.drawName(measurer: TextMeasurer, name: String, car: Offset, style: TextStyle, margin: Float, onLeft: Boolean, gap: Float) {
     val text = measurer.measure(name, style, softWrap = false, maxLines = 1)
-    val gap = 10.dp.toPx()
     val left = car.x - gap - text.size.width
     val right = car.x + gap
     // The two cars of an overtake are together, so each name goes to its side. If it does not fit, to the other
@@ -273,6 +310,8 @@ fun CircuitCardPreview() {
             overtakes = previewRaceMap.overtakes,
             hasLapped = false,
             showNotice = true,
+            highlighted = previewRaceMap.drivers[1],
+            onHighlight = {},
         )
     }
 }
@@ -303,6 +342,8 @@ fun CircuitCardLappedPreview() {
             overtakes = emptyList(),
             hasLapped = true,
             showNotice = true,
+            highlighted = null,
+            onHighlight = {},
         )
     }
 }
