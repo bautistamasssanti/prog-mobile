@@ -181,7 +181,8 @@
     <string name="gap">Gap</string>
     <string name="gap_to_leader">Gap to the leader</string>
     <string name="gap_help">In seconds. Tap to go to a lap</string>
-    <string name="at_the_end">At the end: %1$s</string>
+    <string name="gap_dashed">Dashed: second car of a team</string>
+    <string name="after_lap">After lap %1$d: %2$s</string>
     <string name="pit_stops_of">Pit stops of %1$s</string>
     <string name="places_won_in_pits">Places won in the pits</string>
     <string name="passed">%1$s passed %2$s</string>

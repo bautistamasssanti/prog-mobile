@@ -84,6 +84,7 @@ class RaceAnalysisScreenTest {
         openTab("Qualifying")
         rule.onNodeWithContentDescription("Verstappen was 0.056 s faster", useUnmergedTree = true).assertExists()
         rule.onNodeWithText("Verstappen was 0.404 s faster").assertExists()
+        rule.onNodeWithText("Q1").assertExists() // apart from the ones of Q3
         rule.onNodeWithContentDescription("16.200, Best of the session", useUnmergedTree = true).assertExists()
 
         selector("Norris").performClick()

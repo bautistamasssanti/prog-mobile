@@ -104,12 +104,12 @@ class RaceMapTest {
         assertEquals(true, map.gaps(3).isOut)
     }
 
-    @Test fun `the wait of a red flag is not a gap`() { // the second one was in the pits during the wait too
-        val laps = listOf(lap(1, 1, 0.0, 100.0), lap(1, 2, 100.0, 1600.0), lap(1, 3, 1700.0, 100.0)) +
-            listOf(lap(2, 1, 0.0, 103.0), lap(2, 2, 103.0, null), lap(2, 3, 1702.0, 101.0))
+    @Test fun `the wait of a red flag is not a gap, and its laps have none`() { // some end them before the wait and others after it
+        val laps = listOf(lap(1, 1, 0.0, 100.0), lap(1, 2, 100.0, 1600.0), lap(1, 3, 1700.0, 100.0), lap(1, 4, 1800.0, 100.0)) +
+            listOf(lap(2, 1, 0.0, 103.0), lap(2, 2, 103.0, null), lap(2, 3, 1702.0, 101.0), lap(2, 4, 1803.0, 101.0))
         val flags = listOf(startMessage, message(150.0, 2, "RED FLAG", "RED", "Flag"), message(1650.0, 2, "SESSION RESUMED"))
-        val gaps = map(laps, listOf(result(1, laps = 3), result(2, laps = 3)), messages = flags)!!.gaps(2).seconds
-        assertEquals(listOf(3.0, 2.0, 3.0), (1..3).map { gaps.getValue(it) })
+        val gaps = map(laps, listOf(result(1, laps = 4), result(2, laps = 4)), messages = flags)!!.gaps(2).seconds
+        assertEquals(mapOf(1 to 3.0, 4 to 4.0), gaps)
     }
 
     @Test fun `the labels that touch move apart without leaving the chart`() {

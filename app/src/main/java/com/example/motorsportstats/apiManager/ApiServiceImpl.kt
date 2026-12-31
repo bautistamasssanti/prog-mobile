@@ -14,6 +14,7 @@ import com.example.motorsportstats.data.f1.race.RaceMap
 import com.example.motorsportstats.data.f1.race.RaceStory
 import com.example.motorsportstats.data.openf1.OpenF1Session
 import com.example.motorsportstats.functions.fastestLap
+import com.example.motorsportstats.functions.fillMissingTimes
 import com.example.motorsportstats.functions.getRaceAnalysis
 import com.example.motorsportstats.functions.getRaceMap
 import com.example.motorsportstats.functions.getRaceStory
@@ -168,8 +169,10 @@ class ApiServiceImpl @Inject constructor(private val api: ApiService) {
         val drivers = async { ifExists { api.getOpenF1Drivers(race.meetingKey, stale) } }
         val qualifyingLaps = season.find { it.meetingKey == race.meetingKey && it.name == "Qualifying" }
             ?.let { orEmpty { api.getOpenF1Laps(it.sessionKey, null, stale) } }.orEmpty()
+        val official = if (qualifying.isNotEmpty() && qualifying.none { it.Q1.isEmpty() }) qualifying
+        else fillMissingTimes(qualifying, orEmpty { getWeekendSessions(raceDate)["Qualifying"].orEmpty() })
         getRaceAnalysis(
-            story, results, laps.await(), pits.await(), drivers.await().filter { it.sessionKey == race.sessionKey }, qualifying, qualifyingLaps
+            story, results, laps.await(), pits.await(), drivers.await().filter { it.sessionKey == race.sessionKey }, official, qualifyingLaps
         )
     }
 

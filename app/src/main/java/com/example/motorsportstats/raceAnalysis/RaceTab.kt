@@ -18,13 +18,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.motorsportstats.R
@@ -56,15 +60,21 @@ private fun LapsLed(analysis: RaceAnalysis) {
     val missing = analysis.firstLap - 1
     AnalysisCard(stringResource(R.string.laps_led), if (missing > 0) stringResource(R.string.missing_laps, missing) else null) {
         Column {
-            Canvas(modifier = Modifier.fillMaxWidth().height(28.dp).clearAndSetSemantics {}) {
+            // Two of the same team have the same color, so the stretches with enough room also have the name
+            val measurer = rememberTextMeasurer()
+            val style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+            Canvas(modifier = Modifier.fillMaxWidth().height((28 * LocalDensity.current.fontScale).dp).clearAndSetSemantics {}) {
                 val width = size.width / (analysis.laps - missing)
                 val gap = 1.dp.toPx() // so two of the same team do not look like one
-                for ((driver, laps) in analysis.leaders) drawRoundRect(
-                    color = driver.color,
-                    topLeft = Offset((laps.first - analysis.firstLap) * width + gap, 0f),
-                    size = Size((laps.count() * width - gap * 2).coerceAtLeast(gap), size.height),
-                    cornerRadius = CornerRadius(2.dp.toPx()),
-                )
+                for ((driver, laps) in analysis.leaders) {
+                    val left = (laps.first - analysis.firstLap) * width + gap
+                    val stretch = Size((laps.count() * width - gap * 2).coerceAtLeast(gap), size.height)
+                    drawRoundRect(driver.color, Offset(left, 0f), stretch, CornerRadius(2.dp.toPx()))
+                    val name = measurer.measure(driver.code, style.copy(color = if (driver.color.luminance() > 0.18f) Color.Black else Color.White))
+                    if (name.size.width + gap * 4 < stretch.width) {
+                        drawText(name, topLeft = Offset(left + (stretch.width - name.size.width) / 2, (size.height - name.size.height) / 2))
+                    }
+                }
             }
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 for (lap in listOf(analysis.firstLap, analysis.laps)) {

@@ -21,7 +21,9 @@ Son dos piezas:
 - El eje llega hasta 60 segundos. Quien está más lejos sale del gráfico. Si nadie llega a 60, se ajusta al máximo.
 - Los cinco primeros del resultado van en el color de su equipo, con su sigla a la derecha. El resto, en gris fino y sin sigla. Las siglas se separan para no encimarse. Quien abandonó lleva "out".
 - El piloto resaltado en el mapa o en la tabla va en magenta, más grueso, por encima del resto y con sus paradas marcadas con un círculo.
+- El segundo auto de un mismo equipo entre los cinco lleva línea punteada, porque el color es el mismo.
 - Safety car, virtual safety car y bandera roja sombrean sus vueltas, con su nombre.
+- La línea se corta en las vueltas con bandera roja y la siguiente: unos autos las cierran antes de la espera y otros después, y daba diferencias falsas de hasta 50 segundos (Australia 2023).
 - Una línea vertical marca la vuelta actual y se mueve con los controles. Tocar el gráfico lleva a esa vuelta. No se arrastra, porque ese gesto cambia de tarjeta.
 - Sin trazado del circuito, el mapa queda con dos tarjetas: tabla y brecha.
 
@@ -71,7 +73,7 @@ El promedio y el orden incluyen solo a quien tiene al menos la mitad de las vuel
 
 ### Race
 
-- **"Laps led":** una franja con quién iba primero al terminar cada vuelta, en el color del equipo, y el total de cada uno con su nombre.
+- **"Laps led":** una franja con quién iba primero al terminar cada vuelta, en el color del equipo y con la sigla si entra, y el total de cada uno con su nombre.
 - **"First lap":** barras de puestos ganados y perdidos entre la largada y el final de la vuelta 1, con "8 → 6". Verde con "▲" y rojo con "▼". Quien no cambió no aparece. Quien largó desde boxes figura como "Pit lane", sin barra. Quien abandonó en esa vuelta, como "Out".
 - Si faltan las primeras vueltas (Miami 2025) o hubo bandera roja en la primera (Mónaco 2024), "First lap" no aparece. "Laps led" cuenta solo las vueltas con datos y avisa cuáles faltan.
 
@@ -81,6 +83,8 @@ El promedio y el orden incluyen solo a quien tiene al menos la mitad de las vuel
 - **"Sectors":** todos los pilotos en orden de clasificación, con sus tres sectores y la diferencia con la pole. El mejor de cada sector va en violeta y en negrita.
 - La vuelta de cada piloto es la que coincide con su tiempo oficial de la última parte que corrió (Q3, Q2 o Q1), no la más rápida de los datos, porque ahí también están las anuladas. En 9 clasificaciones de 2023 a 2026 coincidieron los 184 tiempos, y 19 pilotos tenían una vuelta anulada más rápida.
 - Si los dos comparados no llegaron a la misma parte, se aclara, porque la pista cambia: "Q3 against Q1".
+- Si Jolpica no trae los tiempos (Miami 2025), salen de OpenF1, igual que en el Gran Premio.
+- La tabla separa Q3, Q2 y Q1, porque quien llegó a Q3 va antes aunque su vuelta haya sido más lenta.
 - Sin tiempo oficial, el piloto no tiene sectores y se avisa "No time in qualifying".
 
 ## Datos

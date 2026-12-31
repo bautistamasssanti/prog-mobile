@@ -149,7 +149,7 @@ private fun Histogram(comparison: PaceComparison, compared: Compared, modifier: 
             }
             if (!averages[side].isNaN()) {
                 val x = x(averages[side])
-                val far = if (isUp) text else size.height - text * 2
+                val far = if (isUp) text + gap else size.height - text * 2 - gap // without reaching the text
                 drawLine(ink, Offset(x, middle), Offset(x, far), 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())))
             }
         }

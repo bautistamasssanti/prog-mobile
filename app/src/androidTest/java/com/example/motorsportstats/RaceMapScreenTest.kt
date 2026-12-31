@@ -168,6 +168,7 @@ class RaceMapScreenTest {
         openTable()
         row("Verstappen").performClick()
         rule.onRoot().performTouchInput { swipeLeft() }
+        rule.onNodeWithText("Dashed: second car of a team", substring = true).assertExists()
         rule.onNodeWithText("HAM passed VER").assertExists()
         rule.onNodeWithText("Undercut, laps 3 and 4 · Long stop · Safety car", useUnmergedTree = true).assertExists()
         rule.onNodeWithText("○ Pit stops of Verstappen").assertExists()

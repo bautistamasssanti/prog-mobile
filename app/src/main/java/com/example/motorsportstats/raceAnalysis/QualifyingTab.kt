@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -100,7 +101,6 @@ private fun fasterText(compared: Compared, difference: Long): String {
 @Composable
 private fun SectorTable(qualifying: List<QualifyingLap>) {
     val best = List(3) { sector -> qualifying.minOf { it.sectors[sector] } }
-    val style = MaterialTheme.typography.bodyMedium
     Column(verticalArrangement = Arrangement.spacedBy(SSpacing)) {
         Row {
             Spacer(Modifier.width(codeWidth))
@@ -108,44 +108,51 @@ private fun SectorTable(qualifying: List<QualifyingLap>) {
                 Text(text = title, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.End, modifier = Modifier.weight(1f).padding(end = SSpacing))
             }
         }
-        for (lap in qualifying) Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.semantics(mergeDescendants = true) {},
-        ) {
-            Text(text = lap.code, style = MaterialTheme.typography.titleSmall, modifier = Modifier.width(codeWidth))
-            lap.sectors.forEachIndexed { index, seconds ->
-                val isBest = seconds == best[index]
-                val text = decimals(seconds, 3)
-                val spoken = if (isBest) "$text, ${stringResource(R.string.best_of_session)}" else text
-                Text(
-                    text = text,
-                    style = style,
-                    color = if (isBest) Color.White else Color.Unspecified,
-                    fontWeight = if (isBest) FontWeight.Bold else null,
-                    textAlign = TextAlign.End,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier
-                        .weight(1f)
-                        .background(if (isBest) purple else Color.Transparent, RoundedCornerShape(SRadius))
-                        .padding(end = SSpacing)
-                        .semantics { contentDescription = spoken },
-                )
-            }
-            val gap = lap.seconds - qualifying.first().seconds
-            Text(
-                text = if (lap == qualifying.first()) stringResource(R.string.pole) else decimals(gap, 3, sign = true),
-                style = style,
-                textAlign = TextAlign.End,
-                maxLines = 1,
-                softWrap = false,
-                modifier = Modifier.weight(1f).padding(end = SSpacing),
-            )
+        for ((part, laps) in qualifying.groupBy { it.part }) {
+            // Who ran Q3 is before the others, even if its lap was slower than one of Q2
+            Text(text = part, style = MaterialTheme.typography.bodySmall, modifier = Modifier.semantics { heading() })
+            for (lap in laps) SectorRow(lap, best, qualifying.first())
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MSpacing)) {
         ColorKey(purple)
         Text(text = stringResource(R.string.best_of_session), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun SectorRow(lap: QualifyingLap, best: List<Double>, pole: QualifyingLap) {
+    val style = MaterialTheme.typography.bodyMedium
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) {}) {
+        Text(text = lap.code, style = MaterialTheme.typography.titleSmall, modifier = Modifier.width(codeWidth))
+        lap.sectors.forEachIndexed { index, seconds ->
+            val isBest = seconds == best[index]
+            val text = decimals(seconds, 3)
+            val spoken = if (isBest) "$text, ${stringResource(R.string.best_of_session)}" else text
+            Text(
+                text = text,
+                style = style,
+                color = if (isBest) Color.White else Color.Unspecified,
+                fontWeight = if (isBest) FontWeight.Bold else null,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier
+                    .weight(1f)
+                    .background(if (isBest) purple else Color.Transparent, RoundedCornerShape(SRadius))
+                    .padding(end = SSpacing)
+                    .semantics { contentDescription = spoken },
+            )
+        }
+        val gap = lap.seconds - pole.seconds
+        Text(
+            text = if (lap == pole) stringResource(R.string.pole) else decimals(gap, 3, sign = true),
+            style = style,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.weight(1f).padding(end = SSpacing),
+        )
     }
 }
 

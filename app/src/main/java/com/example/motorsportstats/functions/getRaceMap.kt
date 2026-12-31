@@ -128,9 +128,11 @@ private fun getGaps(
 ): RaceGaps {
     val ends = drivers.keys.associateWith { number -> getLapEnds(laps[number].orEmpty(), shown, clock::at) }
     val leader = shown.associateWith { lap -> ends.values.mapNotNull { it[lap] }.minOrNull() }
+    // With a red flag some cars end the lap before the wait and others after it
+    val stopped = flags[RaceFlag.RED].orEmpty().flatMap { it.first..it.last + 1 }.toSet()
     val gaps = drivers.entries.associate { (number, driver) ->
         driver to DriverGaps(
-            seconds = ends.getValue(number).mapValues { (lap, end) -> end - leader.getValue(lap)!! },
+            seconds = ends.getValue(number).filterKeys { it !in stopped }.mapValues { (lap, end) -> end - leader.getValue(lap)!! },
             stops = pits.filter { it.driverNumber == number }.map { it.lap }.sorted(),
             isOut = driver.isOut(finish),
         )

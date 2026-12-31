@@ -75,6 +75,11 @@ private val RaceFlag.shortLabel get() = when (this) {
     RaceFlag.RED -> R.string.red_flag_short
 }
 
+private val RaceMap.named get() = gaps.byDriver.keys.take(NAMED_DRIVERS)
+
+/** They have the color of someone who is also named, so their line is dashed. */
+private val RaceMap.secondCars get() = named.filterIndexed { index, driver -> named.take(index).any { it.color == driver.color } }
+
 /** Moves apart the labels that would touch, from the top to the [bottom]. They come sorted. */
 internal fun spread(places: List<Float>, height: Float, bottom: Float): List<Float> {
     val moved = places.toMutableList()
@@ -100,7 +105,8 @@ fun GapCard(
             val chartHeight = ((maxHeight - texts) * if (battles.isEmpty()) 1f else 0.65f).coerceAtLeast(220.dp)
             Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(SSpacing)) {
                 Text(text = stringResource(R.string.gap_to_leader), style = MaterialTheme.typography.titleMedium)
-                Text(text = stringResource(R.string.gap_help), style = MaterialTheme.typography.bodySmall)
+                val help = listOfNotNull(stringResource(R.string.gap_help), stringResource(R.string.gap_dashed).takeIf { map.secondCars.isNotEmpty() })
+                Text(text = help.joinToString(". "), style = MaterialTheme.typography.bodySmall)
                 GapChart(map, lap, highlighted, onLap, Modifier.fillMaxWidth().height(chartHeight))
                 if (highlighted != null && map.gaps.byDriver[highlighted]?.stops?.isNotEmpty() == true) {
                     Text(text = "○ ${stringResource(R.string.pit_stops_of, highlighted.name)}", style = MaterialTheme.typography.bodySmall)
@@ -142,7 +148,7 @@ private fun GapChart(map: RaceMap, lap: () -> Double, highlighted: MapDriver?, o
     val measurer = rememberTextMeasurer()
     val small = MaterialTheme.typography.labelSmall.copy(color = ink)
     val outText = stringResource(R.string.out_short)
-    val named = (gaps.keys.take(NAMED_DRIVERS) + listOfNotNull(highlighted)).distinct().filter { gaps[it]?.seconds?.isNotEmpty() == true }
+    val named = (map.named + listOfNotNull(highlighted)).distinct().filter { gaps[it]?.seconds?.isNotEmpty() == true }
     val names = named.associateWith {
         val color = if (it == highlighted) magenta else ink
         measurer.measure(if (gaps.getValue(it).isOut) "${it.code} $outText" else it.code, small.copy(color = color, fontWeight = FontWeight.Bold))
@@ -154,6 +160,7 @@ private fun GapChart(map: RaceMap, lap: () -> Double, highlighted: MapDriver?, o
     val marks = ((map.firstLap..map.laps).filter { it % LAPS_PER_MARK == 0 && it - map.firstLap > 4 && map.laps - it > 4 } + map.firstLap + map.laps)
         .distinct().associateWith { measurer.measure("$it", small) }
 
+    val secondCars = map.secondCars
     val gap = with(LocalDensity.current) { LABEL_GAP.toPx() }
     val left = seconds.values.maxOf { it.size.width } + gap
     val right = (names.values.maxOfOrNull { it.size.width } ?: 0) + gap
@@ -163,7 +170,7 @@ private fun GapChart(map: RaceMap, lap: () -> Double, highlighted: MapDriver?, o
         val own = gaps.getValue(driver)
         if (own.isOut) "${driver.name} $outText" else "${driver.name} ${String.format(Locale.US, "%.1f", own.seconds.values.last())} s"
     }
-    val description = "${stringResource(R.string.gap_to_leader)}. ${stringResource(R.string.at_the_end, ends.joinToString())}"
+    val description = "${stringResource(R.string.gap_to_leader)}. ${stringResource(R.string.after_lap, gaps.values.maxOfOrNull { it.seconds.keys.maxOrNull() ?: 0 } ?: 0, ends.joinToString())}"
     val currentOnLap by rememberUpdatedState(onLap)
     Box(
         modifier = modifier
@@ -198,7 +205,8 @@ private fun GapChart(map: RaceMap, lap: () -> Double, highlighted: MapDriver?, o
             clipRect(left = left, top = 0f, right = size.width - right, bottom = bottom) {
                 for (driver in gaps.keys.reversed().sortedBy { if (it == highlighted) 2 else if (it in named) 1 else 0 }) {
                     val color = if (driver == highlighted) magenta else if (driver in named) driver.color else beigeDark.copy(alpha = 0.6f)
-                    drawGaps(gaps.getValue(driver), color, (if (driver == highlighted) 4 else if (driver in named) 2 else 1).dp.toPx()) { lap, gap ->
+                    val width = (if (driver == highlighted) 4 else if (driver in named) 2 else 1).dp.toPx()
+                    drawGaps(gaps.getValue(driver), color, width, isDashed = driver in secondCars && driver != highlighted) { lap, gap ->
                         Offset(x(lap + 1.0, size.width), y(gap))
                     }
                 }
@@ -231,13 +239,13 @@ private fun GapChart(map: RaceMap, lap: () -> Double, highlighted: MapDriver?, o
 }
 
 /** A lap without data leaves a hole in the line. */
-private fun DrawScope.drawGaps(gaps: DriverGaps, color: Color, width: Float, place: (lap: Int, gap: Double) -> Offset) {
+private fun DrawScope.drawGaps(gaps: DriverGaps, color: Color, width: Float, isDashed: Boolean, place: (lap: Int, gap: Double) -> Offset) {
     val path = Path()
     for ((lap, gap) in gaps.seconds) {
         val point = place(lap, gap)
         if (lap - 1 in gaps.seconds) path.lineTo(point.x, point.y) else path.moveTo(point.x, point.y)
     }
-    drawPath(path, color, style = Stroke(width, join = StrokeJoin.Round))
+    drawPath(path, color, style = Stroke(width, join = StrokeJoin.Round, pathEffect = if (isDashed) PathEffect.dashPathEffect(floatArrayOf(width * 3, width * 2)) else null))
 }
 
 @Preview(widthDp = 400, heightDp = 600)
