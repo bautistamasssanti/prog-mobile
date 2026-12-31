@@ -12,14 +12,16 @@ De arriba hacia abajo:
 
 1. **Nombre y año de la carrera.**
 2. **Dos tarjetas que se deslizan de costado:** primero el mapa, después la tabla. Debajo, los dos puntos indicadores. Las dos muestran siempre el mismo instante.
-3. **Controles fijos, fuera de las tarjetas:** pausa y reproducción, barra de vueltas, "Lap 31 of 71" y velocidad 1×, 2×, 4× y 8×. Con safety car o bandera roja, el estado aparece junto al número de vuelta.
+3. **Controles fijos, fuera de las tarjetas:** pausa y reproducción, barra de vueltas, "Lap 31 of 71" y velocidad, en un menú: 0.25×, 0.5×, 1×, 2×, 4× y 8×. Con safety car o bandera roja, el estado aparece junto al número de vuelta, en la misma línea.
 
 ### Tarjeta del mapa
 
 - Arriba, los tres primeros. Abajo queda un lugar reservado para el aviso de sobrepaso, así nunca tapa el circuito.
 - El circuito se gira 90° cuando así entra más grande.
 - Con el teléfono acostado, las tarjetas ocupan todo el alto y el título y los controles van a la derecha. Sin eso no quedaba lugar para el circuito.
+- Una línea a cuadros marca dónde empieza la vuelta.
 - Cada auto es un punto del color de su equipo con borde blanco. El líder lleva su sigla.
+- Los doblados (una vuelta entera o más detrás del líder en ese momento) se ven más oscuros, con la referencia "Darker: lapped cars".
 - En un sobrepaso, los dos autos llevan su sigla, una a cada lado, y el que pasa, además, un anillo verde. A 4× y 8× queda solo el anillo, porque hay demasiados a la vez.
 - Un auto en boxes se ve hueco. Uno que abandonó desaparece.
 

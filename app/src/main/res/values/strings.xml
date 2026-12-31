@@ -150,7 +150,8 @@
     <string name="race_map">Race map</string>
     <string name="play">Play</string>
     <string name="pause">Pause</string>
-    <string name="speed">%1$d× speed</string>
+    <string name="speed">%1$s speed</string>
+    <string name="darker_lapped">Darker: lapped cars</string>
     <string name="lap_of">Lap %1$d of %2$d</string>
     <string name="missing_laps">Laps 1–%1$d are not available</string>
     <string name="in_pits_short">PIT</string>

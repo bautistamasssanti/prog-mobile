@@ -7,8 +7,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -25,6 +28,7 @@ import com.example.motorsportstats.data.f1.race.Line
 import com.example.motorsportstats.data.f1.race.RaceMap
 import com.example.motorsportstats.raceMap.Playback
 import com.example.motorsportstats.raceMap.RaceMapContent
+import com.example.motorsportstats.raceMap.previewLappedRaceMap
 import com.example.motorsportstats.raceMap.previewRaceMap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -43,7 +47,7 @@ class RaceMapScreenTest {
 
     private fun goTo(lap: Double) = rule.runOnIdle {
         playback.jumpTo(1)
-        playback.speed = 1
+        playback.speed = 1.0
         playback.advance((lap - 1) * 10)
     }
 
@@ -60,7 +64,7 @@ class RaceMapScreenTest {
         goTo(3.8)
         rule.onNodeWithText("Hamilton passes Verstappen").assertDoesNotExist()
         goTo(3.6)
-        rule.runOnIdle { playback.speed = 4 }
+        rule.runOnIdle { playback.speed = 4.0 }
         rule.onNodeWithText("Hamilton passes Verstappen").assertDoesNotExist()
     }
 
@@ -85,8 +89,12 @@ class RaceMapScreenTest {
         rule.onNodeWithText("Lap 4 of 5").assertIsDisplayed()
         rule.onNodeWithText("Safety car").assertIsDisplayed()
 
-        rule.onNodeWithContentDescription("4× speed", useUnmergedTree = true).performClick()
-        rule.runOnIdle { assertEquals(4, playback.speed) }
+        rule.onNodeWithContentDescription("1× speed").performClick()
+        rule.onNode(hasText("1×") and isSelectable()).assertIsSelected()
+        rule.onNodeWithText("0.25×").performClick()
+        rule.runOnIdle { assertEquals(0.25, playback.speed, 0.0) }
+        rule.onNodeWithText("8×").assertDoesNotExist()
+        rule.onNodeWithContentDescription("0.25× speed").assertIsDisplayed()
         rule.onNodeWithContentDescription("Play").performClick()
         rule.onNodeWithContentDescription("Pause").performClick()
         rule.runOnIdle { assertEquals(false, playback.isPlaying) }
@@ -99,6 +107,24 @@ class RaceMapScreenTest {
         assertTrue(rule.onNodeWithContentDescription("Play").getBoundsInRoot().left > map.right)
     }
 
+    @Test fun the_map_explains_the_darker_cars_only_when_there_are_some() {
+        show(previewLappedRaceMap)
+        goTo(4.0)
+        rule.onNodeWithText("Darker: lapped cars").assertDoesNotExist()
+        goTo(4.8)
+        rule.onNodeWithText("Darker: lapped cars").assertIsDisplayed()
+    }
+
+    @Test fun the_leaders_are_evenly_spaced_and_the_lap_is_in_line_with_the_speed() {
+        show()
+        rule.runOnIdle { playback.jumpTo(4) }
+        val (first, second, third) = listOf("RUS", "HAM", "VER").map { rule.onNodeWithText(it, useUnmergedTree = true).getBoundsInRoot().let { name -> (name.left + name.right) / 2 } }
+        assertEquals((second - first).value, (third - second).value, 1f)
+        fun middle(text: String) = rule.onNodeWithText(text, useUnmergedTree = true).getBoundsInRoot().let { (it.top + it.bottom) / 2 }
+        assertEquals(middle("Lap 4 of 5").value, middle("1×").value, 1f)
+        assertEquals(middle("Safety car").value, middle("1×").value, 1f)
+    }
+
     @Test fun without_outline_there_is_only_the_table() {
         show(RaceMap(26, 57, emptyList(), null, emptyList(), previewLine, emptyList(), emptyMap()))
         rule.onNodeWithText("Laps 1–25 are not available").assertIsDisplayed()
@@ -109,7 +135,7 @@ class RaceMapScreenTest {
         show(fontScale = 2f)
         openTable()
         rule.onNodeWithContentDescription("4, Norris", substring = true).performScrollTo().assertIsDisplayed()
-        rule.onNodeWithContentDescription("8× speed", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithContentDescription("1× speed").assertIsDisplayed()
     }
 
     private val previewLine = Line(doubleArrayOf(26.0, 58.0), doubleArrayOf(0.0, 3200.0))

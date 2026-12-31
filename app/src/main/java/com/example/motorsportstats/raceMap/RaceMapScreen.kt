@@ -42,7 +42,7 @@ import com.example.motorsportstats.ui.theme.SPadding
 import com.example.motorsportstats.ui.theme.XSLineWidth
 import com.example.motorsportstats.ui.theme.red400
 
-private const val LAST_SPEED_WITH_NOTICE = 2 // faster than this there is no time to read it
+private const val LAST_SPEED_WITH_NOTICE = 2.0 // faster than this there is no time to read it
 private const val LONGEST_FRAME_SECONDS = 0.25
 
 @Composable
@@ -91,6 +91,7 @@ fun RaceMapContent(title: String, map: RaceMap, playback: Playback) {
     val overtakes by remember(map) { derivedStateOf { map.overtakesAt(playback.lap, playback.overtakeLaps, playback.jump) } }
     val isAnimated by remember(map) { derivedStateOf { playback.isAnimated } }
     val lapNumber by remember(map) { derivedStateOf { playback.lap.toInt().coerceAtMost(map.laps) } }
+    val hasLapped by remember(map) { derivedStateOf { map.carsAt(playback.lap).any { it.isLapped } } }
     val circuit = map.circuit
     val pagerState = rememberPagerState { if (circuit == null) 1 else 2 }
 
@@ -125,6 +126,7 @@ fun RaceMapContent(title: String, map: RaceMap, playback: Playback) {
                     leaders = frame.rows.take(3),
                     lapNumber = lapNumber,
                     overtakes = overtakes,
+                    hasLapped = hasLapped,
                     showNotice = playback.speed <= LAST_SPEED_WITH_NOTICE,
                     modifier = card,
                 )

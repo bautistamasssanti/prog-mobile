@@ -4,17 +4,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -25,12 +27,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
@@ -52,7 +57,6 @@ private val RaceFlag.label get() = when (this) {
     RaceFlag.RED -> R.string.red_flag
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PlaybackControls(playback: Playback, firstLap: Int, laps: Int, flag: RaceFlag?, modifier: Modifier = Modifier) {
     val lap by remember(playback) { derivedStateOf { playback.lap.toInt().coerceAtMost(laps) } }
@@ -79,28 +83,47 @@ fun PlaybackControls(playback: Playback, firstLap: Int, laps: Int, flag: RaceFla
                     },
             )
         }
-        FlowRow(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            itemVerticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column {
-                Text(text = lapText, style = MaterialTheme.typography.titleSmall)
-                // Its line is always there, so the cards do not change size with each flag
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SSpacing)) {
-                    if (flag != null) Box(Modifier.size(10.dp).background(if (flag == RaceFlag.RED) flagRed else flagYellow, CircleShape))
-                    Text(text = flag?.let { stringResource(it.label) }.orEmpty(), style = MaterialTheme.typography.bodySmall)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MSpacing)) {
+            Text(text = lapText, style = MaterialTheme.typography.titleSmall)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(SSpacing),
+                modifier = Modifier.weight(1f),
+            ) {
+                if (flag != null) {
+                    Box(Modifier.size(10.dp).background(if (flag == RaceFlag.RED) flagRed else flagYellow, CircleShape))
+                    Text(text = stringResource(flag.label), style = MaterialTheme.typography.bodySmall)
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(SSpacing)) {
-                for (speed in speeds) {
-                    val name = stringResource(R.string.speed, speed)
-                    FilterChip(
-                        selected = playback.speed == speed,
-                        onClick = { playback.speed = speed },
-                        label = { Text("$speed×", Modifier.semantics { contentDescription = name }) },
-                    )
-                }
+            SpeedMenu(playback.speed, onSelect = { playback.speed = it })
+        }
+    }
+}
+
+private val Double.speedText get() = "${toString().removeSuffix(".0")}×"
+
+@Composable
+private fun SpeedMenu(selected: Double, onSelect: (Double) -> Unit) {
+    var isOpen by remember { mutableStateOf(false) }
+    val spoken = stringResource(R.string.speed, selected.speedText)
+    Box {
+        AssistChip(
+            onClick = { isOpen = true },
+            label = { Text(selected.speedText, Modifier.semantics { contentDescription = spoken }) },
+            trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = null) },
+            colors = AssistChipDefaults.assistChipColors(trailingIconContentColor = MaterialTheme.colorScheme.onSurface),
+        )
+        DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }, containerColor = MaterialTheme.colorScheme.surface) {
+            for (speed in speeds) {
+                DropdownMenuItem(
+                    text = { Text(speed.speedText) },
+                    onClick = {
+                        onSelect(speed)
+                        isOpen = false
+                    },
+                    trailingIcon = { if (speed == selected) Icon(Icons.Filled.Check, contentDescription = null) },
+                    modifier = Modifier.semantics { this.selected = speed == selected },
+                )
             }
         }
     }

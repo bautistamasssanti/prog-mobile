@@ -32,10 +32,9 @@ class RaceMap(
 
     fun carsAt(lap: Double): List<Car> {
         val time = timeAt.at(lap)
-        return drivers.mapNotNull { driver ->
-            val progress = driver.progress?.takeIf { time <= it.end }?.at(time) ?: return@mapNotNull null
-            Car(driver, progress % 1, driver.isInPits(time))
-        }
+        val running = drivers.mapNotNull { driver -> driver.progress?.takeIf { time <= it.end }?.let { driver to it.at(time) } }
+        val lead = running.maxOfOrNull { it.second } ?: 0.0
+        return running.map { (driver, progress) -> Car(driver, progress % 1, driver.isInPits(time), isLapped = lead - progress >= 1) }
     }
 
     /** The ones that happened [during] the last laps, but not before the moment the user jumped to. */
@@ -55,7 +54,7 @@ data class PositionRow(
 )
 
 /** [fraction] is the part of the lap already done, in time. */
-data class Car(val driver: MapDriver, val fraction: Double, val inPits: Boolean)
+data class Car(val driver: MapDriver, val fraction: Double, val inPits: Boolean, val isLapped: Boolean = false)
 
 data class Overtake(val lap: Double, val driver: MapDriver, val passed: MapDriver, val position: Int)
 

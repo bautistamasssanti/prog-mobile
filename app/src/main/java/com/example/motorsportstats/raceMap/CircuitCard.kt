@@ -21,13 +21,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -58,6 +61,7 @@ import com.example.motorsportstats.ui.theme.SPadding
 import com.example.motorsportstats.ui.theme.grey400
 import com.example.motorsportstats.ui.theme.tyreIntermediate
 import kotlin.math.PI
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -75,6 +79,7 @@ fun CircuitCard(
     leaders: List<PositionRow>,
     lapNumber: Int,
     overtakes: List<Overtake>,
+    hasLapped: Boolean,
     showNotice: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -86,7 +91,7 @@ fun CircuitCard(
                 for (row in leaders) {
                     Row(
                         modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(MSpacing),
+                        horizontalArrangement = Arrangement.spacedBy(MSpacing, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(text = "${row.position}", style = MaterialTheme.typography.bodyMedium)
@@ -109,7 +114,9 @@ fun CircuitCard(
             )
             // It always has its place, so it never covers the circuit
             Box(modifier = Modifier.fillMaxWidth().height((36 * fontScale).dp)) {
-                if (showNotice) overtakes.lastOrNull()?.let { OvertakeNotice(it) }
+                val overtake = if (showNotice) overtakes.lastOrNull() else null
+                if (overtake != null) OvertakeNotice(overtake)
+                else if (hasLapped) Text(text = stringResource(R.string.darker_lapped), style = MaterialTheme.typography.bodySmall, modifier = Modifier.align(Alignment.CenterStart))
             }
         }
     }
@@ -173,13 +180,16 @@ private fun Cars(
                 }
                 close()
             }
+            val start = placed?.at(0.0)?.let { (x, y) -> Offset(x.toFloat(), y.toFloat()) }
+            val next = placed?.at(0.01)?.let { (x, y) -> Offset(x.toFloat(), y.toFloat()) }
             onDrawBehind {
-                if (placed == null) return@onDrawBehind
+                if (placed == null || start == null || next == null) return@onDrawBehind
                 translate(margin, margin) {
                     drawPath(track, ink.copy(alpha = 0.25f), style = Stroke(8.dp.toPx(), join = StrokeJoin.Round))
                     drawPath(track, ink.copy(alpha = 0.6f), style = Stroke(1.dp.toPx(), join = StrokeJoin.Round))
-                    // The ones with a name go on top
-                    for (car in map.carsAt(lap()).asReversed().sortedBy { it.driver in named }) {
+                    drawStart(start, next)
+                    // The ones with a name go on top, and the lapped ones below
+                    for (car in map.carsAt(lap()).asReversed().sortedBy { if (it.driver in named) 2 else if (it.isLapped) 0 else 1 }) {
                         val (x, y) = placed.at(car.fraction)
                         val center = Offset(x.toFloat(), y.toFloat())
                         drawCar(car, center, car.driver in passing, card)
@@ -191,11 +201,26 @@ private fun Cars(
     )
 }
 
+/** A checkered line across the track, where the lap begins. */
+private fun DrawScope.drawStart(start: Offset, next: Offset) {
+    val square = 4.dp.toPx()
+    val angle = atan2(next.y - start.y, next.x - start.x) * 180 / PI.toFloat()
+    rotate(angle, start) {
+        for (column in 0..1) for (row in -3..2) {
+            drawRect(
+                color = if ((column + row) % 2 == 0) Color.White else Color.Black,
+                topLeft = start + Offset((column - 1) * square, row * square),
+                size = Size(square, square),
+            )
+        }
+    }
+}
+
 private fun DrawScope.drawCar(car: Car, center: Offset, isPassing: Boolean, card: Color) {
     if (isPassing) drawCircle(tyreIntermediate, 12.dp.toPx(), center, style = Stroke(3.dp.toPx()))
     drawCircle(Color.Black, 7.dp.toPx(), center) // the light theme needs it around the white
-    drawCircle(Color.White, 6.dp.toPx(), center)
-    drawCircle(car.driver.color, 5.dp.toPx(), center)
+    drawCircle(if (car.isLapped) grey400 else Color.White, 6.dp.toPx(), center)
+    drawCircle(if (car.isLapped) lerp(car.driver.color, Color.Black, 0.35f) else car.driver.color, 5.dp.toPx(), center)
     if (car.inPits) drawCircle(card, 3.dp.toPx(), center)
 }
 
@@ -246,6 +271,37 @@ fun CircuitCardPreview() {
             leaders = previewRaceMap.frameAt(3.6).rows.take(3),
             lapNumber = 3,
             overtakes = previewRaceMap.overtakes,
+            hasLapped = false,
+            showNotice = true,
+        )
+    }
+}
+
+/** Bottas is lapped in the middle of the fourth lap. */
+val previewLappedRaceMap = RaceMap(
+    firstLap = 1,
+    laps = 5,
+    drivers = previewRaceMap.drivers + previewDriver("BOT", "Bottas", 0xFF52E252, Tyre.HARD, 140.0, 4),
+    circuit = previewRaceMap.circuit,
+    overtakes = emptyList(),
+    timeAt = Line(doubleArrayOf(1.0, 6.0), doubleArrayOf(0.0, 500.0)),
+    orders = emptyList(),
+    flags = emptyMap(),
+)
+
+@Preview(widthDp = 400, heightDp = 600)
+@Composable
+fun CircuitCardLappedPreview() {
+    val map = previewLappedRaceMap
+    MotorsportStatsTheme {
+        CircuitCard(
+            map = map,
+            circuit = map.circuit!!,
+            lap = { 5.4 },
+            leaders = map.frameAt(5.4).rows.take(3),
+            lapNumber = 5,
+            overtakes = emptyList(),
+            hasLapped = true,
             showNotice = true,
         )
     }

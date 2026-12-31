@@ -12,7 +12,7 @@ class PlaybackTest {
         playback.advance(5.0)
         assertEquals(1.5, playback.lap, 1e-9)
         assertEquals(0.2, playback.overtakeLaps, 1e-9)
-        playback.speed = 8
+        playback.speed = 8.0
         playback.advance(5.0)
         assertEquals(5.5, playback.lap, 1e-9)
         assertEquals(1.6, playback.overtakeLaps, 1e-9)
@@ -35,6 +35,10 @@ class PlaybackTest {
         playback.jumpTo(40)
         assertEquals(40.0, playback.jump, 0.0)
         assertFalse(playback.isAnimated)
+        playback.advance(0.5)
+        assertTrue(playback.isAnimated)
+        playback.jumpTo(40)
+        playback.speed = 0.25 // it waits the same time, not the same part of a lap
         playback.advance(0.5)
         assertTrue(playback.isAnimated)
     }

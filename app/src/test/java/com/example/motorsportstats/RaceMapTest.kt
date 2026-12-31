@@ -185,6 +185,12 @@ class RaceMapTest {
         assertNull(map.car(2, 1.5))
     }
 
+    @Test fun `a car is lapped when the leader is a whole lap ahead`() {
+        val map = map(laps(1, 100.0) + laps(2, 130.0, 1..4), listOf(result(1), result(2, laps = 4)))!!
+        assertEquals(listOf(false, true), listOf(5.0, 5.5).map { map.car(2, it)!!.isLapped })
+        assertEquals(false, map.car(1, 5.5)!!.isLapped)
+    }
+
     @Test fun `going past who is already out is not an overtake`() { // Norris in Austria 2024
         val laps = laps(1, 100.0) + laps(2, 110.0, 1..2)
         val results = listOf(result(1), result(2, "R", 2))
