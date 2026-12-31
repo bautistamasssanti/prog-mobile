@@ -100,7 +100,7 @@ fun RaceMapContent(title: String, map: RaceMap, playback: Playback) {
     val highlighted = map.drivers.find { it.code == highlightedCode }
     val onHighlight = { driver: MapDriver -> highlightedCode = if (driver == highlighted) "" else driver.code }
     val circuit = map.circuit
-    val pagerState = rememberPagerState { if (circuit == null) 1 else 2 }
+    val pagerState = rememberPagerState { if (circuit == null) 2 else 3 }
 
     val header = @Composable {
         Text(
@@ -139,11 +139,13 @@ fun RaceMapContent(title: String, map: RaceMap, playback: Playback) {
                     onHighlight = onHighlight,
                     modifier = card,
                 )
+            } else if (page == pagerState.pageCount - 1) {
+                GapCard(map, { playback.lap }, highlighted, playback::jumpTo, card)
             } else {
                 PositionsCard(frame.rows, overtakes, isAnimated, highlighted, onHighlight, card)
             }
         }
-        if (circuit != null) PagerDots(pagerState)
+        PagerDots(pagerState)
     }
     val controls = @Composable { PlaybackControls(playback, map.firstLap, map.laps, frame.flag) }
 

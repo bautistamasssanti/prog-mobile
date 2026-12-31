@@ -18,6 +18,7 @@ import com.example.motorsportstats.data.openf1.OpenF1Stint
 import com.example.motorsportstats.functions.fastestLap
 import com.example.motorsportstats.functions.getRaceMap
 import com.example.motorsportstats.functions.getRaceStory
+import com.example.motorsportstats.raceMap.spread
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -109,6 +110,12 @@ class RaceMapTest {
         val flags = listOf(startMessage, message(150.0, 2, "RED FLAG", "RED", "Flag"), message(1650.0, 2, "SESSION RESUMED"))
         val gaps = map(laps, listOf(result(1, laps = 3), result(2, laps = 3)), messages = flags)!!.gaps(2).seconds
         assertEquals(listOf(3.0, 2.0, 3.0), (1..3).map { gaps.getValue(it) })
+    }
+
+    @Test fun `the labels that touch move apart without leaving the chart`() {
+        assertEquals(listOf(0f, 10f, 20f, 50f), spread(listOf(0f, 2f, 5f, 50f), height = 10f, bottom = 90f))
+        assertEquals(listOf(70f, 80f, 90f), spread(listOf(85f, 88f, 95f), height = 10f, bottom = 90f))
+        assertEquals(emptyList<Float>(), spread(emptyList(), 10f, 90f))
     }
 
     private fun lapsOf(driver: Int, vararg durations: Double) = durations.mapIndexed { index, duration ->

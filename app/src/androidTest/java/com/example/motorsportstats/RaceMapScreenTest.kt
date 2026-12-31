@@ -159,6 +159,20 @@ class RaceMapScreenTest {
         rule.onNodeWithText("Penalties and disqualifications after the race", substring = true).assertIsDisplayed()
     }
 
+    @Test fun the_gaps_go_to_the_lap_that_is_touched() {
+        show()
+        openTable()
+        rule.onNodeWithContentDescription("Verstappen", substring = true).performClick()
+        rule.onRoot().performTouchInput { swipeLeft() }
+        rule.onNodeWithText("HAM passed VER").assertExists()
+        rule.onNodeWithText("Undercut, laps 3 and 4 · Long stop · Safety car", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("○ Pit stops of Verstappen").assertExists()
+        rule.onNodeWithContentDescription("Russell 0.0 s, Hamilton 15.0 s, Verstappen 20.0 s, Norris OUT", substring = true)
+            .performTouchInput { click(Offset(width / 2f, height / 2f)) }
+        rule.runOnIdle { assertEquals(3.0, playback.lap, 0.0) }
+        rule.onNodeWithText("Lap 3 of 5").assertIsDisplayed()
+    }
+
     @Test fun with_large_text_the_table_still_reaches_the_last_one() {
         show(fontScale = 2f)
         openTable()
