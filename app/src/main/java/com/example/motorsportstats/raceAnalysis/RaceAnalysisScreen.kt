@@ -2,6 +2,7 @@ package com.example.motorsportstats.raceAnalysis
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -78,30 +79,31 @@ fun RaceAnalysisContent(title: String, analysis: RaceAnalysis) {
         },
     )
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(MPadding),
-        )
-        HorizontalDivider(thickness = XSLineWidth, color = red400)
-        PrimaryTabRow(
-            selectedTabIndex = tab.ordinal,
-            containerColor = MaterialTheme.colorScheme.background,
-            contentColor = MaterialTheme.colorScheme.onBackground,
-            indicator = { TabRowDefaults.SecondaryIndicator(Modifier.tabIndicatorOffset(tab.ordinal), color = red400) },
-        ) {
-            for (option in AnalysisTab.entries) {
-                Tab(selected = option == tab, onClick = { tab = option }, text = { Text(stringResource(option.title)) })
+    BoxWithConstraints {
+        val isOnItsSide = maxWidth > maxHeight // there the title and the tabs would take half of the height, so they move too
+        val scroll = key(tab) { rememberScrollState() } // each tab begins at its top
+        Column(modifier = Modifier.fillMaxSize().then(if (isOnItsSide) Modifier.verticalScroll(scroll) else Modifier)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(MPadding),
+            )
+            HorizontalDivider(thickness = XSLineWidth, color = red400)
+            PrimaryTabRow(
+                selectedTabIndex = tab.ordinal,
+                containerColor = MaterialTheme.colorScheme.background,
+                contentColor = MaterialTheme.colorScheme.onBackground,
+                indicator = { TabRowDefaults.SecondaryIndicator(Modifier.tabIndicatorOffset(tab.ordinal), color = red400) },
+            ) {
+                for (option in AnalysisTab.entries) {
+                    Tab(selected = option == tab, onClick = { tab = option }, text = { Text(stringResource(option.title)) })
+                }
             }
-        }
-        key(tab) { // each tab begins at its top
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .then(if (isOnItsSide) Modifier else Modifier.verticalScroll(scroll))
                     .padding(vertical = MPadding),
                 verticalArrangement = Arrangement.spacedBy(MSpacing),
             ) {
@@ -123,6 +125,14 @@ fun RaceAnalysisContent(title: String, analysis: RaceAnalysis) {
 @Preview(widthDp = 411, heightDp = 900)
 @Composable
 fun RaceAnalysisContentPreview() {
+    MotorsportStatsTheme {
+        Surface { RaceAnalysisContent("Austrian Grand Prix 2024", previewAnalysis) }
+    }
+}
+
+@Preview(widthDp = 850, heightDp = 300)
+@Composable
+fun RaceAnalysisContentLandscapePreview() {
     MotorsportStatsTheme {
         Surface { RaceAnalysisContent("Austrian Grand Prix 2024", previewAnalysis) }
     }

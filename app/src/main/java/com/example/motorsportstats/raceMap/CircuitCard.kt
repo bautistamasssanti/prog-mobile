@@ -281,7 +281,7 @@ private fun previewDriver(code: String, name: String, color: Long, tyre: Tyre, s
 val previewRaceMap = run {
     val russell = previewDriver("RUS", "Russell", 0xFF27F4D2, Tyre.HARD, 100.0)
     val verstappen = previewDriver("VER", "Verstappen", 0xFF3671C6, Tyre.MEDIUM, 104.0, 5, 400.0..425.0)
-    val hamilton = previewDriver("HAM", "Hamilton", 0xFFE80020, Tyre.SOFT, 103.0)
+    val hamilton = previewDriver("HAM", "Hamilton", 0xFF27F4D2, Tyre.SOFT, 103.0)
     val norris = previewDriver("NOR", "Norris", 0xFFFF8000, Tyre.INTERMEDIATE, 110.0, 3)
     val turns = List(60) { it / 60.0 }
     RaceMap(

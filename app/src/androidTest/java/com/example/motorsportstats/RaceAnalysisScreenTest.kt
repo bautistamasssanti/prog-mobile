@@ -1,11 +1,13 @@
 package com.example.motorsportstats
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getBoundsInRoot
@@ -29,9 +31,9 @@ import org.junit.Test
 class RaceAnalysisScreenTest {
     @get:Rule val rule = createComposeRule()
 
-    private fun show(analysis: RaceAnalysis = previewAnalysis, fontScale: Float = 1f) = rule.setContent {
+    private fun show(analysis: RaceAnalysis = previewAnalysis, fontScale: Float = 1f, size: Modifier = Modifier.width(390.dp)) = rule.setContent {
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-            Box(Modifier.width(390.dp)) { RaceAnalysisContent("Austrian Grand Prix 2024", analysis) }
+            Box(size) { RaceAnalysisContent("Austrian Grand Prix 2024", analysis) }
         }
     }
 
@@ -94,6 +96,13 @@ class RaceAnalysisScreenTest {
         selector("Leclerc").performClick()
         rule.onNode(hasText("Russell") and isSelectable()).performClick()
         rule.onNodeWithText("Russell: no time in qualifying").assertExists()
+    }
+
+    @Test fun on_its_side_the_title_leaves_its_place() {
+        show(size = Modifier.size(400.dp, 260.dp))
+        rule.onNodeWithText("Austrian Grand Prix 2024").assertIsDisplayed()
+        rule.onNode(hasText("LEC") and hasClickAction()).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Austrian Grand Prix 2024").assertIsNotDisplayed()
     }
 
     @Test fun with_large_text_the_numbers_still_fit() {

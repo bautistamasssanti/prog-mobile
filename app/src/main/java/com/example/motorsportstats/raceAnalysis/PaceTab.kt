@@ -36,7 +36,6 @@ import com.example.motorsportstats.data.f1.race.compare
 import com.example.motorsportstats.raceMap.highlightColor
 import com.example.motorsportstats.ui.theme.MSpacing
 import com.example.motorsportstats.ui.theme.MotorsportStatsTheme
-import com.example.motorsportstats.ui.theme.grey400
 import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -96,7 +95,7 @@ private fun PaceRow(driver: AnalyzedDriver, best: Double, widest: Double, compar
                 color = when (driver) {
                     compared.first -> highlightColor
                     compared.second -> secondColor
-                    else -> grey400
+                    else -> otherColor
                 },
                 textRoom = 56,
                 modifier = Modifier.weight(1f),
@@ -149,7 +148,8 @@ private fun Histogram(comparison: PaceComparison, compared: Compared, modifier: 
             }
             if (!averages[side].isNaN()) {
                 val x = x(averages[side])
-                val far = if (isUp) text + gap else size.height - text * 2 - gap // without reaching the text
+                val longest = (bars.maxOrNull() ?: 0) * scale // without reaching the text
+                val far = if (isUp) middle - longest else middle + longest
                 drawLine(ink, Offset(x, middle), Offset(x, far), 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())))
             }
         }

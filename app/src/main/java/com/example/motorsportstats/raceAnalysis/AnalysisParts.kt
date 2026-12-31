@@ -70,6 +70,9 @@ import com.example.motorsportstats.ui.theme.red400
 /** Two of the same team would look the same with its color. This one and the magenta are different for everyone. */
 internal val secondColor @Composable get() = if (isSystemInDarkTheme()) Color(0xFFC2971F) else Color(0xFF7A5B00)
 
+/** For the drivers that are not compared. */
+internal val otherColor @Composable get() = if (isSystemInDarkTheme()) grey400 else Color(0xFF756C67)
+
 internal val AnalyzedDriver.color get() = teamColor?.let { Color(it) } ?: grey400
 
 internal val codeWidth: Dp @Composable get() = (44 * LocalDensity.current.fontScale).dp
