@@ -32,7 +32,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.motorsportstats.R
 import com.example.motorsportstats.components.commons.CircularLoader
 import com.example.motorsportstats.components.commons.RetryLoad
-import com.example.motorsportstats.data.f1.race.AnalyzedDriver
 import com.example.motorsportstats.data.f1.race.RaceAnalysis
 import com.example.motorsportstats.ui.theme.MPadding
 import com.example.motorsportstats.ui.theme.MSpacing
@@ -63,21 +62,7 @@ fun RaceAnalysisScreen(season: Int, round: Int) {
 @Composable
 fun RaceAnalysisContent(title: String, analysis: RaceAnalysis) {
     var tab by rememberSaveable { mutableStateOf(AnalysisTab.PACE) }
-    var firstCode by rememberSaveable { mutableStateOf(analysis.drivers.first().code) }
-    var secondCode by rememberSaveable { mutableStateOf(analysis.drivers.getOrElse(1) { analysis.drivers.first() }.code) }
-    fun find(code: String): AnalyzedDriver = analysis.drivers.first { it.code == code }
-    val compared = Compared(
-        first = find(firstCode),
-        second = find(secondCode),
-        onFirst = {
-            if (it.code == secondCode) secondCode = firstCode // they swap
-            firstCode = it.code
-        },
-        onSecond = {
-            if (it.code == firstCode) firstCode = secondCode
-            secondCode = it.code
-        },
-    )
+    val compared = rememberCompared(analysis.drivers) { it.code }
 
     BoxWithConstraints {
         val isOnItsSide = maxWidth > maxHeight // there the title and the tabs would take half of the height, so they move too

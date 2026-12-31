@@ -38,7 +38,7 @@ import com.example.motorsportstats.ui.theme.purple
 import kotlin.math.abs
 
 @Composable
-internal fun QualifyingTab(analysis: RaceAnalysis, compared: Compared) {
+internal fun QualifyingTab(analysis: RaceAnalysis, compared: Compared<AnalyzedDriver>) {
     if (analysis.qualifying.isEmpty()) {
         Text(text = stringResource(R.string.no_qualifying), modifier = Modifier.padding(MPadding))
         return
@@ -58,7 +58,7 @@ internal fun QualifyingTab(analysis: RaceAnalysis, compared: Compared) {
 }
 
 @Composable
-private fun SectorBars(compared: Compared, first: QualifyingLap, second: QualifyingLap) {
+private fun SectorBars(compared: Compared<AnalyzedDriver>, first: QualifyingLap, second: QualifyingLap) {
     // Rounded, because 28.791 - 28.847 is not exactly -0.056
     fun millis(first: Double, second: Double) = Math.round((first - second) * 1000)
     val differences = first.sectors.zip(second.sectors, ::millis)
@@ -93,7 +93,7 @@ private fun SectorBars(compared: Compared, first: QualifyingLap, second: Qualify
 }
 
 @Composable
-private fun fasterText(compared: Compared, difference: Long): String {
+private fun fasterText(compared: Compared<AnalyzedDriver>, difference: Long): String {
     val faster = if (difference < 0) compared.first else compared.second
     return if (difference == 0L) stringResource(R.string.same_time) else stringResource(R.string.faster_by, faster.name, decimals(abs(difference) / 1000.0, 3))
 }

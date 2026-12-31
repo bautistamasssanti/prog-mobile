@@ -1,5 +1,6 @@
 package com.example.motorsportstats.raceAnalysis
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,8 +80,27 @@ internal val AnalyzedDriver.color get() = teamColor?.let { Color(it) } ?: grey40
 internal val codeWidth: Dp @Composable get() = (44 * LocalDensity.current.fontScale).dp
 internal val barHeight = 14.dp
 
-/** The two drivers on screen, and how to change them. */
-class Compared(val first: AnalyzedDriver, val second: AnalyzedDriver, val onFirst: (AnalyzedDriver) -> Unit, val onSecond: (AnalyzedDriver) -> Unit)
+/** The two drivers or teams on screen, and how to change them. */
+class Compared<T>(val first: T, val second: T, val onFirst: (T) -> Unit, val onSecond: (T) -> Unit)
+
+/** Begins with the first two [options]. Choosing the other one swaps them. */
+@Composable
+internal fun <T> rememberCompared(options: List<T>, id: (T) -> String): Compared<T> {
+    var firstId by rememberSaveable { mutableStateOf(id(options.first())) }
+    var secondId by rememberSaveable { mutableStateOf(id(options.getOrElse(1) { options.first() })) }
+    return Compared(
+        first = options.first { id(it) == firstId },
+        second = options.first { id(it) == secondId },
+        onFirst = {
+            if (id(it) == secondId) secondId = firstId
+            firstId = id(it)
+        },
+        onSecond = {
+            if (id(it) == firstId) firstId = secondId
+            secondId = id(it)
+        },
+    )
+}
 
 @Composable
 internal fun AnalysisCard(title: String, help: String? = null, content: @Composable ColumnScope.() -> Unit) {
@@ -101,28 +122,35 @@ internal fun AnalysisCard(title: String, help: String? = null, content: @Composa
 }
 
 @Composable
-internal fun DriverSelectors(compared: Compared, drivers: List<AnalyzedDriver>) {
+internal fun DriverSelectors(compared: Compared<AnalyzedDriver>, drivers: List<AnalyzedDriver>) =
+    Selectors(compared, drivers, R.string.compare_driver) { it.name }
+
+/** [spoken] says what the button changes. */
+@Composable
+internal fun <T> Selectors(compared: Compared<T>, options: List<T>, @StringRes spoken: Int, name: (T) -> String) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MSpacing),
         modifier = Modifier.padding(horizontal = SPadding),
     ) {
-        DriverSelector(compared.first, highlightColor, drivers, compared.onFirst, Modifier.weight(1f))
+        Selector(compared.first, highlightColor, options, spoken, name, compared.onFirst, Modifier.weight(1f))
         Text(text = stringResource(R.string.versus), style = MaterialTheme.typography.bodyMedium)
-        DriverSelector(compared.second, secondColor, drivers, compared.onSecond, Modifier.weight(1f))
+        Selector(compared.second, secondColor, options, spoken, name, compared.onSecond, Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun DriverSelector(
-    driver: AnalyzedDriver,
+private fun <T> Selector(
+    chosen: T,
     color: Color,
-    drivers: List<AnalyzedDriver>,
-    onSelect: (AnalyzedDriver) -> Unit,
+    options: List<T>,
+    @StringRes spoken: Int,
+    name: (T) -> String,
+    onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var isOpen by remember { mutableStateOf(false) }
-    val spoken = stringResource(R.string.compare_driver, driver.name)
+    val description = stringResource(spoken, name(chosen))
     Box(modifier = modifier) {
         OutlinedButton(
             onClick = { isOpen = true },
@@ -131,11 +159,11 @@ private fun DriverSelector(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .semantics { contentDescription = spoken },
+                .semantics { contentDescription = description },
         ) {
             ColorKey(color)
             Text(
-                text = driver.name,
+                text = name(chosen),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -146,15 +174,15 @@ private fun DriverSelector(
             Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
         }
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }, containerColor = MaterialTheme.colorScheme.surface) {
-            for (option in drivers.sortedBy { it.name }) {
+            for (option in options.sortedBy(name)) {
                 DropdownMenuItem(
-                    text = { Text(option.name) },
+                    text = { Text(name(option)) },
                     onClick = {
                         onSelect(option)
                         isOpen = false
                     },
-                    trailingIcon = { if (option == driver) Icon(Icons.Filled.Check, contentDescription = null) },
-                    modifier = Modifier.semantics { selected = option == driver },
+                    trailingIcon = { if (option == chosen) Icon(Icons.Filled.Check, contentDescription = null) },
+                    modifier = Modifier.semantics { selected = option == chosen },
                 )
             }
         }

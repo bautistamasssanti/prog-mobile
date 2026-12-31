@@ -44,7 +44,7 @@ import kotlin.math.floor
 internal fun decimals(value: Double, amount: Int, sign: Boolean = false) = String.format(Locale.US, "%${if (sign) "+" else ""}.${amount}f", value)
 
 @Composable
-internal fun PaceTab(drivers: List<AnalyzedDriver>, compared: Compared) {
+internal fun PaceTab(drivers: List<AnalyzedDriver>, compared: Compared<AnalyzedDriver>) {
     DriverSelectors(compared, drivers)
     val (first, second) = compared.first to compared.second
     val comparison = compare(first, second)
@@ -75,7 +75,7 @@ private fun AverageText(driver: AnalyzedDriver) {
 }
 
 @Composable
-private fun PaceRow(driver: AnalyzedDriver, best: Double, widest: Double, compared: Compared) {
+private fun PaceRow(driver: AnalyzedDriver, best: Double, widest: Double, compared: Compared<AnalyzedDriver>) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MSpacing),
@@ -106,7 +106,7 @@ private fun PaceRow(driver: AnalyzedDriver, best: Double, widest: Double, compar
 
 /** One driver up and the other one down, so no bar covers another. */
 @Composable
-private fun Histogram(comparison: PaceComparison, compared: Compared, modifier: Modifier = Modifier) {
+private fun Histogram(comparison: PaceComparison, compared: Compared<AnalyzedDriver>, modifier: Modifier = Modifier) {
     val ink = MaterialTheme.colorScheme.onSurface
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelSmall.copy(color = ink)
