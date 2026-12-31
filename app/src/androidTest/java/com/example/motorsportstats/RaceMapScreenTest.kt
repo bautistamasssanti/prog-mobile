@@ -1,6 +1,9 @@
 package com.example.motorsportstats
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
@@ -16,6 +19,8 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import com.example.motorsportstats.data.f1.race.Line
 import com.example.motorsportstats.data.f1.race.RaceMap
 import com.example.motorsportstats.raceMap.Playback
@@ -30,9 +35,9 @@ class RaceMapScreenTest {
     @get:Rule val rule = createComposeRule()
     private val playback = Playback(1, 5).apply { isPlaying = false }
 
-    private fun show(map: RaceMap = previewRaceMap, fontScale: Float = 1f) = rule.setContent {
+    private fun show(map: RaceMap = previewRaceMap, fontScale: Float = 1f, modifier: Modifier = Modifier) = rule.setContent {
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-            RaceMapContent("British Grand Prix 2024", map, playback)
+            Box(modifier) { RaceMapContent("British Grand Prix 2024", map, playback) }
         }
     }
 
@@ -85,6 +90,13 @@ class RaceMapScreenTest {
         rule.onNodeWithContentDescription("Play").performClick()
         rule.onNodeWithContentDescription("Pause").performClick()
         rule.runOnIdle { assertEquals(false, playback.isPlaying) }
+    }
+
+    @Test fun on_its_side_the_controls_leave_the_height_to_the_map() {
+        show(modifier = Modifier.size(400.dp, 260.dp))
+        val map = rule.onNodeWithContentDescription("Lap 1. 1 Russell", substring = true).getBoundsInRoot()
+        assertTrue("${map.height}", map.height > 100.dp)
+        assertTrue(rule.onNodeWithContentDescription("Play").getBoundsInRoot().left > map.right)
     }
 
     @Test fun without_outline_there_is_only_the_table() {

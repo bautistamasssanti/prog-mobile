@@ -16,6 +16,7 @@ import com.example.motorsportstats.data.openf1.OpenF1Pit
 import com.example.motorsportstats.data.openf1.OpenF1Position
 
 private const val MOST_CARS = 0.75
+private const val LATEST_START_MILLIS = 60_000 // from the pit lane
 private const val USUAL_PIT_LANE_SECONDS = 25.0
 
 /** The lap that draws the circuit: whole, with its sectors and not from the pit lane. */
@@ -36,7 +37,8 @@ fun getRaceMap(
     location: List<OpenF1Location> = emptyList(),
 ): RaceMap? {
     // The API also has the lap back to the pits after the finish
-    val laps = allLaps.filter { it.start != null && it.number <= story.laps }
+    val start = allLaps.filter { it.number == 1 && it.start != null }.minOfOrNull { millis(it.start!!) } ?: 0
+    val laps = allLaps.filter { it.start != null && it.number <= story.laps && (it.number > 1 || millis(it.start) < start + LATEST_START_MILLIS) }
     val byLap = laps.groupBy { it.number }.toSortedMap()
     val cars = laps.distinctBy { it.driverNumber }.size
     val firstLap = byLap.entries.find { it.value.size >= cars * MOST_CARS }?.key ?: return null

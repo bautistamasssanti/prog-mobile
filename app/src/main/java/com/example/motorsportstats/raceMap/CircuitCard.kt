@@ -99,7 +99,7 @@ fun CircuitCard(
                 map = map,
                 circuit = circuit,
                 lap = lap,
-                named = overtakes.flatMap { listOf(it.driver, it.passed) } + leaders.take(1).map { it.driver },
+                named = (if (showNotice) overtakes else emptyList()).flatMap { listOf(it.driver, it.passed) } + leaders.take(1).map { it.driver },
                 passing = overtakes.map { it.driver },
                 passed = overtakes.map { it.passed },
                 modifier = Modifier

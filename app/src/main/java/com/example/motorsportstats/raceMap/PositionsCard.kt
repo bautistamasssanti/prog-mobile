@@ -65,7 +65,7 @@ fun PositionsCard(rows: List<PositionRow>, overtakes: List<Overtake>, isAnimated
     Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         BoxWithConstraints(modifier = Modifier.weight(1f).padding(horizontal = SPadding).padding(top = SPadding)) {
             // They share the height of the card, but if they do not fit the table scrolls
-            val rowHeight = (maxHeight / rows.size.coerceAtLeast(1)).coerceIn((26 * fontScale).dp, (40 * fontScale).dp)
+            val rowHeight = (maxHeight / rows.size.coerceAtLeast(1)).coerceIn((23 * fontScale).dp, (40 * fontScale).dp)
             Box(
                 modifier = Modifier
                     .verticalScroll(rememberScrollState())

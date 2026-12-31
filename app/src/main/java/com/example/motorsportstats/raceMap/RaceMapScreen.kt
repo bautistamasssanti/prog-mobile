@@ -1,12 +1,16 @@
 package com.example.motorsportstats.raceMap
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -90,7 +94,7 @@ fun RaceMapContent(title: String, map: RaceMap, playback: Playback) {
     val circuit = map.circuit
     val pagerState = rememberPagerState { if (circuit == null) 1 else 2 }
 
-    Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+    val header = @Composable {
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,
@@ -100,9 +104,15 @@ fun RaceMapContent(title: String, map: RaceMap, playback: Playback) {
         )
         HorizontalDivider(thickness = XSLineWidth, color = red400)
         if (map.firstLap > 1) {
-            Text(text = stringResource(R.string.missing_laps, map.firstLap - 1), style = MaterialTheme.typography.bodySmall)
+            Text(
+                text = stringResource(R.string.missing_laps, map.firstLap - 1),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(horizontal = MPadding),
+            )
         }
-        HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { page ->
+    }
+    val cards = @Composable { modifier: Modifier ->
+        HorizontalPager(state = pagerState, modifier = modifier) { page ->
             val card = Modifier
                 .fillMaxSize()
                 .padding(horizontal = SPadding)
@@ -123,13 +133,44 @@ fun RaceMapContent(title: String, map: RaceMap, playback: Playback) {
             }
         }
         if (circuit != null) PagerDots(pagerState)
-        PlaybackControls(playback, map.firstLap, map.laps, frame.flag)
+    }
+    val controls = @Composable { PlaybackControls(playback, map.firstLap, map.laps, frame.flag) }
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        if (maxWidth > maxHeight) {
+            // On its side there is no height for everything, so the cards take it whole
+            Row {
+                Column(modifier = Modifier.weight(3f), horizontalAlignment = Alignment.CenterHorizontally) { cards(Modifier.weight(1f)) }
+                Column(
+                    modifier = Modifier
+                        .weight(2f)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    header()
+                    controls()
+                }
+            }
+        } else {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                header()
+                cards(Modifier.weight(1f))
+                controls()
+            }
+        }
     }
 }
 
 @Preview(widthDp = 411, heightDp = 750)
 @Composable
 fun RaceMapContentPreview() {
+    MotorsportStatsTheme {
+        Surface { RaceMapContent("British Grand Prix 2024", previewRaceMap, Playback(1, 5)) }
+    }
+}
+
+@Preview(widthDp = 850, heightDp = 300)
+@Composable
+fun RaceMapContentLandscapePreview() {
     MotorsportStatsTheme {
         Surface { RaceMapContent("British Grand Prix 2024", previewRaceMap, Playback(1, 5)) }
     }

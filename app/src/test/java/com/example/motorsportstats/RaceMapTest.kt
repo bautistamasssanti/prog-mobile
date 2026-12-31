@@ -179,6 +179,12 @@ class RaceMapTest {
         assertEquals(listOf(160.0, 250.0), listOf(160.0, 175.0, 240.0, 250.0).filter { map(out, overtakes = listOf(overtake(it)))!!.overtakes.isNotEmpty() })
     }
 
+    @Test fun `a first lap that begins long after the start is not one`() { // Leclerc in Australia 2023
+        val map = map(laps(1, 100.0) + lap(2, 1, 9000.0, null), listOf(result(1), result(2, "R", 0)))!!
+        assertEquals(true, map.row(2, 1.5).isOut)
+        assertNull(map.car(2, 1.5))
+    }
+
     @Test fun `going past who is already out is not an overtake`() { // Norris in Austria 2024
         val laps = laps(1, 100.0) + laps(2, 110.0, 1..2)
         val results = listOf(result(1), result(2, "R", 2))

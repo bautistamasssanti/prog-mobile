@@ -18,8 +18,9 @@ De arriba hacia abajo:
 
 - Arriba, los tres primeros. Abajo queda un lugar reservado para el aviso de sobrepaso, así nunca tapa el circuito.
 - El circuito se gira 90° cuando así entra más grande.
+- Con el teléfono acostado, las tarjetas ocupan todo el alto y el título y los controles van a la derecha. Sin eso no quedaba lugar para el circuito.
 - Cada auto es un punto del color de su equipo con borde blanco. El líder lleva su sigla.
-- En un sobrepaso, los dos autos llevan su sigla y el que pasa, además, un anillo verde.
+- En un sobrepaso, los dos autos llevan su sigla, una a cada lado, y el que pasa, además, un anillo verde. A 4× y 8× queda solo el anillo, porque hay demasiados a la vez.
 - Un auto en boxes se ve hueco. Uno que abandonó desaparece.
 
 ### Tarjeta de la tabla
@@ -106,7 +107,6 @@ Con esa regla quedan 44 de 120 en Silverstone 2024 y 7 de 47 en Mónaco 2024. Un
 
 ## Fuera de esta versión
 
-- Distribución propia para la pantalla horizontal.
 - Seguir a un piloto elegido.
 - Saltar a una vuelta desde "Race story".
 - Carreras anteriores a 2023, sprints y clasificación.
