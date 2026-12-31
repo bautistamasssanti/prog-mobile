@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.height
 import com.example.motorsportstats.data.f1.race.RaceStory
 import com.example.motorsportstats.raceWeekend.RaceStoryCard
 import com.example.motorsportstats.raceWeekend.previewStory
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -32,11 +33,12 @@ class RaceStoryCardTest {
         Column(Modifier.verticalScroll(rememberScrollState())) { RaceStoryCard(story) }
     }
 
-    @Test fun it_opens_the_race_map() {
-        var opened = 0
-        rule.setContent { RaceStoryCard(previewStory, onOpenMap = { opened++ }) }
+    @Test fun it_opens_the_race_map_and_the_analysis() {
+        var opened = ""
+        rule.setContent { RaceStoryCard(previewStory, onOpenMap = { opened += "map " }, onOpenAnalysis = { opened += "analysis" }) }
         rule.onNodeWithText("Race map").performClick()
-        rule.runOnIdle { assertTrue(opened == 1) }
+        rule.onNodeWithText("Race analysis").performClick()
+        rule.runOnIdle { assertEquals("map analysis", opened) }
     }
 
     @Test fun a_driver_is_read_whole_and_opens_one_at_a_time() {
