@@ -9,8 +9,11 @@ import com.example.motorsportstats.data.f1.race.Result
 import com.example.motorsportstats.data.f1.standings.ConstructorStanding
 import com.example.motorsportstats.data.f1.standings.DriverStanding
 import com.example.motorsportstats.data.f1.weekend.RaceWeekend
+import com.example.motorsportstats.data.f1.race.RaceMap
 import com.example.motorsportstats.data.f1.race.RaceStory
 import com.example.motorsportstats.data.openf1.OpenF1Session
+import com.example.motorsportstats.functions.fastestLap
+import com.example.motorsportstats.functions.getRaceMap
 import com.example.motorsportstats.functions.getRaceStory
 import com.example.motorsportstats.functions.getSessionResults
 import kotlinx.coroutines.CancellationException
@@ -18,7 +21,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import retrofit2.HttpException
 import java.time.LocalDate
+import java.time.OffsetDateTime
 import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -28,6 +33,7 @@ private const val LIMIT = 100 // max page size of the API
 private const val FIRST_CONSTRUCTORS_SEASON = 1958
 private const val ONLY_SAVED = "only-if-cached"
 const val FIRST_OPENF1_SEASON = 2023
+private val openF1Date = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")
 private val openF1Sessions = setOf("Practice 1", "Practice 2", "Practice 3", "Sprint Qualifying", "Qualifying")
 
 /** How old a copy of the weekend can be: never from before the third day after the race, when it is final. */
@@ -126,6 +132,29 @@ class ApiServiceImpl @Inject constructor(private val api: ApiService) {
         getRaceStory(results, stints.await(), pits.await(), messages.await(), weather.await(), laps.await())
     }
 
+    /** The race to be played, or null without its laps. If a request fails it throws, so the user can try again. */
+    suspend fun getRaceMap(raceDate: LocalDate, results: List<Result>): RaceMap? = coroutineScope {
+        val story = getRaceStory(raceDate, results) ?: return@coroutineScope null
+        val stale = staleHeader(raceDate)
+        val race = api.getOpenF1Sessions(raceDate.year, stale).findRace(raceDate) ?: return@coroutineScope null
+        val key = race.sessionKey
+        val laps = async { ifExists { api.getOpenF1Laps(key, null, stale) } }
+        val positions = async { ifExists { api.getOpenF1Positions(key, stale) } }
+        val overtakes = async { ifExists { api.getOpenF1Overtakes(key, stale) } }
+        val pits = async { ifExists { api.getOpenF1Pits(key, stale) } }
+        val messages = async { ifExists { api.getOpenF1Messages(key, stale) } }
+        val drivers = async { ifExists { api.getOpenF1Drivers(race.meetingKey, stale) } }
+        val location = fastestLap(laps.await())?.let { lap ->
+            val start = OffsetDateTime.parse(lap.start).withOffsetSameInstant(ZoneOffset.UTC).truncatedTo(ChronoUnit.SECONDS)
+            val end = start.plusSeconds(lap.duration!!.toLong() + 2)
+            ifExists { api.getOpenF1Location(key, lap.driverNumber, start.format(openF1Date), end.format(openF1Date), stale) }
+        }.orEmpty()
+        getRaceMap(
+            story, results, laps.await(), positions.await(), overtakes.await(), pits.await(), messages.await(),
+            drivers.await().filter { it.sessionKey == key }, location
+        )
+    }
+
     // The API only sorts from oldest to newest, so the total is needed to ask for the last ones
     suspend fun getDriverLastRaces(driverId: String, amount: Int): List<Race> {
         val total = api.getDriverResults(driverId, 1, 0).MRData.total.toInt()
@@ -155,6 +184,13 @@ class ApiServiceImpl @Inject constructor(private val api: ApiService) {
         // Las Vegas 2024 is one day later in UTC
         it.name == "Race" && it.isCancelled != true &&
             LocalDate.parse(it.start.take(10)) in raceDate.minusDays(1)..raceDate.plusDays(1)
+    }
+
+    /** OpenF1 answers 404 when it does not have the data. */
+    private suspend fun <T> ifExists(request: suspend () -> List<T>): List<T> = try {
+        request()
+    } catch (e: HttpException) {
+        if (e.code() == 404) emptyList() else throw e
     }
 
     /** For data that can be missing without hiding the rest. */

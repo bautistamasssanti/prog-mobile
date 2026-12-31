@@ -20,9 +20,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -74,6 +79,7 @@ import com.example.motorsportstats.ui.theme.flagYellow
 import com.example.motorsportstats.ui.theme.grey400
 import com.example.motorsportstats.ui.theme.rainBlue
 import com.example.motorsportstats.ui.theme.red400
+import com.example.motorsportstats.ui.theme.seaShell
 import com.example.motorsportstats.ui.theme.tyreHard
 import com.example.motorsportstats.ui.theme.tyreIntermediate
 import com.example.motorsportstats.ui.theme.tyreMedium
@@ -86,7 +92,7 @@ private const val LAPS_PER_MARK = 10
 private const val MIN_SHARE_FOR_LETTER = 0.05f // of the race, below it the letter does not fit
 private const val MIN_SHARE_FOR_DNF = 0.12f
 
-private val Tyre.label @StringRes get() = when (this) {
+internal val Tyre.label @StringRes get() = when (this) {
     Tyre.SOFT -> R.string.tyre_soft
     Tyre.MEDIUM -> R.string.tyre_medium
     Tyre.HARD -> R.string.tyre_hard
@@ -108,7 +114,7 @@ private val Tyre.color get() = when (this) {
 
 /** Everything shares the same lap axis, so it is easy to see who reacted to the rain or to a safety car. */
 @Composable
-fun RaceStoryCard(story: RaceStory?) {
+fun RaceStoryCard(story: RaceStory?, onOpenMap: () -> Unit = {}) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -126,6 +132,14 @@ fun RaceStoryCard(story: RaceStory?) {
             if (story == null) {
                 CircularLoader()
             } else {
+                Button(
+                    onClick = onOpenMap,
+                    colors = ButtonDefaults.buttonColors(contentColor = seaShell),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                    Text(text = stringResource(R.string.race_map), modifier = Modifier.padding(start = MPadding))
+                }
                 story.weather?.let { WeatherSummary(it, story.rain, story.laps) }
                 Column(verticalArrangement = Arrangement.spacedBy(XSSpacing)) {
                     LapStrip(R.string.rain, story.rain, story.laps, rainBlue)
@@ -371,6 +385,16 @@ private fun StopList(story: DriverStory) {
     }
 }
 
+@Composable
+internal fun TyreBadge(tyre: Tyre) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size((16 * LocalDensity.current.fontScale).dp)
+            .lapBar(tyre.color),
+    ) { TyreLetter(tyre) }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TyreReferences(tyres: List<Tyre>) {
@@ -384,12 +408,7 @@ private fun TyreReferences(tyres: List<Tyre>) {
                 horizontalArrangement = Arrangement.spacedBy(SSpacing),
                 modifier = Modifier.clearAndSetSemantics {},
             ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size((16 * LocalDensity.current.fontScale).dp)
-                        .lapBar(tyre.color),
-                ) { TyreLetter(tyre) }
+                TyreBadge(tyre)
                 Text(text = stringResource(tyre.label), style = MaterialTheme.typography.bodySmall)
             }
         }

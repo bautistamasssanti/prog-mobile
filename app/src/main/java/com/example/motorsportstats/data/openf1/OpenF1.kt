@@ -24,6 +24,7 @@ data class OpenF1Driver(
     @SerializedName("name_acronym") val code: String?,
     @SerializedName("last_name") val lastName: String?,
     @SerializedName("team_name") val teamName: String?,
+    @SerializedName("team_colour") val teamColor: String? = null, // like "27F4D2"
 )
 
 data class OpenF1Stint(
@@ -35,6 +36,7 @@ data class OpenF1Stint(
 )
 
 data class OpenF1Pit(
+    val date: String?, // when the car leaves the pit lane
     @SerializedName("driver_number") val driverNumber: Int,
     @SerializedName("lap_number") val lap: Int,
     @SerializedName("lane_duration") val laneSeconds: Double?, // from the entry to the exit of the pit lane
@@ -60,4 +62,27 @@ data class OpenF1Weather(
 data class OpenF1Lap(
     @SerializedName("lap_number") val number: Int,
     @SerializedName("date_start") val start: String?,
+    @SerializedName("driver_number") val driverNumber: Int = 0,
+    @SerializedName("lap_duration") val duration: Double? = null,
+    @SerializedName("duration_sector_1") val sector1: Double? = null,
+    @SerializedName("duration_sector_2") val sector2: Double? = null,
+    @SerializedName("duration_sector_3") val sector3: Double? = null,
+    @SerializedName("is_pit_out_lap") val isPitOut: Boolean? = null,
 )
+
+/** A new entry each time a driver changes position. */
+data class OpenF1Position(
+    val date: String,
+    @SerializedName("driver_number") val driverNumber: Int,
+    val position: Int,
+)
+
+data class OpenF1Overtake(
+    val date: String,
+    @SerializedName("overtaking_driver_number") val driverNumber: Int,
+    @SerializedName("overtaken_driver_number") val passedNumber: Int,
+    val position: Int,
+)
+
+/** Where a car is, about four times per second. */
+data class OpenF1Location(val date: String, val x: Double, val y: Double)

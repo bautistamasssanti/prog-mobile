@@ -12,8 +12,11 @@ import com.example.motorsportstats.data.f1.response.seasons.SeasonsResponse
 import com.example.motorsportstats.data.f1.response.sprintResults.SprintResultsResponse
 import com.example.motorsportstats.data.openf1.OpenF1Driver
 import com.example.motorsportstats.data.openf1.OpenF1Lap
+import com.example.motorsportstats.data.openf1.OpenF1Location
 import com.example.motorsportstats.data.openf1.OpenF1Message
+import com.example.motorsportstats.data.openf1.OpenF1Overtake
 import com.example.motorsportstats.data.openf1.OpenF1Pit
+import com.example.motorsportstats.data.openf1.OpenF1Position
 import com.example.motorsportstats.data.openf1.OpenF1Result
 import com.example.motorsportstats.data.openf1.OpenF1Session
 import com.example.motorsportstats.data.openf1.OpenF1Stint
@@ -167,7 +170,28 @@ interface ApiService {
     @GET("https://api.openf1.org/v1/laps")
     suspend fun getOpenF1Laps(
         @Query("session_key") sessionKey: Int,
-        @Query("driver_number") driverNumber: String,
+        @Query("driver_number") driverNumber: String?, // null for everyone
         @Header("Cache-Control") cacheControl: String
     ): List<OpenF1Lap>
+
+    @GET("https://api.openf1.org/v1/position")
+    suspend fun getOpenF1Positions(
+        @Query("session_key") sessionKey: Int,
+        @Header("Cache-Control") cacheControl: String
+    ): List<OpenF1Position>
+
+    @GET("https://api.openf1.org/v1/overtakes")
+    suspend fun getOpenF1Overtakes(
+        @Query("session_key") sessionKey: Int,
+        @Header("Cache-Control") cacheControl: String
+    ): List<OpenF1Overtake>
+
+    @GET("https://api.openf1.org/v1/location")
+    suspend fun getOpenF1Location(
+        @Query("session_key") sessionKey: Int,
+        @Query("driver_number") driverNumber: Int,
+        @Query("date>") from: String, // becomes date>=
+        @Query("date<") to: String,
+        @Header("Cache-Control") cacheControl: String
+    ): List<OpenF1Location>
 }

@@ -143,4 +143,4 @@ private fun List<Int>.toRanges(): List<IntRange> = sorted().fold(emptyList()) { 
     if (last != null && lap == last.last + 1) ranges.dropLast(1) + listOf(last.first..lap) else ranges + listOf(lap..lap)
 }
 
-private fun millis(date: String) = OffsetDateTime.parse(date).toInstant().toEpochMilli()
+internal fun millis(date: String) = OffsetDateTime.parse(date).toInstant().toEpochMilli()

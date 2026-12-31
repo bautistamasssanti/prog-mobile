@@ -27,7 +27,7 @@ class RaceStoryTest {
         OpenF1Message(at(minute), lap, category, flag, text)
     private fun weather(minute: Int, rain: Int, track: Double = 30.0) = OpenF1Weather(at(minute, 30), track, track - 10, rain.toDouble())
 
-    private fun pit(driver: Int, lap: Int, lane: Double, stop: Double? = null) = OpenF1Pit(driver, lap, lane, stop)
+    private fun pit(driver: Int, lap: Int, lane: Double, stop: Double? = null) = OpenF1Pit(null, driver, lap, lane, stop)
 
     private val start = message(1, 1, "SESSION STARTED", "SessionStatus")
     private val finish = message(11, 10, "CHEQUERED FLAG", "Flag", "CHEQUERED")
