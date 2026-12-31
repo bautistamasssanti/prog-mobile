@@ -20,6 +20,7 @@ import com.example.motorsportstats.constructor.ConstructorScreen
 import com.example.motorsportstats.driver.DriverScreen
 import com.example.motorsportstats.home.HomeScreen
 import com.example.motorsportstats.raceAnalysis.RaceAnalysisScreen
+import com.example.motorsportstats.seasonAnalysis.SeasonAnalysisScreen
 import com.example.motorsportstats.raceMap.RaceMapScreen
 import com.example.motorsportstats.raceWeekend.RaceWeekendScreen
 import com.example.motorsportstats.season.SeasonScreen
@@ -134,6 +135,13 @@ fun NavHostComposable(innerPadding: PaddingValues, navController: NavHostControl
             val year = backStackEntry.arguments?.getInt("year")
             val round = backStackEntry.arguments?.getInt("round")
             if (year != null && round != null) RaceAnalysisScreen(season = year, round = round)
+        }
+
+        composable(
+            route = "${MotorsportStatsScreen.SeasonAnalysis.name}/{year}",
+            arguments = listOf(navArgument("year") { type = NavType.IntType })
+        ) { backStackEntry ->
+            backStackEntry.arguments?.getInt("year")?.let { SeasonAnalysisScreen(season = it) }
         }
     }
 }

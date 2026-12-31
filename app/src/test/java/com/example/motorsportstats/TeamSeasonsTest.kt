@@ -6,6 +6,7 @@ import com.example.motorsportstats.data.f1.qualifying.QualifyingResult
 import com.example.motorsportstats.data.f1.race.Result
 import com.example.motorsportstats.data.f1.standings.ConstructorStanding
 import com.example.motorsportstats.functions.getTeamSeasons
+import com.example.motorsportstats.seasonAnalysis.markStep
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -110,6 +111,10 @@ class TeamSeasonsTest {
         )).teams[0]
         assertEquals(2, red.retirements)
         assertEquals(4, red.starts)
+    }
+
+    @Test fun `the marks of a chart are round numbers`() {
+        assertEquals(listOf(200.0, 50.0, 0.2, 1.0, 1.0), listOf(736.0, 204.0, 1.0, 5.0, 0.0).map(::markStep).map { Math.round(it * 100) / 100.0 })
     }
 
     @Test fun `highlights`() {
