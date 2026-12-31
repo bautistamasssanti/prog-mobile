@@ -33,7 +33,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 private const val LIMIT = 100 // max page size of the API
-private const val FIRST_CONSTRUCTORS_SEASON = 1958
+const val FIRST_CONSTRUCTORS_SEASON = 1958
+private const val FIRST_QUALIFYING_SEASON = 1994
 private const val ONLY_SAVED = "only-if-cached"
 const val FIRST_OPENF1_SEASON = 2023
 private val openF1Date = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")
@@ -104,6 +105,26 @@ class ApiServiceImpl @Inject constructor(private val api: ApiService) {
 
     suspend fun getSprintResults(year: Int, round: Int): List<Result> =
         api.getSprintResults(year, round, LIMIT).MRData.RaceTable.Races.flatMap { it.SprintResults }.onEach(::remember)
+
+    /** By round. The pages are cut by rows, so a race can come in two of them. */
+    suspend fun getSeasonResults(year: Int): Map<Int, List<Result>> = allPages { offset ->
+        val data = api.getSeasonResults(year, LIMIT, offset).MRData
+        data.total.toInt() to data.RaceTable.Races.flatMap { race -> race.Results.map { race.round.toInt() to it } }
+    }.byRound()
+
+    suspend fun getSeasonSprints(year: Int): Map<Int, List<Result>> = allPages { offset ->
+        val data = api.getSeasonSprints(year, LIMIT, offset).MRData
+        data.total.toInt() to data.RaceTable.Races.flatMap { race -> race.SprintResults.map { race.round.toInt() to it } }
+    }.byRound()
+
+    suspend fun getSeasonQualifying(year: Int): Map<Int, List<QualifyingResult>> =
+        if (year < FIRST_QUALIFYING_SEASON) emptyMap()
+        else allPages { offset ->
+            val data = api.getSeasonQualifying(year, LIMIT, offset).MRData
+            data.total.toInt() to data.RaceTable.Races.flatMap { race -> race.QualifyingResults.map { race.round.toInt() to it } }
+        }.byRound()
+
+    private fun <T> List<Pair<Int, T>>.byRound(): Map<Int, List<T>> = groupBy({ it.first }, { it.second })
 
     /** Practices and both qualifyings by their OpenF1 name, only the ones with results. */
     suspend fun getWeekendSessions(raceDate: LocalDate): Map<String, List<QualifyingResult>> = coroutineScope {
