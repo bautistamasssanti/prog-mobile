@@ -1,0 +1,83 @@
+package com.example.motorsportstats
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
+import com.example.motorsportstats.seasonAnalysis.AnalyzedSeason
+import com.example.motorsportstats.seasonAnalysis.DriverHighlightsCard
+import com.example.motorsportstats.seasonAnalysis.HeadToHeadCard
+import com.example.motorsportstats.seasonAnalysis.SeasonAnalysisContent
+import com.example.motorsportstats.seasonAnalysis.TeammatesCard
+import com.example.motorsportstats.seasonAnalysis.previewDrivers
+import com.example.motorsportstats.seasonAnalysis.previewTeams
+import org.junit.Rule
+import org.junit.Test
+
+class DriverCardsTest {
+    @get:Rule val rule = createComposeRule()
+    private val drivers = previewDrivers.drivers
+    private fun driver(name: String) = drivers.first { it.name == name }
+
+    private fun show(card: @Composable () -> Unit) = rule.setContent {
+        Column(Modifier.width(390.dp).verticalScroll(rememberScrollState())) { card() }
+    }
+
+    private fun isThere(text: String) = rule.onNodeWithText(text).performScrollTo().assertIsDisplayed()
+
+    @Test fun the_highlights_have_the_teams() {
+        show { DriverHighlightsCard(listOf(driver("Norris"), driver("Leclerc"))) }
+        isThere("McLaren")
+        isThere("Ferrari")
+        isThere("Races in points")
+        isThere("Retirements")
+    }
+
+    @Test fun a_duel_has_the_races_the_qualifyings_and_the_pace() {
+        show { HeadToHeadCard(driver("Norris"), driver("Verstappen"), hasQualifying = true) }
+        rule.onAllNodesWithText("Norris 4").assertCountEquals(2) // four races and four qualifyings
+        rule.onAllNodesWithText("Verstappen 2").assertCountEquals(2)
+        isThere("Norris was usually 0.10% faster")
+    }
+
+    @Test fun without_races_in_common_or_qualifyings() {
+        show {
+            HeadToHeadCard(driver("Pérez"), driver("Lawson"), hasQualifying = true)
+            HeadToHeadCard(driver("Norris"), driver("Verstappen"), hasQualifying = false)
+        }
+        isThere("They never finished the same race")
+        isThere("They never ran the same qualifying")
+        rule.onAllNodesWithText("Qualifyings").assertCountEquals(1)
+    }
+
+    @Test fun each_teammate_apart_and_who_had_none() {
+        show { TeammatesCard(drivers, listOf(driver("Verstappen"), driver("Leclerc")), hasQualifying = true) }
+        isThere("Verstappen vs Pérez")
+        isThere("Verstappen vs Lawson")
+        isThere("Leclerc had no teammate")
+    }
+
+    @Test fun two_teammates_have_only_the_head_to_head() {
+        rule.setContent { Box(Modifier.width(390.dp)) { SeasonAnalysisContent(2024, AnalyzedSeason(previewTeams, previewDrivers, false)) {} } }
+        rule.onNodeWithText("Drivers").performClick()
+        isThere("Against the teammate")
+        rule.onNodeWithContentDescription("Verstappen, change the driver to compare").performClick()
+        rule.onNode(hasText("Piastri") and isSelectable()).performClick()
+        isThere("Head to head")
+        rule.onNodeWithText("Against the teammate").assertDoesNotExist()
+    }
+}

@@ -114,9 +114,13 @@ fun SeasonAnalysisContent(year: Int, season: AnalyzedSeason, isLoading: Boolean 
                     }
                     SeasonTab.DRIVERS -> {
                         val shown = listOf(comparedDrivers.first, comparedDrivers.second).distinct()
+                        DriverHighlightsCard(shown)
                         ChampionshipCard(season.drivers.rounds, drivers, shown, chosen)
                         if (season.isQualifyingMissing) MissingQualifyingCard(isLoading, onRetry)
                         else if (season.drivers.hasQualifying) QualifyingPaceCard(season.drivers.rounds, shown, chosen)
+                        val (first, second) = comparedDrivers.first to comparedDrivers.second
+                        if (first != second) HeadToHeadCard(first, second, season.drivers.hasQualifying)
+                        if (!isOnlyTheirDuel(first, second)) TeammatesCard(drivers, shown, season.drivers.hasQualifying)
                     }
                 }
             }
