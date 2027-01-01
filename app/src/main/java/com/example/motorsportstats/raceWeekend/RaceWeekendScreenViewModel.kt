@@ -22,6 +22,10 @@ import com.example.motorsportstats.functions.adjustDateTime
 import com.example.motorsportstats.functions.fillMissingTimes
 import com.example.motorsportstats.functions.getConstructorRaceResults
 import com.example.motorsportstats.functions.getUrlEnd
+import com.example.motorsportstats.R
+import com.example.motorsportstats.functions.Track
+import com.example.motorsportstats.functions.getTrack
+import com.example.motorsportstats.storage.Tracks
 import com.example.motorsportstats.functions.hasDateTimePassed
 import com.example.motorsportstats.storage.MotorsportStatsDatabase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -46,6 +50,7 @@ import javax.inject.Inject
 class RaceWeekendScreenViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val apiServiceImpl: ApiServiceImpl,
+    private val tracks: Tracks,
 ): ViewModel() {
 
     private val database = MotorsportStatsDatabase.getDatabase(context)
@@ -120,6 +125,9 @@ class RaceWeekendScreenViewModel @Inject constructor(
     private var _imageUrl = MutableStateFlow("")
     val imageUrl = _imageUrl.asStateFlow()
 
+    private var _track = MutableStateFlow<Track?>(null)
+    val track = _track.asStateFlow()
+
     private var _loadingResults = MutableStateFlow(false)
     val loadingResults = _loadingResults.asStateFlow()
 
@@ -140,6 +148,7 @@ class RaceWeekendScreenViewModel @Inject constructor(
                 _lastRoundOfSeason.value = calendar.size
                 setShows(raceWeekend)
                 setTimeStates(raceWeekend)
+                _track.value = getTrack(tracks.layoutsOf(raceWeekend.Circuit.circuitId), year, round, context.getString(R.string.since))
                 _raceWeekend.value = raceWeekend
             } catch (e: Exception) {
                 _showRetry.value = _raceWeekend.value.raceName.isEmpty()
@@ -147,7 +156,8 @@ class RaceWeekendScreenViewModel @Inject constructor(
             } finally {
                 _loading.value = false
             }
-            launch {
+            // Only for a circuit without its layouts
+            if (_track.value == null) launch {
                 apiServiceImpl.getWikipediaThumbnailUrl(getUrlEnd(_raceWeekend.value.url))?.let { _imageUrl.value = it }
             }
             loadResults(year, round)

@@ -315,4 +315,6 @@
     <string name="end_of_the_season">End of the season</string>
     <string name="after_round">After round %1$d</string>
     <string name="see_latest">See the latest</string>
+    <string name="layout_used">Layout used %1$s</string>
+    <string name="track_credit">Track drawings: julesr0y, CC BY 4.0</string>
 </resources>
