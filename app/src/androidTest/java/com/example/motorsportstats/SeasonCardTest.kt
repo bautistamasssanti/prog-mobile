@@ -53,6 +53,17 @@ class SeasonCardTest {
         assertEquals(listOf("Driver/norris", "Constructor/mclaren", "Driver/verstappen"), opened)
     }
 
+    @Test fun the_analysis_opens_once_there_is_a_race() {
+        show(LocalDate.of(2025, 3, 16), driver("Norris", "423", "7"))
+        rule.onNodeWithText("Season analysis").performClick()
+        assertEquals(listOf("SeasonAnalysis/2025"), opened)
+    }
+
+    @Test fun before_the_first_race_there_is_no_analysis() {
+        show(LocalDate.now().plusDays(3), driver("Norris", "0", "0"))
+        rule.onNodeWithText("Season analysis").assertDoesNotExist()
+    }
+
     @Test fun winners_open_in_a_sheet_and_lead_to_the_driver() {
         show(LocalDate.of(2025, 3, 16), driver("Norris", "423", "7"), driver("Verstappen", "421", "8"), driver("Stroll", "33", "0"))
         rule.onNodeWithText("2 different winners").performClick()

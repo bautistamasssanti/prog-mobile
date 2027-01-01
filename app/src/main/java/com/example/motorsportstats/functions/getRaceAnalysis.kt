@@ -97,15 +97,19 @@ private fun getLapGaps(laps: List<OpenF1Lap>, pits: List<OpenF1Pit>, story: Race
         .mapValues { it.value.toMap() }
 }
 
-private fun median(values: Collection<Double>): Double {
+internal fun median(values: Collection<Double>): Double {
     val sorted = values.sorted()
     return (sorted[(sorted.size - 1) / 2] + sorted[sorted.size / 2]) / 2
 }
 
+/** "1:04.314" is 64.314, and null if it is not a time. */
+internal fun lapSeconds(time: String): Double? =
+    time.split(":").fold(0.0) { total, piece -> total * 60 + (piece.toDoubleOrNull() ?: return null) }
+
 /** The API also has the deleted laps, and they can be faster. The official time tells which one counts. */
 private fun getQualifyingLap(result: QualifyingResult, laps: List<OpenF1Lap>): QualifyingLap? {
     val (part, time) = listOf("Q3" to result.Q3, "Q2" to result.Q2, "Q1" to result.Q1).find { !it.second.isNullOrBlank() } ?: return null
-    val official = time!!.split(":").fold(0.0) { total, piece -> total * 60 + (piece.toDoubleOrNull() ?: return null) }
+    val official = lapSeconds(time!!) ?: return null
     val lap = laps.find { "${it.driverNumber}" == result.number && it.duration != null && (it.duration * 1000).roundToLong() == (official * 1000).roundToLong() }
     val sectors = listOfNotNull(lap?.sector1, lap?.sector2, lap?.sector3)
     return if (sectors.size == 3) QualifyingLap(result.Driver.code, part, official, sectors) else null

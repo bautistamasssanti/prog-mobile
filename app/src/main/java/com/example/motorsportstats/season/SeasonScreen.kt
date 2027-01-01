@@ -23,6 +23,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -53,6 +55,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 
 import coil3.compose.AsyncImage
 
+import com.example.motorsportstats.apiManager.FIRST_CONSTRUCTORS_SEASON
 import com.example.motorsportstats.R
 import com.example.motorsportstats.components.commons.CircularLoader
 import com.example.motorsportstats.components.commons.RetryLoad
@@ -216,6 +219,15 @@ fun SeasonCard(
                     onNavigate = onNavigate,
                     onShowWinners = { showWinners = true },
                 )
+                if (season >= FIRST_CONSTRUCTORS_SEASON && summary.completedRounds > 0) {
+                    OutlinedButton(
+                        onClick = { onNavigate(MotorsportStatsScreen.SeasonAnalysis.name + "/$season") },
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(text = stringResource(R.string.season_analysis))
+                    }
+                }
                 HorizontalDivider(
                     thickness = XSLineWidth,
                     color = red400
