@@ -30,7 +30,7 @@ class RaceReportScreenTest {
         show(previewReport)
         rule.onNodeWithText("Verstappen wins it on lap 57 of 58").assertIsDisplayed()
         rule.onNodeWithText("Verstappen started 4th and beat Piastri by 1.672 s. Bearman climbed from 14th to 10th. Hadjar started 1st and finished 8th.").assertIsDisplayed()
-        rule.onNodeWithText("Antonelli leads Verstappen by 101 points. It was 111 before the race.").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Antonelli, 101 points ahead of Verstappen. It was 111 before the race.").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Nobody in the first places moved").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Read more on Wikipedia").performScrollTo().assertIsDisplayed()
     }
@@ -48,12 +48,20 @@ class RaceReportScreenTest {
         assertEquals("RaceWeekend/2026/23", opened)
     }
 
+    @Test fun a_part_that_did_not_arrive_can_be_asked_again() {
+        var retries = 0
+        rule.setContent { RaceReportContent(previewReport.copy(teams = null, isComplete = false), photoUrl = "", onNavigate = {}, onRetry = { retries++ }) }
+        rule.onNodeWithText("Some data did not arrive, so this report tells less.").assertIsDisplayed()
+        rule.onNodeWithText("Retry").performClick()
+        assertEquals(1, retries)
+    }
+
     @Test fun each_fact_in_words() {
         val words = mutableListOf<String>()
         read {
             words += listOf(
                 RaceFact.Champion("Norris"), RaceFact.FirstWin("Piastri"), RaceFact.FirstWinSince("Hamilton", 2021), RaceFact.Comeback("Verstappen", 17),
-                RaceFact.TeamChampion("McLaren"), RaceFact.Swing("Norris", "Piastri", 14.5, isCloser = true), RaceFact.Swing("Norris", "Piastri", 34.0, isCloser = false),
+                RaceFact.TeamChampion("McLaren"), RaceFact.Swing("Norris", "Piastri", 14.5, isCloser = true), RaceFact.Swing("Norris", "Piastri", 1.0, isCloser = false),
                 RaceFact.OneTwo("Ferrari"), RaceFact.Win("Leclerc", "Monza"),
             ).map { factText(it) }
         }
@@ -61,7 +69,7 @@ class RaceReportScreenTest {
         assertEquals(
             listOf(
                 "Norris is world champion", "Piastri wins for the first time", "Hamilton wins for the first time since 2021", "Verstappen wins from 17th on the grid",
-                "McLaren win the teams' championship", "Piastri closes to 14.5 points of Norris", "Norris moves 34 points clear of Piastri",
+                "McLaren win the teams' championship", "Piastri closes to 14.5 points of Norris", "Norris moves 1 point clear of Piastri",
                 "Ferrari finish first and second", "Leclerc wins in Monza",
             ),
             words.take(9),

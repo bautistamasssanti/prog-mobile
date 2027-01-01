@@ -1,5 +1,6 @@
 package com.example.motorsportstats.home
 
+import androidx.compose.foundation.layout.Box
 import com.example.motorsportstats.raceWeekend.ScreenLink
 import com.example.motorsportstats.raceReport.previewReport
 import com.example.motorsportstats.raceReport.summaryText
@@ -161,7 +162,7 @@ fun LastRaceReport(
                 verticalArrangement = Arrangement.SpaceBetween
                 ) {
                 if (report == null) {
-                    CircularLoader()
+                    Box(modifier = Modifier.weight(1f)) { CircularLoader() }
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(SSpacing)) {
                         Text(text = factText(report.headline), style = MaterialTheme.typography.titleLarge)

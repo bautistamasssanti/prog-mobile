@@ -317,8 +317,8 @@
     <string name="fact_new_leader">%1$s takes the championship lead</string>
     <string name="fact_team_champion">%1$s win the teams\' championship</string>
     <string name="fact_close_finish">%1$s wins by %2$s s</string>
-    <string name="fact_swing_closer">%1$s closes to %2$s points of %3$s</string>
-    <string name="fact_swing_away">%1$s moves %2$s points clear of %3$s</string>
+    <string name="fact_swing_closer">%1$s closes to %2$s of %3$s</string>
+    <string name="fact_swing_away">%1$s moves %2$s clear of %3$s</string>
     <string name="fact_new_team_leader">%1$s take the lead of the teams\' championship</string>
     <string name="fact_start_to_finish">%1$s leads from start to finish</string>
     <string name="fact_one_two">%1$s finish first and second</string>
@@ -331,8 +331,8 @@
     <string name="in_numbers">In numbers</string>
     <string name="number_leaders">leaders</string>
     <string name="number_laps_led">laps led by the winner</string>
-    <string name="number_gap">seconds to the second</string>
-    <string name="number_grid">start of the winner</string>
+    <string name="number_gap">seconds to second place</string>
+    <string name="number_grid">winner\'s place on the grid</string>
     <string name="number_finishers">cars at the finish</string>
     <string name="key_moments">Key moments</string>
     <string name="key_moments_help">Tap one to see it on the map</string>
@@ -346,10 +346,15 @@
     <string name="up_and_down">Up and down</string>
     <string name="from_to">%1$s to %2$s</string>
     <string name="in_the_championship">In the championship</string>
-    <string name="championship_lead">%1$s leads %2$s by %3$s points</string>
+    <string name="championship_lead">%1$s, %3$s ahead of %2$s</string>
     <string name="championship_lead_before">It was %1$s before the race</string>
     <string name="championship_level">%1$s and %2$s are level on points</string>
     <string name="no_place_changes">Nobody in the first places moved</string>
     <string name="read_more_wikipedia">Read more on Wikipedia</string>
     <string name="see_more">See more</string>
+    <plurals name="points_amount">
+        <item quantity="one">%1$s point</item>
+        <item quantity="other">%1$s points</item>
+    </plurals>
+    <string name="report_incomplete">Some data did not arrive, so this report tells less.</string>
 </resources>

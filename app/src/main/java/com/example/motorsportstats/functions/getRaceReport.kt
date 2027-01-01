@@ -42,11 +42,11 @@ fun getRaceReport(
             ?.let { RaceFact.LatePass(winner, it.lap, map!!.laps) },
         previousWins?.let { getFirstWin(winner, it, LocalDate.parse(weekend.date)) },
         grid?.takeIf { it >= FAR_BEHIND }?.let { RaceFact.Comeback(winner, it) },
-        drivers?.takeIf { it.hasNewLeader }?.let { RaceFact.NewLeader(it.leader.name) },
+        drivers?.takeIf { it.hasNewLeader && !it.isDecided }?.let { RaceFact.NewLeader(it.leader.name) },
         teams?.takeIf { it.isDecided }?.let { RaceFact.TeamChampion(it.leader.name) },
         gap?.takeIf { (it.toDoubleOrNull() ?: 1.0) < 1 }?.let { RaceFact.CloseFinish(winner, it) },
         drivers?.takeIf { it.isSwing }?.let { RaceFact.Swing(it.leader.name, it.second!!.name, it.lead, isCloser = it.lead < it.leadBefore!!) },
-        teams?.takeIf { it.hasNewLeader }?.let { RaceFact.NewTeamLeader(it.leader.name) },
+        teams?.takeIf { it.hasNewLeader && !it.isDecided }?.let { RaceFact.NewTeamLeader(it.leader.name) },
         RaceFact.StartToFinish(winner).takeIf { map != null && map.firstLap == 1 && lapsLed >= map.laps - 1 },
         RaceFact.OneTwo(first.Constructor.name).takeIf { first.Constructor.constructorId == second?.Constructor?.constructorId },
     )

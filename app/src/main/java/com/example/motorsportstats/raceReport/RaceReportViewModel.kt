@@ -26,7 +26,7 @@ class RaceReportViewModel @Inject constructor(private val api: ApiServiceImpl) :
     val showRetry = _showRetry.asStateFlow()
 
     fun load(season: Int, round: Int) {
-        if (_report.value != null) return // the phone was turned
+        if (_report.value?.isComplete == true) return // the phone was turned
         _showRetry.value = false
         viewModelScope.launch {
             try {

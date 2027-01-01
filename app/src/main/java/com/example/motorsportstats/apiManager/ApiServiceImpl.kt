@@ -242,7 +242,9 @@ class ApiServiceImpl @Inject constructor(private val api: ApiService) {
         val date = LocalDate.parse(weekend.date)
         val left = calendar.filter { it.round.toInt() > round }
 
-        suspend fun getChange(isTeams: Boolean, table: suspend (round: Int) -> List<Ranked>): ChampionshipChange? = orNull {
+        var isComplete = true
+        suspend fun <T> part(request: suspend () -> T): T? = orNull(onFailure = { isComplete = false }, request)
+        suspend fun getChange(isTeams: Boolean, table: suspend (round: Int) -> List<Ranked>): ChampionshipChange? = part {
             val before = if (round > 1) table(round - 1) else emptyList()
             getChampionshipChange(before, table(round), season, isTeams, left.size, left.count { it.Sprint != null }, hadSprint = weekend.Sprint != null)
         }
@@ -252,11 +254,11 @@ class ApiServiceImpl @Inject constructor(private val api: ApiService) {
         val teams = async {
             getChange(isTeams = true) { getRoundConstructorStandings(season, it).ranked() }
         }
-        val wins = async { orNull { getWins(results.first().Driver.driverId) } }
+        val wins = async { part { getWins(results.first().Driver.driverId) } }
         // One after the other, because the map asks for the same data and finds it saved
-        val story = orNull { getRaceStory(date, results) }
-        val map = if (story == null) null else orNull { getRaceMap(date, results) }
-        getRaceReport(weekend, results, map, story?.rain.orEmpty(), wins.await(), drivers.await(), teams.await())
+        val story = part { getRaceStory(date, results) }
+        val map = if (story == null) null else part { getRaceMap(date, results) }
+        getRaceReport(weekend, results, map, story?.rain.orEmpty(), wins.await(), drivers.await(), teams.await())?.copy(isComplete = isComplete)
     }
 
     @JvmName("rankedDrivers")
@@ -308,15 +310,16 @@ class ApiServiceImpl @Inject constructor(private val api: ApiService) {
     }
 
     /** For data that can be missing without hiding the rest. */
-    private suspend fun <T> orNull(request: suspend () -> T): T? = try {
+    private suspend fun <T> orNull(onFailure: () -> Unit = {}, request: suspend () -> T): T? = try {
         request()
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
+        onFailure()
         null
     }
 
-    private suspend fun <T> orEmpty(request: suspend () -> List<T>): List<T> = orNull(request).orEmpty()
+    private suspend fun <T> orEmpty(request: suspend () -> List<T>): List<T> = orNull(request = request).orEmpty()
 
     private fun remember(driver: Driver) { drivers[driver.driverId] = driver }
 

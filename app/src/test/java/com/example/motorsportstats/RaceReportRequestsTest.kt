@@ -1,5 +1,7 @@
 package com.example.motorsportstats
 
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import com.example.motorsportstats.apiManager.ApiServiceImpl
 import com.example.motorsportstats.apiManager.createApiService
 import com.example.motorsportstats.apiManager.createHttpClient
@@ -68,6 +70,7 @@ class RaceReportRequestsTest {
     @Test fun `it takes eight requests without the laps, and none when repeated`() = runBlocking {
         val report = api.getRaceReport(2024, 2)!!
         assertEquals(RaceFact.FirstWin("Ann") to listOf(RaceFact.NewLeader("Ann")), report.headline to report.others)
+        assertTrue(report.isComplete)
         assertEquals(listOf(PlaceChange("Ann", 2, 1), PlaceChange("Bob", 1, 2)), report.drivers!!.moves)
         assertEquals(8, server.requestCount)
         assertEquals(report, api.getRaceReport(2024, 2))
@@ -80,6 +83,13 @@ class RaceReportRequestsTest {
         assertNull(report.drivers)
         assertNotNull(report.teams)
         assertEquals(RaceFact.FirstWin("Ann"), report.headline)
+        assertFalse(report.isComplete)
+
+        // Asked again, only what failed is requested
+        failing = "nothing"
+        val before = server.requestCount
+        assertTrue(api.getRaceReport(2024, 2)!!.let { it.isComplete && it.drivers != null })
+        assertEquals(2, server.requestCount - before)
     }
 
     @Test fun `without the wins it is not known if it is the first one`() = runBlocking {

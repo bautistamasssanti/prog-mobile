@@ -1,5 +1,6 @@
 package com.example.motorsportstats.raceReport
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.example.motorsportstats.R
@@ -20,13 +21,17 @@ internal fun factText(fact: RaceFact): String = when (fact) {
     is RaceFact.TeamChampion -> stringResource(R.string.fact_team_champion, fact.team)
     is RaceFact.CloseFinish -> stringResource(R.string.fact_close_finish, fact.name, fact.seconds)
     is RaceFact.Swing ->
-        if (fact.isCloser) stringResource(R.string.fact_swing_closer, fact.second, pointsText(fact.lead), fact.leader)
-        else stringResource(R.string.fact_swing_away, fact.leader, pointsText(fact.lead), fact.second)
+        if (fact.isCloser) stringResource(R.string.fact_swing_closer, fact.second, pointsAmount(fact.lead), fact.leader)
+        else stringResource(R.string.fact_swing_away, fact.leader, pointsAmount(fact.lead), fact.second)
     is RaceFact.NewTeamLeader -> stringResource(R.string.fact_new_team_leader, fact.team)
     is RaceFact.StartToFinish -> stringResource(R.string.fact_start_to_finish, fact.name)
     is RaceFact.OneTwo -> stringResource(R.string.fact_one_two, fact.team)
     is RaceFact.Win -> stringResource(R.string.fact_win, fact.name, fact.place)
 }
+
+/** With its word: 1 point, 14.5 points. */
+@Composable
+internal fun pointsAmount(points: Double): String = pluralStringResource(R.plurals.points_amount, if (points == 1.0) 1 else 2, pointsText(points))
 
 /** How the race was won, and what else made it special. */
 @Composable

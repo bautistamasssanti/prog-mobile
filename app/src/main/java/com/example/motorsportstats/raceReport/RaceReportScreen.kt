@@ -40,6 +40,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import coil3.compose.AsyncImage
 import com.example.motorsportstats.R
 import com.example.motorsportstats.components.commons.CircularLoader
+import com.example.motorsportstats.components.commons.RetryButton
 import com.example.motorsportstats.components.commons.RetryLoad
 import com.example.motorsportstats.components.standings.PointsBadge
 import com.example.motorsportstats.data.f1.race.KeyMoment
@@ -84,7 +85,7 @@ fun RaceReportScreen(season: Int, round: Int, onNavigate: (String) -> Unit) {
 
     val ready = report
     if (ready != null) {
-        RaceReportContent(ready, photoUrl, onNavigate)
+        RaceReportContent(ready, photoUrl, onNavigate, onRetry = { viewModel.load(season, round) })
     } else if (showRetry) {
         RetryLoad { viewModel.load(season, round) }
     } else {
@@ -93,7 +94,7 @@ fun RaceReportScreen(season: Int, round: Int, onNavigate: (String) -> Unit) {
 }
 
 @Composable
-fun RaceReportContent(report: RaceReport, photoUrl: String, onNavigate: (String) -> Unit) {
+fun RaceReportContent(report: RaceReport, photoUrl: String, onNavigate: (String) -> Unit, onRetry: () -> Unit = {}) {
     val race = "${report.season}/${report.round}"
     val browser = LocalUriHandler.current
     Column(modifier = Modifier.fillMaxSize()) {
@@ -118,6 +119,10 @@ fun RaceReportContent(report: RaceReport, photoUrl: String, onNavigate: (String)
                     )
                     Text(text = summaryText(report), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 }
+            }
+            if (!report.isComplete) Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                Text(text = stringResource(R.string.report_incomplete), style = MaterialTheme.typography.bodyMedium)
+                RetryButton(onClick = onRetry)
             }
             NumbersCard(report.numbers)
             if (report.moments.isNotEmpty()) MomentsCard(report.moments) { onNavigate("${MotorsportStatsScreen.RaceMap.name}/$race?lap=$it") }
@@ -260,7 +265,7 @@ private fun Championship(title: String, change: ChampionshipChange) = Column {
     Text(text = title, style = MaterialTheme.typography.titleMedium)
     change.second?.let { second ->
         val lead = if (change.lead == 0.0) stringResource(R.string.championship_level, change.leader.name, second.name)
-        else stringResource(R.string.championship_lead, change.leader.name, second.name, pointsText(change.lead))
+        else stringResource(R.string.championship_lead, change.leader.name, second.name, pointsAmount(change.lead))
         val before = change.leadBefore?.takeIf { it != change.lead }?.let { stringResource(R.string.championship_lead_before, pointsText(it)) }
         Text(text = listOfNotNull(lead, before).joinToString(". ", postfix = "."), style = MaterialTheme.typography.bodyMedium)
     }

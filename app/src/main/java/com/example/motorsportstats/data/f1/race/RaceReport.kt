@@ -50,4 +50,5 @@ data class RaceReport(
     val teams: ChampionshipChange?,
     val photoPage: String, // of the winner
     val storyPage: String,
+    val isComplete: Boolean = true, // false if any request failed
 )

@@ -78,6 +78,11 @@ class RaceReportTest {
         assertEquals(listOf(RaceFact.NewLeader("Ann"), RaceFact.TeamChampion("Red")), report.others)
     }
 
+    @Test fun `the champion is not said to take the lead too`() {
+        val report = report(drivers = change("Ann", new = true, decided = true), teams = change("Red", new = true, decided = true))
+        assertEquals(RaceFact.Champion("Ann") to listOf(RaceFact.TeamChampion("Red")), report.headline to report.others)
+    }
+
     @Test fun `a late lead that was not taken on track is not a pass`() {
         val report = report(map = map(1 to "Bob Ann Cid", 19 to "Ann Bob Cid"))
         assertEquals(RaceFact.Win("Ann", "Lusail"), report.headline)
