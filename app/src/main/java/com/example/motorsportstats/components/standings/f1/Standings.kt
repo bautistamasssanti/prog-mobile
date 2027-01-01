@@ -1,5 +1,9 @@
 package com.example.motorsportstats.components.standings.f1
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -35,7 +39,6 @@ import androidx.compose.ui.unit.sp
 import com.example.motorsportstats.R
 import com.example.motorsportstats.data.f1.standings.ConstructorStanding
 import com.example.motorsportstats.data.f1.standings.DriverStanding
-import com.example.motorsportstats.data.f1.standings.StandingEnum
 
 import com.example.motorsportstats.ui.theme.LPadding
 import com.example.motorsportstats.ui.theme.XSLineWidth
@@ -44,27 +47,23 @@ import com.example.motorsportstats.ui.theme.MSpacing
 import com.example.motorsportstats.ui.theme.SPadding
 import com.example.motorsportstats.ui.theme.LRadius
 import com.example.motorsportstats.ui.theme.XLPadding
-import com.example.motorsportstats.ui.theme.charcoal
 import com.example.motorsportstats.ui.theme.red400
 
 
 @Composable
 fun Standings(
     onNavigate: (String) -> Unit,
-    showDriversOrConstructors: StandingEnum,
-    roundNumber: String,
     driverStandings: List<DriverStanding>,
     constructorStandings: List<ConstructorStanding>,
-    showDrivers: () -> Unit,
-    showConstructors: () -> Unit,
-    showRounds: Boolean
+    round: String? = null, // without it there is no title
 ){
+    var showsDrivers by rememberSaveable { mutableStateOf(true) }
     Column (
         modifier = Modifier.padding(LPadding),
         verticalArrangement = Arrangement.spacedBy(MSpacing)
     ){
-        if (showRounds) {
-            Text(text = stringResource(R.string.standings) + " " + roundNumber,
+        if (round != null) {
+            Text(text = stringResource(R.string.standings) + " " + round,
                 style = MaterialTheme.typography.titleLarge,
             )
             HorizontalDivider(
@@ -77,35 +76,12 @@ fun Standings(
             Row (
                 modifier = Modifier.fillMaxWidth()
             ){
-                StandingsTabButton(
-                    isActive = showDriversOrConstructors == StandingEnum.Driver,
-                    onClick = {
-                        showDrivers()
-                    },
-                    R.string.driver_standings,
-                    modifier = Modifier.weight(1f)
-                )
-                StandingsTabButton(
-                    isActive = showDriversOrConstructors == StandingEnum.Constructor,
-                    onClick = {
-                        showConstructors()
-                    },
-                    R.string.constructor_standings,
-                    modifier = Modifier.weight(1f)
-                )
+                StandingsTabButton(showsDrivers, { showsDrivers = true }, R.string.driver_standings, Modifier.weight(1f))
+                StandingsTabButton(!showsDrivers, { showsDrivers = false }, R.string.constructor_standings, Modifier.weight(1f))
             }
         }
-        if (showDriversOrConstructors == StandingEnum.Driver){
-            DriverStandings(
-                onNavigate,
-                driverStandings
-            )
-        } else {
-            ConstructorStandings(
-                onNavigate,
-                constructorStandings
-            )
-        }
+        if (showsDrivers) DriverStandings(onNavigate, driverStandings)
+        else ConstructorStandings(onNavigate, constructorStandings)
     }
 }
 
@@ -179,16 +155,7 @@ fun StandingsTabButton(
 @Preview(showBackground = true)
 @Composable
 fun StandingsPreview() {
-    Standings(
-        onNavigate = {},
-        showDriversOrConstructors = StandingEnum.Constructor,
-        roundNumber = "1",
-        driverStandings = emptyList(),
-        constructorStandings = emptyList(),
-        showDrivers = {},
-        showConstructors = {},
-        showRounds = true
-    )
+    Standings(onNavigate = {}, driverStandings = mockedDrivers, constructorStandings = mockedConstructors, round = "1")
 }
 
 @Preview(showBackground = true, widthDp = 400)

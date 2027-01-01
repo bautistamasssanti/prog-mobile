@@ -17,7 +17,6 @@ import com.example.motorsportstats.data.f1.race.RaceStory
 import com.example.motorsportstats.data.f1.race.Result
 import com.example.motorsportstats.data.f1.standings.ConstructorStanding
 import com.example.motorsportstats.data.f1.standings.DriverStanding
-import com.example.motorsportstats.data.f1.standings.StandingEnum
 import com.example.motorsportstats.data.f1.weekend.RaceWeekend
 import com.example.motorsportstats.functions.fillMissingTimes
 import com.example.motorsportstats.functions.getConstructorRaceResults
@@ -35,7 +34,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -73,9 +71,6 @@ class RaceWeekendScreenViewModel @Inject constructor(
 
     private var _showRetry = MutableStateFlow(false)
     val showRetry = _showRetry.asStateFlow()
-
-    private var _showDriversOrConstructors = MutableStateFlow(StandingEnum.Driver)
-    val showDriversOrConstructors: StateFlow<StandingEnum> = _showDriversOrConstructors.asStateFlow()
 
     private var _raceResults = MutableStateFlow(listOf<Result>())
     val raceResults = _raceResults.asStateFlow()
@@ -215,22 +210,6 @@ class RaceWeekendScreenViewModel @Inject constructor(
     } catch (e: Exception) {
         if (target.value.isEmpty()) _showResultsRetry.value = true
         false
-    }
-
-    fun showDrivers() {
-        viewModelScope.launch {
-            _showDriversOrConstructors.emit(
-                StandingEnum.Driver
-            )
-        }
-    }
-
-    fun showConstructors() {
-        viewModelScope.launch {
-            _showDriversOrConstructors.emit(
-                StandingEnum.Constructor
-            )
-        }
     }
 
     fun retryApiCall() {

@@ -47,7 +47,6 @@ import com.example.motorsportstats.data.f1.Driver
 import com.example.motorsportstats.data.f1.circuit.Circuit
 import com.example.motorsportstats.data.f1.circuit.Location
 import com.example.motorsportstats.data.f1.race.Race
-import com.example.motorsportstats.data.f1.standings.StandingEnum
 import com.example.motorsportstats.navigation.MotorsportStatsScreen
 import com.example.motorsportstats.ui.theme.ImageSize
 import com.example.motorsportstats.ui.theme.MPadding
@@ -64,7 +63,6 @@ fun HomeScreen(
 ){
     val viewModel = hiltViewModel<HomeScreenViewModel>()
     LaunchedEffect(Unit) { viewModel.load() }
-    val showDriversOrConstructors by viewModel.showDriversOrConstructors.collectAsState()
     val lastRaceResults by viewModel.lastRace.collectAsState()
     val constructorStandings by viewModel.constructorStandings.collectAsState()
     val driverStandings by viewModel.driverStandings.collectAsState()
@@ -88,24 +86,7 @@ fun HomeScreen(
                 )
             }
             if(!(driverStandings.isEmpty() || constructorStandings.isEmpty())){
-                Standings(
-                    onNavigate = onNavigate,
-                    showDriversOrConstructors = showDriversOrConstructors,
-                    roundNumber = lastRaceResults.round,
-                    driverStandings = driverStandings,
-                    constructorStandings = constructorStandings,
-                    showDrivers = {
-                        if(showDriversOrConstructors != StandingEnum.Driver){
-                            viewModel.showDrivers()
-                        }
-                    },
-                    showConstructors = {
-                        if(showDriversOrConstructors != StandingEnum.Constructor){
-                            viewModel.showConstructors()
-                        }
-                    },
-                    showRounds = true
-                )
+                Standings(onNavigate, driverStandings, constructorStandings, round = lastRaceResults.round)
             }
         }
     }

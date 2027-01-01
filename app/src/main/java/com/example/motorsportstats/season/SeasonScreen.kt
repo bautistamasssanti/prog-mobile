@@ -65,7 +65,6 @@ import com.example.motorsportstats.data.f1.circuit.Circuit
 import com.example.motorsportstats.data.f1.circuit.Location
 import com.example.motorsportstats.data.f1.standings.ConstructorStanding
 import com.example.motorsportstats.data.f1.standings.DriverStanding
-import com.example.motorsportstats.data.f1.standings.StandingEnum
 import com.example.motorsportstats.data.f1.weekend.RaceWeekend
 import com.example.motorsportstats.data.f1.weekend.Session
 import com.example.motorsportstats.functions.SeasonSummary
@@ -100,7 +99,6 @@ fun SeasonScreen(
     LaunchedEffect (key1 = season) {
         viewModel.getSeasonStandings(season)
     }
-    val showDriversOrConstructors by viewModel.showDriversOrConstructors.collectAsState()
     val driverStandings by viewModel.driverStandings.collectAsState()
     val constructorStandings by viewModel.constructorStandings.collectAsState()
     val isLoading by viewModel.loading.collectAsState()
@@ -139,24 +137,7 @@ fun SeasonScreen(
                 item {
                     // As tall as the screen, so the whole list can be used after scrolling past the cards
                     Box(modifier = Modifier.fillParentMaxHeight()) {
-                        Standings(
-                            onNavigate,
-                            showDriversOrConstructors,
-                            if (seasonRaceWeekends.isEmpty()) "" else seasonRaceWeekends.size.toString(),
-                            driverStandings,
-                            constructorStandings,
-                            showDrivers = {
-                                if(showDriversOrConstructors != StandingEnum.Driver){
-                                    viewModel.showDrivers()
-                                }
-                            },
-                            showConstructors = {
-                                if(showDriversOrConstructors != StandingEnum.Constructor){
-                                    viewModel.showConstructors()
-                                }
-                            },
-                            showRounds = false
-                        )
+                        Standings(onNavigate, driverStandings, constructorStandings)
                     }
                 }
             }

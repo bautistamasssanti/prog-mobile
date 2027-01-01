@@ -1,5 +1,6 @@
 package com.example.motorsportstats.seasonAnalysis
 
+import com.example.motorsportstats.components.standings.PointsBadge
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateBounds
 import androidx.compose.foundation.background
@@ -80,7 +81,6 @@ import com.example.motorsportstats.ui.theme.SPadding
 import com.example.motorsportstats.ui.theme.XXSLineWidth
 import com.example.motorsportstats.ui.theme.XSLineWidth
 import com.example.motorsportstats.ui.theme.XSRadius
-import com.example.motorsportstats.ui.theme.seaShell
 import com.example.motorsportstats.ui.theme.red400
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -353,16 +353,7 @@ internal fun StandingsCard(
                         textAlign = TextAlign.End,
                         modifier = Modifier.weight(0.18f),
                     )
-                    Text(
-                        text = points,
-                        color = seaShell,
-                        style = MaterialTheme.typography.titleSmall,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .weight(0.22f)
-                            .background(red400, RoundedCornerShape(MRadius))
-                            .padding(SPadding),
-                    )
+                    PointsBadge(points, Modifier.weight(0.22f), MaterialTheme.typography.titleSmall)
                 }
             } } }
         } }

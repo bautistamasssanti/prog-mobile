@@ -8,7 +8,6 @@ import com.example.motorsportstats.apiManager.ApiServiceImpl
 import com.example.motorsportstats.data.f1.Driver
 import com.example.motorsportstats.data.f1.standings.ConstructorStanding
 import com.example.motorsportstats.data.f1.standings.DriverStanding
-import com.example.motorsportstats.data.f1.standings.StandingEnum
 import com.example.motorsportstats.data.f1.weekend.RaceWeekend
 import com.example.motorsportstats.functions.getUrlEnd
 
@@ -30,9 +29,6 @@ class SeasonScreenViewModel @Inject constructor(
 ): ViewModel()  {
     private var _season = MutableStateFlow(0)
     val season = _season.asStateFlow()
-
-    private var _showDriversOrConstructors = MutableStateFlow(StandingEnum.Driver)
-    val showDriversOrConstructors: StateFlow<StandingEnum> = _showDriversOrConstructors.asStateFlow()
 
     private var _driverStandings = MutableStateFlow(listOf<DriverStanding>())
     val driverStandings: StateFlow<List<DriverStanding>> = _driverStandings.asStateFlow()
@@ -86,19 +82,4 @@ class SeasonScreenViewModel @Inject constructor(
 
     fun retryApiCall() = getSeasonStandings(_season.value)
 
-    fun showDrivers() {
-        viewModelScope.launch {
-            _showDriversOrConstructors.emit(
-                StandingEnum.Driver
-            )
-        }
-    }
-
-    fun showConstructors() {
-        viewModelScope.launch {
-            _showDriversOrConstructors.emit(
-                StandingEnum.Constructor
-            )
-        }
-    }
 }

@@ -64,7 +64,6 @@ import com.example.motorsportstats.data.f1.Driver
 import com.example.motorsportstats.data.f1.circuit.Circuit
 import com.example.motorsportstats.data.f1.circuit.Location
 import com.example.motorsportstats.data.f1.qualifying.QualifyingResult
-import com.example.motorsportstats.data.f1.standings.StandingEnum
 import com.example.motorsportstats.data.f1.weekend.RaceWeekend
 import com.example.motorsportstats.data.f1.weekend.Session
 import com.example.motorsportstats.data.f1.weekend.info.SessionWinnerInfo
@@ -111,7 +110,6 @@ fun RaceWeekendScreen(
     val showRaceStory by viewModel.showRaceStory.collectAsState()
     val constructorStandings by viewModel.constructorStandings.collectAsState()
     val driverStandings by viewModel.driverStandings.collectAsState()
-    val showDriversOrConstructors by viewModel.showDriversOrConstructors.collectAsState()
     val isLoading by viewModel.loading.collectAsState()
     val isRetry by viewModel.showRetry.collectAsState()
     val imageUrl by viewModel.imageUrl.collectAsState()
@@ -182,24 +180,7 @@ fun RaceWeekendScreen(
                                 .fillMaxWidth()
                                 .heightIn(max = XLListHeight)
                         ) {
-                            Standings(
-                                onNavigate = onNavigate,
-                                showDriversOrConstructors = showDriversOrConstructors,
-                                roundNumber = round.toString(),
-                                driverStandings = driverStandings,
-                                constructorStandings = constructorStandings,
-                                showDrivers = {
-                                    if(showDriversOrConstructors != StandingEnum.Driver){
-                                        viewModel.showDrivers()
-                                    }
-                                },
-                                showConstructors = {
-                                    if(showDriversOrConstructors != StandingEnum.Constructor){
-                                        viewModel.showConstructors()
-                                    }
-                                },
-                                showRounds = true
-                            )
+                            Standings(onNavigate, driverStandings, constructorStandings, round = round.toString())
                         }
                     }
                 }
