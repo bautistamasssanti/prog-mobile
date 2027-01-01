@@ -8,7 +8,7 @@ import com.example.motorsportstats.data.f1.season.TeamSeason
 import com.example.motorsportstats.data.f1.standings.ConstructorStanding
 
 private const val MIN_ROUNDS_FOR_HALVES = 6
-private val notStarted = setOf("W", "F") // withdrew and did not qualify
+internal val notStarted = setOf("W", "F") // withdrew and did not qualify
 
 /** Everything comes by round. The [standings] give the order and the official points. */
 fun getTeamSeasons(
@@ -18,7 +18,7 @@ fun getTeamSeasons(
     standings: List<ConstructorStanding>,
 ): SeasonTeams {
     val rounds = (results.keys + sprints.keys).sorted()
-    val gaps = qualifying.mapValues { getQualifyingGaps(it.value) }.filterValues { it.isNotEmpty() }
+    val gaps = qualifying.mapValues { race -> getQualifyingGaps(race.value) { it.Constructor.constructorId } }.filterValues { it.isNotEmpty() }
     val names = results.toSortedMap().values.flatten().associate { it.Constructor.constructorId to it.Constructor.name }
     val order = standings.map { it.Constructor.constructorId }.filter { it in names }
     return SeasonTeams(
@@ -32,7 +32,7 @@ fun getTeamSeasons(
 }
 
 private fun Map<Int, List<Result>>.of(team: String) = mapValues { race -> race.value.filter { it.Constructor.constructorId == team } }
-private fun List<Result>.total() = sumOf { it.points.toDoubleOrNull() ?: 0.0 }
+internal fun List<Result>.total() = sumOf { it.points.toDoubleOrNull() ?: 0.0 }
 
 private fun getTeamSeason(
     id: String,
@@ -44,7 +44,7 @@ private fun getTeamSeason(
     official: Double?,
 ): TeamSeason {
     val scored = rounds.associateWith { results[it].orEmpty().total() + sprints[it].orEmpty().total() }
-    val halves = if (rounds.size < MIN_ROUNDS_FOR_HALVES) null else rounds.take(rounds.size / 2) to rounds.drop(rounds.size / 2)
+    val halves = getHalves(rounds)
 
     // By car, because in the sixties two drivers could share one
     val started = results.values.map { race -> race.filter { it.positionText !in notStarted }.groupBy { it.number }.values }.filter { it.isNotEmpty() }
@@ -73,16 +73,19 @@ private fun getTeamSeason(
     )
 }
 
-private fun usual(gaps: Map<Int, Double>, rounds: List<Int>) = rounds.mapNotNull { gaps[it] }.takeIf { it.isNotEmpty() }?.let(::median)
+internal fun getHalves(rounds: List<Int>) =
+    if (rounds.size < MIN_ROUNDS_FOR_HALVES) null else rounds.take(rounds.size / 2) to rounds.drop(rounds.size / 2)
 
-/** The track gets faster from Q1 to Q3, so each team is compared with the best one in the same part. */
-private fun getQualifyingGaps(results: List<QualifyingResult>): Map<String, Double> {
+internal fun usual(gaps: Map<Int, Double>, rounds: List<Int>) = rounds.mapNotNull { gaps[it] }.takeIf { it.isNotEmpty() }?.let(::median)
+
+/** The track gets faster from Q1 to Q3, so each team or driver is compared with the best one in the same part. */
+internal fun getQualifyingGaps(results: List<QualifyingResult>, by: (QualifyingResult) -> String): Map<String, Double> {
     val gaps = mutableMapOf<String, Double>()
     for (part in listOf(QualifyingResult::Q3, QualifyingResult::Q2, QualifyingResult::Q1)) {
-        val best = results.groupBy { it.Constructor.constructorId }
-            .mapNotNull { (team, cars) -> cars.mapNotNull { car -> part(car)?.let(::lapSeconds) }.minOrNull()?.let { team to it } }
+        val best = results.groupBy(by)
+            .mapNotNull { (id, cars) -> cars.mapNotNull { car -> part(car)?.let(::lapSeconds) }.minOrNull()?.let { id to it } }
         val fastest = best.minOfOrNull { it.second } ?: continue
-        for ((team, time) in best) gaps.putIfAbsent(team, (time / fastest - 1) * 100)
+        for ((id, time) in best) gaps.putIfAbsent(id, (time / fastest - 1) * 100)
     }
     return gaps
 }

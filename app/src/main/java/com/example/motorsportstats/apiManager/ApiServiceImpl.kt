@@ -18,6 +18,7 @@ import com.example.motorsportstats.functions.fillMissingTimes
 import com.example.motorsportstats.functions.getRaceAnalysis
 import com.example.motorsportstats.functions.getRaceMap
 import com.example.motorsportstats.functions.getRaceStory
+import com.example.motorsportstats.functions.getSeasonStarts
 import com.example.motorsportstats.functions.getSessionResults
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -195,6 +196,23 @@ class ApiServiceImpl @Inject constructor(private val api: ApiService) {
         else fillMissingTimes(qualifying, orEmpty { getWeekendSessions(raceDate)["Qualifying"].orEmpty() })
         getRaceAnalysis(
             story, results, laps.await(), pits.await(), drivers.await().filter { it.sessionKey == race.sessionKey }, official, qualifyingLaps
+        )
+    }
+
+    /** The places each driver won in the first lap of each race, with the [dates] and [results] by round. Null before OpenF1. */
+    suspend fun getSeasonStarts(dates: Map<Int, LocalDate>, results: Map<Int, List<Result>>): Map<String, List<Int>>? = coroutineScope {
+        val last = dates.values.maxOrNull()?.takeIf { it.year >= FIRST_OPENF1_SEASON } ?: return@coroutineScope null
+        val stale = staleHeader(last)
+        val season = api.getOpenF1Sessions(last.year, stale)
+        val rounds = dates.entries.mapNotNull { (round, date) -> season.findRace(date)?.let { it.sessionKey to round } }.toMap()
+        if (rounds.isEmpty()) return@coroutineScope emptyMap()
+        val (from, to) = rounds.keys.min() to rounds.keys.max()
+        val laps = async { ifExists { api.getOpenF1SeasonLaps(2, from, to, stale) } }
+        val flags = async { ifExists { api.getOpenF1SeasonFlags("RED", 1, from, to, stale) } }
+        getSeasonStarts(
+            results = results,
+            secondLaps = laps.await().filter { it.sessionKey in rounds }.groupBy { rounds.getValue(it.sessionKey) },
+            stopped = flags.await().mapNotNull { rounds[it.sessionKey] }.toSet(),
         )
     }
 

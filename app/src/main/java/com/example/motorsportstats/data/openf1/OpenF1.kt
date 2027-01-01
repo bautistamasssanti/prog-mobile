@@ -52,6 +52,7 @@ data class OpenF1Message(
     val category: String?,
     val flag: String?,
     val message: String,
+    @SerializedName("session_key") val sessionKey: Int = 0,
 )
 
 data class OpenF1Weather(
@@ -70,6 +71,7 @@ data class OpenF1Lap(
     @SerializedName("duration_sector_2") val sector2: Double? = null,
     @SerializedName("duration_sector_3") val sector3: Double? = null,
     @SerializedName("is_pit_out_lap") val isPitOut: Boolean? = null,
+    @SerializedName("session_key") val sessionKey: Int = 0,
 )
 
 /** A new entry each time a driver changes position. */
