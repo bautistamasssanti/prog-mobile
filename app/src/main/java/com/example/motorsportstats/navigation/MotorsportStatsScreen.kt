@@ -10,6 +10,7 @@ enum class MotorsportStatsScreen {
     RaceWeekend,
     RaceMap,
     RaceAnalysis,
+    RaceReport,
     SeasonAnalysis,
     Circuit,
 }

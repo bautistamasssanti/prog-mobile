@@ -28,6 +28,12 @@ class PlaybackTest {
         assertTrue(playback.isPlaying)
     }
 
+    @Test fun `opened at a lap, it waits there`() {
+        val playback = Playback(1, 58).apply { openAt(57) }
+        assertEquals(57.0, playback.lap, 0.0)
+        assertFalse(playback.isPlaying)
+    }
+
     @Test fun `after a jump nothing is animated for a moment`() {
         val playback = Playback(26, 57)
         playback.jumpTo(3)

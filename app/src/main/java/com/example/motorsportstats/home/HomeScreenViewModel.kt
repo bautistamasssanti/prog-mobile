@@ -1,6 +1,10 @@
 package com.example.motorsportstats.home
 
 
+import kotlinx.coroutines.CancellationException
+import com.example.motorsportstats.functions.getRaceReport
+import com.example.motorsportstats.data.f1.weekend.RaceWeekend
+import com.example.motorsportstats.data.f1.race.RaceReport
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 
@@ -38,6 +42,10 @@ class HomeScreenViewModel @Inject constructor(
     private var _driverImageUrl = MutableStateFlow("")
     val driverImageUrl = _driverImageUrl.asStateFlow()
 
+    // Null while it is being written
+    private var _report = MutableStateFlow<RaceReport?>(null)
+    val report = _report.asStateFlow()
+
     private var _loading = MutableStateFlow(true)
     val loading = _loading.asStateFlow()
 
@@ -65,8 +73,19 @@ class HomeScreenViewModel @Inject constructor(
             } finally {
                 _loading.value = false
             }
-            val winner = _lastRace.value.Results.firstOrNull()?.Driver ?: return@launch
+            val race = _lastRace.value
+            val winner = race.Results.firstOrNull()?.Driver ?: return@launch
+            launch { _report.value = getReport(race) }
             apiServiceImpl.getWikipediaThumbnailUrl(getUrlEnd(winner.url))?.let { _driverImageUrl.value = it }
         }
+    }
+
+    /** If the whole one fails, the results are enough to tell who won. */
+    private suspend fun getReport(race: Race): RaceReport? = try {
+        apiServiceImpl.getRaceReport(race.season.toInt(), race.round.toInt())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        getRaceReport(RaceWeekend(race.season, race.round, race.url, race.raceName, race.Circuit, race.date), race.Results)
     }
 }

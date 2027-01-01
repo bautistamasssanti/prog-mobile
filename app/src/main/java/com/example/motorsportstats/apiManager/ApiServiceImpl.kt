@@ -1,5 +1,11 @@
 package com.example.motorsportstats.apiManager
 
+import com.example.motorsportstats.functions.shortNames
+import com.example.motorsportstats.functions.getRaceReport
+import com.example.motorsportstats.functions.getChampionshipChange
+import com.example.motorsportstats.functions.Ranked
+import com.example.motorsportstats.functions.ChampionshipChange
+import com.example.motorsportstats.data.f1.race.RaceReport
 import com.example.motorsportstats.data.f1.Constructor
 import com.example.motorsportstats.data.f1.Driver
 import com.example.motorsportstats.data.f1.Season
@@ -228,6 +234,46 @@ class ApiServiceImpl @Inject constructor(private val api: ApiService) {
         )
     }
 
+    /** Null without results. If any of the other requests fails, the report only tells less. */
+    suspend fun getRaceReport(season: Int, round: Int): RaceReport? = coroutineScope {
+        val calendar = getSeasonRaceWeekends(season)
+        val weekend = calendar.first { it.round == "$round" }
+        val results = getRaceResults(season, round).ifEmpty { return@coroutineScope null }
+        val date = LocalDate.parse(weekend.date)
+        val left = calendar.filter { it.round.toInt() > round }
+
+        suspend fun getChange(isTeams: Boolean, table: suspend (round: Int) -> List<Ranked>): ChampionshipChange? = orNull {
+            val before = if (round > 1) table(round - 1) else emptyList()
+            getChampionshipChange(before, table(round), season, isTeams, left.size, left.count { it.Sprint != null }, hadSprint = weekend.Sprint != null)
+        }
+        val drivers = async {
+            getChange(isTeams = false) { getRoundDriverStandings(season, it).ranked() }
+        }
+        val teams = async {
+            getChange(isTeams = true) { getRoundConstructorStandings(season, it).ranked() }
+        }
+        val wins = async { orNull { getWins(results.first().Driver.driverId) } }
+        // One after the other, because the map asks for the same data and finds it saved
+        val story = orNull { getRaceStory(date, results) }
+        val map = if (story == null) null else orNull { getRaceMap(date, results) }
+        getRaceReport(weekend, results, map, story?.rain.orEmpty(), wins.await(), drivers.await(), teams.await())
+    }
+
+    @JvmName("rankedDrivers")
+    private fun List<DriverStanding>.ranked(): List<Ranked> {
+        val names = map { it.Driver }.shortNames()
+        return mapNotNull { Ranked(it.Driver.driverId, names.getValue(it.Driver.driverId), it.positionText.toIntOrNull() ?: return@mapNotNull null, it.points.toDouble()) }
+    }
+
+    @JvmName("rankedTeams")
+    private fun List<ConstructorStanding>.ranked(): List<Ranked> =
+        mapNotNull { Ranked(it.Constructor.constructorId, it.Constructor.name, it.positionText.toIntOrNull() ?: return@mapNotNull null, it.points.toDouble()) }
+
+    private suspend fun getWins(driverId: String): List<LocalDate> = allPages { offset ->
+        val data = api.getDriverWins(driverId, LIMIT, offset).MRData
+        data.total.toInt() to data.RaceTable.Races.map { LocalDate.parse(it.date) }
+    }
+
     // The API only sorts from oldest to newest, so the total is needed to ask for the last ones
     suspend fun getDriverLastRaces(driverId: String, amount: Int): List<Race> {
         val total = api.getDriverResults(driverId, 1, 0).MRData.total.toInt()
@@ -242,13 +288,8 @@ class ApiServiceImpl @Inject constructor(private val api: ApiService) {
             ?: api.getConstructor(constructorId).MRData.ConstructorTable.Constructors.first().also(::remember)
 
     /** A missing photo never blocks a screen, so failures are null. */
-    suspend fun getWikipediaThumbnailUrl(title: String): String? = try {
-        if (title.isEmpty()) null else api.getWikipediaSummary(title).thumbnail?.source
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        null
-    }
+    suspend fun getWikipediaThumbnailUrl(title: String): String? =
+        orNull { if (title.isEmpty()) null else api.getWikipediaSummary(title).thumbnail?.source }
 
     private fun staleHeader(raceDate: LocalDate) =
         "max-stale=${maxStaleDays(raceDate, LocalDate.now(ZoneOffset.UTC)) * 24 * 60 * 60}"
@@ -267,13 +308,15 @@ class ApiServiceImpl @Inject constructor(private val api: ApiService) {
     }
 
     /** For data that can be missing without hiding the rest. */
-    private suspend fun <T> orEmpty(request: suspend () -> List<T>): List<T> = try {
+    private suspend fun <T> orNull(request: suspend () -> T): T? = try {
         request()
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        emptyList()
+        null
     }
+
+    private suspend fun <T> orEmpty(request: suspend () -> List<T>): List<T> = orNull(request).orEmpty()
 
     private fun remember(driver: Driver) { drivers[driver.driverId] = driver }
 

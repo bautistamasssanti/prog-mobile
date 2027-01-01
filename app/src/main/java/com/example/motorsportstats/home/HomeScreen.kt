@@ -1,8 +1,12 @@
 package com.example.motorsportstats.home
 
-import com.example.motorsportstats.data.f1.race.Result
+import com.example.motorsportstats.raceWeekend.ScreenLink
+import com.example.motorsportstats.raceReport.previewReport
+import com.example.motorsportstats.raceReport.summaryText
+import com.example.motorsportstats.raceReport.factText
+import com.example.motorsportstats.data.f1.race.RaceReport
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.getValue
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -13,12 +17,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
@@ -26,7 +27,6 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.ui.Alignment
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,8 +43,6 @@ import com.example.motorsportstats.components.commons.CircularLoader
 import com.example.motorsportstats.components.commons.RetryLoad
 import com.example.motorsportstats.components.sessionResults.previewResult
 import com.example.motorsportstats.components.standings.f1.Standings
-import com.example.motorsportstats.data.f1.Constructor
-import com.example.motorsportstats.data.f1.Driver
 import com.example.motorsportstats.data.f1.circuit.Circuit
 import com.example.motorsportstats.data.f1.circuit.Location
 import com.example.motorsportstats.data.f1.race.Race
@@ -69,6 +67,7 @@ fun HomeScreen(
     val isLoading by viewModel.loading.collectAsState()
     val isRetry by viewModel.showRetry.collectAsState()
     val lastWinnerImageUrl by viewModel.driverImageUrl.collectAsState()
+    val report by viewModel.report.collectAsState()
     Column (
         modifier = Modifier
             .fillMaxHeight()
@@ -82,6 +81,7 @@ fun HomeScreen(
                 LastRaceReport(
                     onNavigate = onNavigate,
                     race = lastRaceResults,
+                    report = report,
                     imageUrl = lastWinnerImageUrl
                 )
             }
@@ -93,18 +93,10 @@ fun HomeScreen(
 }
 
 @Composable
-private fun reportText(raceName: String, circuit: String, results: List<Result>): String {
-    val winner = results.first()
-    val won = stringResource(R.string.race_report, winner.Constructor.name, winner.Driver.givenName, winner.Driver.familyName, raceName, circuit)
-    if (results.size < 3) return won
-    val (second, third) = results.slice(1..2).map { it.Constructor.name to "${it.Driver.givenName} ${it.Driver.familyName}" }
-    return "$won\n" + stringResource(R.string.race_podium, second.first, second.second, third.first, third.second)
-}
-
-@Composable
 fun LastRaceReport(
     onNavigate: (String) -> Unit,
     race: Race,
+    report: RaceReport?, // null while it is being written
     imageUrl: String
 ) {
     Card (
@@ -128,13 +120,7 @@ fun LastRaceReport(
                 )
         ) {
             Text(
-                text = "${
-                    stringResource(R.string.latest)
-                } ${
-                    race.raceName
-                } ${
-                    stringResource(R.string.report).lowercase()
-                }",
+                text = stringResource(R.string.latest, race.raceName),
                 style = MaterialTheme.typography.titleLarge
             )
             HorizontalDivider(
@@ -174,31 +160,20 @@ fun LastRaceReport(
                     .fillMaxHeight(),
                 verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                Text(text = reportText(race.raceName, race.Circuit.circuitName, race.Results), style = MaterialTheme.typography.bodyMedium)
+                if (report == null) {
+                    CircularLoader()
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(SSpacing)) {
+                        Text(text = factText(report.headline), style = MaterialTheme.typography.titleLarge)
+                        Text(text = summaryText(report), style = MaterialTheme.typography.bodyMedium, maxLines = 5, overflow = TextOverflow.Ellipsis)
+                    }
+                }
                 Column {
                     HorizontalDivider(
                         thickness = XSLineWidth,
                         color = red400
                     )
-                    Row (
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(IntrinsicSize.Min)
-                            .clickable {
-                                onNavigate(MotorsportStatsScreen.RaceWeekend.name + "/${race.season.toInt()}/${race.round.toInt()}")
-                            }
-                    ){
-                        Text(
-                            text = stringResource(R.string.race_link),
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null
-                        )
-                    }
+                    ScreenLink(R.string.read_report) { onNavigate("${MotorsportStatsScreen.RaceReport.name}/${race.season}/${race.round}") }
                 }
             }
         }
@@ -230,6 +205,7 @@ fun LastRaceReportPreview() {
             time = "04:00:00Z",
             Results = List(3) { previewResult }
         ),
+        report = previewReport,
         imageUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/2024-08-25_Motorsport%2C_Formel_1%2C_Gro%C3%9Fer_Preis_der_Niederlande_2024_STP_3978_by_Stepro_%28cropped2%29.jpg/330px-2024-08-25_Motorsport%2C_Formel_1%2C_Gro%C3%9Fer_Preis_der_Niederlande_2024_STP_3978_by_Stepro_%28cropped2%29.jpg"
     )
 }

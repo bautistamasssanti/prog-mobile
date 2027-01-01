@@ -109,6 +109,14 @@ interface ApiService {
         @Query("offset") offset: Int
     ): RaceResultsResponse
 
+    /** The races that driver won. */
+    @GET("drivers/{driverId}/results/1/")
+    suspend fun getDriverWins(
+        @Path("driverId") driverId: String,
+        @Query("limit") limit: Int,
+        @Query("offset") offset: Int
+    ): RaceResultsResponse
+
     @GET("{year}/{round}/qualifying/")
     suspend fun getQualifyingResults(
         @Path("year") year: Int,

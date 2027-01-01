@@ -1,5 +1,6 @@
 package com.example.motorsportstats
 
+import java.util.Collections
 import com.example.motorsportstats.apiManager.ApiServiceImpl
 import com.example.motorsportstats.apiManager.createApiService
 import com.example.motorsportstats.apiManager.createHttpClient
@@ -29,7 +30,7 @@ class WeekendSessionsTest {
     @get:Rule val folder = TemporaryFolder()
     private val server = MockWebServer()
     private lateinit var api: ApiServiceImpl
-    private val asked = mutableListOf<String>()
+    private val asked = Collections.synchronizedList(mutableListOf<String>()) // the requests arrive in many threads
     private var broken = ""
     private var brokenCode = 404
     private var laps = "[]"

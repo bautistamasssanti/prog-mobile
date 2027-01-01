@@ -49,10 +49,11 @@ import com.example.motorsportstats.ui.theme.red400
 private const val LAST_SPEED_WITH_NOTICE = 2.0 // faster than this there is no time to read it
 private const val LONGEST_FRAME_SECONDS = 0.25
 
+/** With a [lap] it opens there, waiting. */
 @Composable
-fun RaceMapScreen(season: Int, round: Int) {
+fun RaceMapScreen(season: Int, round: Int, lap: Int? = null) {
     val viewModel = hiltViewModel<RaceMapViewModel>()
-    LaunchedEffect(season, round) { viewModel.load(season, round) }
+    LaunchedEffect(season, round) { viewModel.load(season, round, lap) }
     val race by viewModel.race.collectAsState()
     val showRetry by viewModel.showRetry.collectAsState()
 
@@ -61,7 +62,7 @@ fun RaceMapScreen(season: Int, round: Int) {
         PlayRace(played.playback)
         RaceMapContent(played.title, played.map, played.playback)
     } else if (showRetry) {
-        RetryLoad { viewModel.load(season, round) }
+        RetryLoad { viewModel.load(season, round, lap) }
     } else {
         CircularLoader()
     }

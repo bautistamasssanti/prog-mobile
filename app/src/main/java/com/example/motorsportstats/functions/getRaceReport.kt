@@ -33,7 +33,7 @@ fun getRaceReport(
     val grid = first.grid.toIntOrNull()?.takeIf { it > 0 }
     val gap = second?.Time?.time?.takeIf { it.startsWith("+") }?.drop(1)
     val leaders = map?.leaders().orEmpty()
-    val changes = map?.let { getLeaderChanges(it, leaders) }.orEmpty()
+    val changes = map?.let { getLeaderChanges(it, leaders, poleman = results.find { car -> car.grid == "1" }?.Driver?.familyName) }.orEmpty()
     val lapsLed = leaders.values.count { it == first.Driver.familyName }
 
     val facts = listOfNotNull(
@@ -89,11 +89,14 @@ private fun getFirstWin(winner: String, previousWins: List<LocalDate>, date: Loc
 private fun RaceMap.leaders(): Map<Int, String> =
     (firstLap..laps).mapNotNull { lap -> frameAt(lap + 0.999).rows.firstOrNull()?.let { lap to it.driver.name } }.toMap()
 
-private fun getLeaderChanges(map: RaceMap, leaders: Map<Int, String>): List<KeyMoment.NewLeader> =
-    leaders.entries.zipWithNext().filter { (before, after) -> before.value != after.value }.map { (_, after) ->
+/** From one lap to the next, and in the first one against the [poleman]. */
+private fun getLeaderChanges(map: RaceMap, leaders: Map<Int, String>, poleman: String?): List<KeyMoment.NewLeader> {
+    val atStart = mapOf(0 to poleman).takeIf { poleman != null && map.firstLap == 1 }.orEmpty()
+    return (atStart + leaders).entries.zipWithNext().filter { (before, after) -> before.value != after.value }.map { (_, after) ->
         val pass = map.overtakes.find { it.lap.toInt() == after.key && it.position == 1 && it.driver.name == after.value }
-        KeyMoment.NewLeader(after.key, after.value, pass?.passed?.name)
+        KeyMoment.NewLeader(after.key, after.value!!, pass?.passed?.name)
     }
+}
 
 private fun getIncidents(map: RaceMap, results: List<Result>, rain: List<IntRange>): List<KeyMoment> =
     map.flags.flatMap { (flag, laps) -> laps.map { KeyMoment.Flag(it.first, flag, it.last) } } +

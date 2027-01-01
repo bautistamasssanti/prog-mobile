@@ -12,7 +12,7 @@ Que el reporte cuente qué tuvo de especial cada carrera: un titular propio, un 
 | Parte | Contenido | Desde |
 |---|---|---|
 | Titular, foto del ganador y párrafo | La historia principal y las dos siguientes | 1950 |
-| In numbers | Los tres números más llamativos | 1950, con más opciones desde 2023 |
+| In numbers | Los tres primeros que se conozcan de esta lista: líderes, vueltas lideradas por el ganador, diferencia con el segundo, puesto de largada del ganador y autos que llegaron | 1950, con más opciones desde 2023 |
 | Key moments | Cambios de líder, autos de seguridad, bandera roja, lluvia y abandonos de quien iba entre los tres primeros. Tocar uno abre el mapa en esa vuelta | 2023 |
 | Up and down | Quién ganó y quién perdió más puestos | 1950 |
 | In the championship | Diferencia entre los dos primeros y cambios de puesto en pilotos y equipos | 1950; equipos, 1958 |
@@ -24,7 +24,7 @@ Se usa la primera regla que se cumple. Las dos siguientes que se cumplan van al 
 | | Regla | Texto |
 |---|---|---|
 | 1 | Se define el campeonato de pilotos | Antonelli is world champion |
-| 2 | El ganador toma la punta en pista en el último 10 % de la carrera | Verstappen wins it on lap 57 of 58 |
+| 2 | El ganador toma la punta en pista en el último 10 % de la carrera y termina esa vuelta adelante | Verstappen wins it on lap 57 of 58 |
 | 3 | Primera victoria, o la primera en dos años o más | Hamilton wins for the first time since 2021 |
 | 4 | Gana desde el séptimo puesto o más atrás | Verstappen wins from 17th on the grid |
 | 5 | Cambia el líder del campeonato de pilotos | Senna takes the championship lead |
@@ -86,7 +86,7 @@ Calculados aparte, con los datos reales:
 | Carrera | Titular |
 |---|---|
 | Abu Dabi 2026 | Verstappen wins it on lap 57 of 58 |
-| Las Vegas 2026 | Verstappen wins it on lap 47 of 50 |
+| Las Vegas 2026 | Verstappen wins by 0.639 s. La punta cambió de manos en pista decenas de veces, así que no hay un sobrepaso decisivo |
 | Ciudad de México 2026 | Antonelli is world champion, aunque ganó Verstappen |
 | Gran Bretaña 2024 | Hamilton wins for the first time since 2021 |
 | São Paulo 2024 | Verstappen wins from 17th on the grid |
@@ -94,7 +94,7 @@ Calculados aparte, con los datos reales:
 | Mónaco 2024 | Leclerc leads from start to finish |
 | Japón 2024 | Red Bull finish first and second |
 
-Además, Abu Dabi 2026: siete líderes, dos vueltas lideradas por el ganador, 1.672 s; Bearman de 14.º a 10.º, Hadjar de 1.º a 8.º; Norris pasa de quinto a cuarto y Hamilton de cuarto a quinto.
+Además, Abu Dabi 2026: seis líderes al final de alguna vuelta, dos vueltas lideradas por el ganador, 1.672 s; Bearman de 14.º a 10.º, Hadjar de 1.º a 8.º; Norris pasa de quinto a cuarto y Hamilton de cuarto a quinto.
 
 ## Pruebas
 - **Cálculo:** una por regla, el orden entre ellas, los valores de referencia, y una carrera sin datos de OpenF1.

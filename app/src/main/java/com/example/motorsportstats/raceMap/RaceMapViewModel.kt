@@ -14,8 +14,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /** A race on screen and the moment it is at. */
-class PlayedRace(val title: String, val map: RaceMap) {
-    val playback = Playback(map.firstLap, map.laps)
+class PlayedRace(val title: String, val map: RaceMap, lap: Int? = null) {
+    val playback = Playback(map.firstLap, map.laps).apply { if (lap != null) openAt(lap) }
 }
 
 @HiltViewModel
@@ -27,14 +27,14 @@ class RaceMapViewModel @Inject constructor(private val api: ApiServiceImpl) : Vi
     private val _showRetry = MutableStateFlow(false)
     val showRetry = _showRetry.asStateFlow()
 
-    fun load(season: Int, round: Int) {
+    fun load(season: Int, round: Int, lap: Int?) {
         if (_race.value != null) return // the phone was turned
         _showRetry.value = false
         viewModelScope.launch {
             try {
                 val weekend = api.getSeasonRaceWeekends(season).first { it.round == "$round" }
                 val map = api.getRaceMap(LocalDate.parse(weekend.date), api.getRaceResults(season, round))
-                _race.value = map?.let { PlayedRace("${weekend.raceName} $season", it) }
+                _race.value = map?.let { PlayedRace("${weekend.raceName} $season", it, lap) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

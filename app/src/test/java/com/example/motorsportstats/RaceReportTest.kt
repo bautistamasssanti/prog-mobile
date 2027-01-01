@@ -92,12 +92,15 @@ class RaceReportTest {
         val results = listOf(usual[0], usual[1], car("Cid", "R", 3, laps = 7), car("Dan", "R", 4, laps = 0))
         assertEquals(
             listOf(
-                KeyMoment.Flag(2, RaceFlag.RED, 2), KeyMoment.NewLeader(6, "Bob", "Cid"), KeyMoment.Retirement(7, "Cid", 2),
+                KeyMoment.NewLeader(1, "Cid", null), KeyMoment.Flag(2, RaceFlag.RED, 2), KeyMoment.NewLeader(6, "Bob", "Cid"), KeyMoment.Retirement(7, "Cid", 2),
                 KeyMoment.Flag(8, RaceFlag.SAFETY_CAR, 10), KeyMoment.Rain(12, 14), KeyMoment.NewLeader(15, "Ann", null),
             ),
             report(results, map, rain = listOf(12..14)).moments,
         )
     }
+
+    @Test fun `who takes the lead at the start is a moment too`() =
+        assertEquals(listOf(KeyMoment.NewLeader(1, "Ann", null)), report(map = map(1 to "Ann Bob Cid")).moments)
 
     @Test fun `the numbers depend on what is known`() {
         val map = map(1 to "Bob Ann Cid", 15 to "Ann Bob Cid")
