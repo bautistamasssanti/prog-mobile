@@ -158,7 +158,7 @@
     <string name="points_of">%1$s, %2$s points</string>
     <string name="halves_of">%1$s, first half %2$s, second half %3$s</string>
     <string name="qualifying_pace">Qualifying pace</string>
-    <string name="qualifying_pace_help">How much slower than the best, in the last part each team reached. Below, the usual gap of each half of the season.</string>
+    <string name="qualifying_pace_help">How much slower than the best, in the last part each one reached. Below, the usual gap of each half of the season.</string>
     <string name="touch_the_chart">Touch the chart to see each race</string>
     <string name="race_of_season">%1$d. %2$s</string>
     <string name="ahead_by">%1$s ahead by %2$s pts</string>

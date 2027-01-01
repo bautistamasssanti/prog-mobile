@@ -126,6 +126,13 @@ class DriverCardsTest {
         rule.onAllNodesWithContentDescription("Lawson: Never classified, out 2 times").assertCountEquals(2) // the line and the chart
     }
 
+    @Test fun a_teammate_on_screen_is_not_repeated_but_the_others_are() {
+        show { TeammatesCard(drivers, listOf(driver("Verstappen"), driver("Lawson")), hasQualifying = true) }
+        isThere("Verstappen vs Pérez")
+        rule.onNodeWithText("Verstappen vs Lawson").assertDoesNotExist()
+        rule.onNodeWithText("Lawson vs Verstappen").assertDoesNotExist()
+    }
+
     @Test fun two_teammates_have_only_the_head_to_head() {
         rule.setContent { Box(Modifier.width(390.dp)) { SeasonAnalysisContent(2024, AnalyzedSeason(previewTeams, previewDrivers, false)) {} } }
         rule.onNodeWithText("Drivers").performClick()

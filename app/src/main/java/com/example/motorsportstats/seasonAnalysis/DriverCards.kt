@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.motorsportstats.R
 import com.example.motorsportstats.data.f1.Constructor
@@ -45,7 +46,13 @@ internal fun DriverHighlightsCard(shown: List<DriverSeason>) {
             shown.forEachIndexed { index, driver ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
                     ColorKey(colors[index])
-                    Text(text = driver.name, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+                    Text(
+                        text = driver.name,
+                        style = MaterialTheme.typography.titleSmall,
+                        textAlign = TextAlign.Center,
+                        maxLines = if (' ' in driver.name) 2 else 1, // so a large text does not cut a surname in two
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     Text(text = driver.teams.joinToString(), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
                 }
             }
@@ -65,16 +72,18 @@ internal fun HeadToHeadCard(first: DriverSeason, second: DriverSeason, hasQualif
     }
 }
 
-/** Two teammates without any other one already have all of this in the head to head. */
-internal fun isOnlyTheirDuel(first: DriverSeason, second: DriverSeason) =
-    first.teammates.map { it.id } == listOf(second.id) && second.teammates.map { it.id } == listOf(first.id)
+/** Without the other one on screen if the head to head already says the same. */
+private fun DriverSeason.teammatesBesides(other: DriverSeason?) =
+    teammates.filter { it.id != other?.id || getDuel(this, other, it.rounds) != getDuel(this, other) }.take(MOST_TEAMMATES)
 
 @Composable
 internal fun TeammatesCard(all: List<DriverSeason>, shown: List<DriverSeason>, hasQualifying: Boolean) {
     val colors = comparedColors
+    val teammates = remember(shown) { shown.map { driver -> driver.teammatesBesides(shown.find { it != driver }) } }
+    if (shown.indices.all { teammates[it].isEmpty() && shown[it].teammates.isNotEmpty() }) return
     AnalysisCard(stringResource(R.string.against_teammate), stringResource(R.string.against_teammate_help)) {
         shown.forEachIndexed { index, driver ->
-            for (teammate in driver.teammates.take(MOST_TEAMMATES)) {
+            for (teammate in teammates[index]) {
                 val other = all.first { it.id == teammate.id }
                 Text(text = stringResource(R.string.duel_of, driver.name, other.name), style = MaterialTheme.typography.titleMedium)
                 DuelRows(driver, other, listOf(colors[index], otherColor), hasQualifying, teammate.rounds)

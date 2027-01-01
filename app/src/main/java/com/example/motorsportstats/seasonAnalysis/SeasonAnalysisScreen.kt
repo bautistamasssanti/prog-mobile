@@ -128,7 +128,7 @@ fun SeasonAnalysisContent(
                         else if (season.drivers.hasQualifying) QualifyingPaceCard(season.drivers.rounds, shown, chosen)
                         val (first, second) = comparedDrivers.first to comparedDrivers.second
                         if (first != second) HeadToHeadCard(first, second, season.drivers.hasQualifying)
-                        if (!isOnlyTheirDuel(first, second)) TeammatesCard(drivers, shown, season.drivers.hasQualifying)
+                        TeammatesCard(drivers, shown, season.drivers.hasQualifying)
                         PlacesGainedCard(shown, starts, onRetryStarts)
                         ResultsCard(shown)
                     }

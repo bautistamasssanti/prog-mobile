@@ -51,7 +51,7 @@ Las dos últimas no aparecen cuando no aparece "Qualifying pace".
 
 - Lo mismo que Head to head, de cada elegido contra quien corrió en su mismo equipo **en esa misma carrera**. Es la comparación más justa, porque tienen el mismo auto.
 - Con varios compañeros, uno por uno, primero con quien más corrió, hasta tres. Leclerc 2024: Sainz y Bearman.
-- Si los dos elegidos son compañeros y ninguno tuvo otro, la tarjeta no aparece: repetiría Head to head.
+- Si los dos elegidos son compañeros, su duelo no se repite acá cuando da lo mismo que Head to head. Si ninguno tuvo otro compañero, la tarjeta no aparece.
 - Un piloto sin compañero lo dice.
 
 ### 6. Places gained
