@@ -1,5 +1,8 @@
 package com.example.motorsportstats.raceWeekend
 
+import java.time.Instant
+import com.example.motorsportstats.functions.hasFinished
+import com.example.motorsportstats.data.notifications.NotificationSession
 import android.content.Context
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -15,10 +18,7 @@ import com.example.motorsportstats.data.f1.race.Result
 import com.example.motorsportstats.data.f1.standings.ConstructorStanding
 import com.example.motorsportstats.data.f1.standings.DriverStanding
 import com.example.motorsportstats.data.f1.standings.StandingEnum
-import com.example.motorsportstats.data.f1.weekend.OptionalSession
 import com.example.motorsportstats.data.f1.weekend.RaceWeekend
-import com.example.motorsportstats.data.f1.weekend.SessionState
-import com.example.motorsportstats.functions.adjustDateTime
 import com.example.motorsportstats.functions.fillMissingTimes
 import com.example.motorsportstats.functions.getConstructorRaceResults
 import com.example.motorsportstats.functions.getUrlEnd
@@ -26,7 +26,6 @@ import com.example.motorsportstats.R
 import com.example.motorsportstats.functions.Track
 import com.example.motorsportstats.functions.getTrack
 import com.example.motorsportstats.storage.Tracks
-import com.example.motorsportstats.functions.hasDateTimePassed
 import com.example.motorsportstats.storage.MotorsportStatsDatabase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -106,16 +105,6 @@ class RaceWeekendScreenViewModel @Inject constructor(
         fillMissingTimes(results, sessions["Qualifying"].orEmpty())
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    private var _showSessions = OptionalSession.entries.associateWith { MutableStateFlow(false) }
-    val showSessions = combine(_showSessions.values) {
-        statesArray -> OptionalSession.entries.zip(statesArray).toMap()
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, _showSessions.mapValues { false })
-
-    private var _sessionStates = SessionState.entries.associateWith { MutableStateFlow(false) }
-    val sessionStates = combine(_sessionStates.values) {
-            statesArray -> SessionState.entries.zip(statesArray).toMap()
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, _sessionStates.mapValues { false })
-
     private var _constructorStandings = MutableStateFlow(listOf<ConstructorStanding>())
     val constructorStandings = _constructorStandings.asStateFlow()
 
@@ -146,8 +135,6 @@ class RaceWeekendScreenViewModel @Inject constructor(
                 val calendar = apiServiceImpl.getSeasonRaceWeekends(year)
                 val raceWeekend = calendar.first { it.round == round.toString() }
                 _lastRoundOfSeason.value = calendar.size
-                setShows(raceWeekend)
-                setTimeStates(raceWeekend)
                 _track.value = getTrack(tracks.layoutsOf(raceWeekend.Circuit.circuitId), year, round, context.getString(R.string.since))
                 _raceWeekend.value = raceWeekend
             } catch (e: Exception) {
@@ -168,7 +155,7 @@ class RaceWeekendScreenViewModel @Inject constructor(
 
     // Extra data from another API: if it fails, the rest of the screen stays the same
     private suspend fun loadWeekendSessions() {
-        if (_sessionStates[SessionState.FREE_PRACTICE1_FINISHED]?.value != true) return
+        if (!hasFinished(NotificationSession.FREE_PRACTICE1)) return
         try {
             _weekendSessions.value = apiServiceImpl.getWeekendSessions(LocalDate.parse(_raceWeekend.value.date))
         } catch (e: CancellationException) {
@@ -193,11 +180,10 @@ class RaceWeekendScreenViewModel @Inject constructor(
         }
     }
 
-    // The offsets in setTimeStates are the shortest each session can last, so data may still be missing
     private suspend fun loadResults(year: Int, round: Int) = coroutineScope {
-        val raceFinished = _sessionStates[SessionState.RACE_FINISHED]?.value == true
-        val qualifyingFinished = _sessionStates[SessionState.QUALIFYING_FINISHED]?.value == true
-        val sprintFinished = _sessionStates[SessionState.SPRINT_FINISHED]?.value == true
+        val raceFinished = hasFinished(NotificationSession.RACE)
+        val qualifyingFinished = hasFinished(NotificationSession.QUALIFYING)
+        val sprintFinished = hasFinished(NotificationSession.SPRINT)
 
         _loadingResults.value = (raceFinished && (_raceResults.value.isEmpty() || _driverStandings.value.isEmpty())) ||
             (qualifyingFinished && _qualifyingResults.value.isEmpty()) ||
@@ -218,6 +204,8 @@ class RaceWeekendScreenViewModel @Inject constructor(
         _loadingResults.value = false
     }
 
+    private fun hasFinished(session: NotificationSession) = _raceWeekend.value.hasFinished(session, Instant.now())
+
     /** Returns false if it failed. Data already on screen stays there. */
     private suspend fun <T> load(target: MutableStateFlow<List<T>>, fetch: suspend () -> List<T>): Boolean = try {
         target.value = fetch()
@@ -227,58 +215,6 @@ class RaceWeekendScreenViewModel @Inject constructor(
     } catch (e: Exception) {
         if (target.value.isEmpty()) _showResultsRetry.value = true
         false
-    }
-
-    private fun setShows(raceWeekend: RaceWeekend) {
-        _showSessions[OptionalSession.FREE_PRACTICE1]?.value = raceWeekend.FirstPractice != null
-        _showSessions[OptionalSession.FREE_PRACTICE2]?.value = raceWeekend.SecondPractice != null
-        _showSessions[OptionalSession.FREE_PRACTICE3]?.value = raceWeekend.ThirdPractice != null
-        _showSessions[OptionalSession.SPRINT]?.value = raceWeekend.Sprint != null
-        _showSessions[OptionalSession.SPRINT_QUALIFYING]?.value = raceWeekend.SprintQualifying != null
-        _showSessions[OptionalSession.QUALIFYING]?.value = raceWeekend.Qualifying != null
-    }
-
-    private fun setTimeStates(raceWeekend: RaceWeekend) {
-        val raceOffset = 2
-        val qualifyingOffset = 1
-        val sprintOffset = 1
-        val freePracticeOffset = 1
-        _sessionStates[SessionState.RACE_STARTED]?.value = hasSessionPassed(date = raceWeekend.date, time = raceWeekend.time)
-        _sessionStates[SessionState.RACE_FINISHED]?.value = hasSessionPassed(date = raceWeekend.date, time = raceWeekend.time, offsetHours = raceOffset)
-        if (_showSessions[OptionalSession.QUALIFYING]?.value == true) {
-            _sessionStates[SessionState.QUALIFYING_STARTED]?.value = hasSessionPassed(date = raceWeekend.Qualifying?.date, time = raceWeekend.Qualifying?.time)
-            _sessionStates[SessionState.QUALIFYING_FINISHED]?.value = hasSessionPassed(date = raceWeekend.Qualifying?.date, time = raceWeekend.Qualifying?.time, offsetHours = qualifyingOffset)
-        }
-        if (_showSessions[OptionalSession.SPRINT]?.value == true) {
-            _sessionStates[SessionState.SPRINT_STARTED]?.value = hasSessionPassed(date = raceWeekend.Sprint?.date, time = raceWeekend.Sprint?.time)
-            _sessionStates[SessionState.SPRINT_FINISHED]?.value = hasSessionPassed(date = raceWeekend.Sprint?.date, time = raceWeekend.Sprint?.time, offsetHours = sprintOffset)
-        }
-        if (_showSessions[OptionalSession.SPRINT_QUALIFYING]?.value == true) {
-            _sessionStates[SessionState.SPRINT_QUALIFYING_STARTED]?.value = hasSessionPassed(date = raceWeekend.SprintQualifying?.date, time = raceWeekend.SprintQualifying?.time)
-            _sessionStates[SessionState.SPRINT_QUALIFYING_FINISHED]?.value = hasSessionPassed(date = raceWeekend.SprintQualifying?.date, time = raceWeekend.SprintQualifying?.time, offsetHours = sprintOffset)
-        }
-        if (_showSessions[OptionalSession.FREE_PRACTICE1]?.value == true) {
-            _sessionStates[SessionState.FREE_PRACTICE1_STARTED]?.value = hasSessionPassed(date = raceWeekend.FirstPractice?.date, time = raceWeekend.FirstPractice?.time)
-            _sessionStates[SessionState.FREE_PRACTICE1_FINISHED]?.value = hasSessionPassed(date = raceWeekend.FirstPractice?.date, time = raceWeekend.FirstPractice?.time, offsetHours = freePracticeOffset)
-        }
-        if (_showSessions[OptionalSession.FREE_PRACTICE2]?.value == true) {
-            _sessionStates[SessionState.FREE_PRACTICE2_STARTED]?.value = hasSessionPassed(date = raceWeekend.SecondPractice?.date, time = raceWeekend.SecondPractice?.time)
-            _sessionStates[SessionState.FREE_PRACTICE2_FINISHED]?.value = hasSessionPassed(date = raceWeekend.SecondPractice?.date, time = raceWeekend.SecondPractice?.time, offsetHours = freePracticeOffset)
-        }
-        if (_showSessions[OptionalSession.FREE_PRACTICE3]?.value == true) {
-            _sessionStates[SessionState.FREE_PRACTICE3_STARTED]?.value = hasSessionPassed(date = raceWeekend.ThirdPractice?.date, time = raceWeekend.ThirdPractice?.time)
-            _sessionStates[SessionState.FREE_PRACTICE3_FINISHED]?.value = hasSessionPassed(date = raceWeekend.ThirdPractice?.date, time = raceWeekend.ThirdPractice?.time, offsetHours = freePracticeOffset)
-        }
-    }
-
-    private fun hasSessionPassed(
-        date: String?,
-        time: String?,
-        offsetHours: Int = 0
-    ): Boolean {
-        val safeDate = date?.takeIf { it.isNotEmpty() } ?: "2000-01-01"
-        val safeTime = time?.takeIf { it.isNotEmpty() } ?: "00:00:00Z"
-        return hasDateTimePassed(adjustDateTime(safeDate, safeTime, offsetHours))
     }
 
     fun showDrivers() {

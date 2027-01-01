@@ -1,5 +1,11 @@
 package com.example.motorsportstats.raceWeekend
 
+import java.time.Instant
+import com.example.motorsportstats.data.f1.race.ConstructorResult
+import com.example.motorsportstats.data.f1.race.Result
+import com.example.motorsportstats.functions.sessions
+import com.example.motorsportstats.functions.isInProgress
+import com.example.motorsportstats.data.notifications.NotificationSession
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -59,11 +65,8 @@ import com.example.motorsportstats.data.f1.circuit.Circuit
 import com.example.motorsportstats.data.f1.circuit.Location
 import com.example.motorsportstats.data.f1.qualifying.QualifyingResult
 import com.example.motorsportstats.data.f1.standings.StandingEnum
-import com.example.motorsportstats.data.f1.weekend.OptionalSession
 import com.example.motorsportstats.data.f1.weekend.RaceWeekend
 import com.example.motorsportstats.data.f1.weekend.Session
-import com.example.motorsportstats.data.f1.weekend.SessionState
-import com.example.motorsportstats.data.f1.weekend.info.SessionStateInfo
 import com.example.motorsportstats.data.f1.weekend.info.SessionWinnerInfo
 import com.example.motorsportstats.functions.adjustDateTimeToDeviceTimeZoneString
 import com.example.motorsportstats.functions.Track
@@ -108,8 +111,6 @@ fun RaceWeekendScreen(
     val showRaceStory by viewModel.showRaceStory.collectAsState()
     val constructorStandings by viewModel.constructorStandings.collectAsState()
     val driverStandings by viewModel.driverStandings.collectAsState()
-    val showSessions by viewModel.showSessions.collectAsState()
-    val sessionStates by viewModel.sessionStates.collectAsState()
     val showDriversOrConstructors by viewModel.showDriversOrConstructors.collectAsState()
     val isLoading by viewModel.loading.collectAsState()
     val isRetry by viewModel.showRetry.collectAsState()
@@ -118,8 +119,7 @@ fun RaceWeekendScreen(
     val isLoadingResults by viewModel.loadingResults.collectAsState()
     val isResultsRetry by viewModel.showResultsRetry.collectAsState()
 
-    val showResults = raceResults.isNotEmpty() || constructorsRaceResults.isNotEmpty() ||
-            qualifyingResults.isNotEmpty() || sprintResults.isNotEmpty() || weekendSessions.isNotEmpty()
+    val resultPages = resultPages(raceResults, qualifyingResults, sprintResults, constructorsRaceResults, weekendSessions, onNavigate)
 
     val isFavorite = favoriteRaceWeekends.any { it.season == season && it.round == round }
 
@@ -154,8 +154,6 @@ fun RaceWeekendScreen(
                         poleMan = qualifyingResults.firstOrNull()?.Driver?.takeIf { it.driverId.isNotEmpty() },
                         sprintWinner = sprintResults.firstOrNull()?.Driver,
                         constructorWinner = constructorsRaceResults.firstOrNull()?.constructor,
-                        showSessions = showSessions,
-                        sessionStates = sessionStates,
                         isFavorite = isFavorite,
                         handleFavoriteToggle = { handleFavoriteToggle() },
                         imageUrl = imageUrl,
@@ -164,74 +162,8 @@ fun RaceWeekendScreen(
                         totalRounds = totalRounds
                     )
                 }
-                if (showResults) {
-                    item {
-                        Column (
-                            verticalArrangement = Arrangement.spacedBy(LSpacing)
-                        ){
-                            Column {
-                                Text(text = stringResource(R.string.sessions_results),
-                                    style = MaterialTheme.typography.titleLarge,
-                                )
-                                HorizontalDivider(
-                                    thickness = XSLineWidth,
-                                    color = red400
-                                )
-                            }
-                            Carousel(
-                                items = listOfNotNull(
-                                    if (raceResults.isNotEmpty()) {
-                                        {
-                                            RaceResults(
-                                                titleText = stringResource(R.string.feature_race),
-                                                results = raceResults,
-                                                onNavigate = onNavigate,
-                                            )
-                                        }
-                                    } else null,
-                                    if (qualifyingResults.isNotEmpty()) {
-                                        {
-                                            QualifyingSessionResults(
-                                                titleText = stringResource(R.string.qualifying),
-                                                results = qualifyingResults,
-                                                onNavigate = onNavigate,
-                                            )
-                                        }
-                                    } else null,
-                                    if (sprintResults.isNotEmpty()) {
-                                        {
-                                            RaceResults(
-                                                titleText = stringResource(R.string.sprint_race),
-                                                results = sprintResults,
-                                                onNavigate = onNavigate,
-                                            )
-                                        }
-                                    } else null,
-                                    if (constructorsRaceResults.isNotEmpty()) {
-                                        {
-                                            ConstructorResults(
-                                                results = constructorsRaceResults,
-                                                onNavigate = onNavigate,
-                                            )
-                                        }
-                                    } else null,
-                                    *weekendSessionPages(weekendSessions, onNavigate).toTypedArray(),
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = SPadding),
-                                pageSize = XLCardHeight,
-                                color = MaterialTheme.colorScheme.surface
-                            )
-                            if (weekendSessions.isNotEmpty()) {
-                                Text(
-                                    text = stringResource(R.string.openf1_credit),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    modifier = Modifier.padding(horizontal = SPadding)
-                                )
-                            }
-                        }
-                    }
+                if (resultPages.isNotEmpty()) {
+                    item { SessionsResults(resultPages, hasOpenF1Data = weekendSessions.isNotEmpty()) }
                 }
                 if (showRaceStory) {
                     item {
@@ -281,6 +213,45 @@ fun RaceWeekendScreen(
     }
 }
 
+/** A page for each session with results. */
+private fun resultPages(
+    race: List<Result>,
+    qualifying: List<QualifyingResult>,
+    sprint: List<Result>,
+    constructors: List<ConstructorResult>,
+    weekendSessions: Map<String, List<QualifyingResult>>,
+    onNavigate: (String) -> Unit,
+): List<@Composable () -> Unit> = buildList {
+    if (race.isNotEmpty()) add { RaceResults(stringResource(R.string.feature_race), race, onNavigate) }
+    if (qualifying.isNotEmpty()) add { QualifyingSessionResults(stringResource(R.string.qualifying), qualifying, onNavigate) }
+    if (sprint.isNotEmpty()) add { RaceResults(stringResource(R.string.sprint_race), sprint, onNavigate) }
+    if (constructors.isNotEmpty()) add { ConstructorResults(constructors, onNavigate) }
+    addAll(weekendSessionPages(weekendSessions, onNavigate))
+}
+
+@Composable
+private fun SessionsResults(pages: List<@Composable () -> Unit>, hasOpenF1Data: Boolean) {
+    Column(verticalArrangement = Arrangement.spacedBy(LSpacing)) {
+        Column {
+            Text(text = stringResource(R.string.sessions_results), style = MaterialTheme.typography.titleLarge)
+            HorizontalDivider(thickness = XSLineWidth, color = red400)
+        }
+        Carousel(
+            items = pages,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = SPadding),
+            pageSize = XLCardHeight,
+            color = MaterialTheme.colorScheme.surface
+        )
+        if (hasOpenF1Data) Text(
+            text = stringResource(R.string.openf1_credit),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(horizontal = SPadding)
+        )
+    }
+}
+
 /** From the last session to the first one, only the ones with results. */
 private fun weekendSessionPages(
     sessions: Map<String, List<QualifyingResult>>,
@@ -294,61 +265,26 @@ private fun weekendSessionPages(
     @Composable { QualifyingSessionResults(stringResource(title), sessions.getValue(name), onNavigate) }
 }
 
+/** In the order they are shown. */
+private val sessionNames = listOf(
+    NotificationSession.RACE to R.string.feature_race,
+    NotificationSession.QUALIFYING to R.string.qualifying,
+    NotificationSession.SPRINT to R.string.sprint_race,
+    NotificationSession.SPRINT_QUALIFYING to R.string.sprint_qualifying,
+    NotificationSession.FREE_PRACTICE1 to R.string.FP1,
+    NotificationSession.FREE_PRACTICE2 to R.string.FP2,
+    NotificationSession.FREE_PRACTICE3 to R.string.FP3,
+)
+
+/** Only the known ones. */
 @Composable
-fun RaceWeekendInfoCard(
-    raceWeekend: RaceWeekend,
-    totalRounds: Int = 7, //least amount of grand prix in a season till date
+private fun sessionWinners(
     raceWinner: Driver?,
-    poleMan: Driver?,
     sprintWinner: Driver?,
     constructorWinner: Constructor?,
-    showSessions: Map<OptionalSession, Boolean>,
-    sessionStates: Map<SessionState, Boolean>,
-    isFavorite: Boolean = false,
-    handleFavoriteToggle: () -> Unit,
-    imageUrl: String = "",
-    track: Track? = null,
-    onNavigate: (String) -> Unit
-) {
-    val sessionsInProgress: Map<String, SessionStateInfo> = mapOf(
-        stringResource(R.string.feature_race) to SessionStateInfo(
-            started = sessionStates[SessionState.RACE_STARTED] ?: false,
-            finished = sessionStates[SessionState.RACE_FINISHED] ?: false
-        ),
-        stringResource(R.string.qualifying) to SessionStateInfo(
-            started = sessionStates[SessionState.QUALIFYING_STARTED] ?: false,
-            finished = sessionStates[SessionState.QUALIFYING_FINISHED] ?: false
-        ),
-        stringResource(R.string.sprint_race) to SessionStateInfo(
-            started = sessionStates[SessionState.SPRINT_STARTED] ?: false,
-            finished = sessionStates[SessionState.SPRINT_FINISHED] ?: false
-        ),
-        stringResource(R.string.sprint_qualifying) to SessionStateInfo(
-            started = sessionStates[SessionState.SPRINT_QUALIFYING_STARTED] ?: false,
-            finished = sessionStates[SessionState.SPRINT_QUALIFYING_FINISHED] ?: false
-        ),
-        stringResource(R.string.FP1) to SessionStateInfo(
-            started = sessionStates[SessionState.FREE_PRACTICE1_STARTED] ?: false,
-            finished = sessionStates[SessionState.FREE_PRACTICE1_FINISHED] ?: false
-        ),
-        stringResource(R.string.FP2) to SessionStateInfo(
-            started = sessionStates[SessionState.FREE_PRACTICE2_STARTED] ?: false,
-            finished = sessionStates[SessionState.FREE_PRACTICE2_FINISHED] ?: false
-        ),
-        stringResource(R.string.FP3) to SessionStateInfo(
-            started = sessionStates[SessionState.FREE_PRACTICE3_STARTED] ?: false,
-            finished = sessionStates[SessionState.FREE_PRACTICE3_FINISHED] ?: false
-        )
-    )
-    val sessionInfoMap = mapOf(
-        OptionalSession.QUALIFYING to Triple(stringResource(R.string.qualifying), raceWeekend.Qualifying?.date, raceWeekend.Qualifying?.time),
-        OptionalSession.SPRINT to Triple(stringResource(R.string.sprint_race), raceWeekend.Sprint?.date, raceWeekend.Sprint?.time),
-        OptionalSession.SPRINT_QUALIFYING to Triple(stringResource(R.string.sprint_qualifying), raceWeekend.SprintQualifying?.date, raceWeekend.SprintQualifying?.time),
-        OptionalSession.FREE_PRACTICE1 to Triple(stringResource(R.string.FP1), raceWeekend.FirstPractice?.date, raceWeekend.FirstPractice?.time),
-        OptionalSession.FREE_PRACTICE2 to Triple(stringResource(R.string.FP2), raceWeekend.SecondPractice?.date, raceWeekend.SecondPractice?.time),
-        OptionalSession.FREE_PRACTICE3 to Triple(stringResource(R.string.FP3), raceWeekend.ThirdPractice?.date, raceWeekend.ThirdPractice?.time),
-    )
-    val sessionWinnersList = listOf(
+    poleMan: Driver?,
+): List<SessionWinnerInfo> {
+    return listOf(
         SessionWinnerInfo(
             sessionName = "${stringResource(R.string.feature_race)} ${stringResource(R.string.winner).lowercase(Locale.getDefault())}",
             driver = raceWinner
@@ -366,6 +302,23 @@ fun RaceWeekendInfoCard(
             driver = poleMan
         )
     ).filter { it.driver != null || it.constructor != null }
+}
+
+@Composable
+fun RaceWeekendInfoCard(
+    raceWeekend: RaceWeekend,
+    totalRounds: Int = 7, //least amount of grand prix in a season till date
+    raceWinner: Driver?,
+    poleMan: Driver?,
+    sprintWinner: Driver?,
+    constructorWinner: Constructor?,
+    isFavorite: Boolean = false,
+    handleFavoriteToggle: () -> Unit,
+    imageUrl: String = "",
+    track: Track? = null,
+    onNavigate: (String) -> Unit
+) {
+    val sessionWinnersList = sessionWinners(raceWinner, sprintWinner, constructorWinner, poleMan)
     Card (
         modifier = Modifier
             .fillMaxWidth()
@@ -399,12 +352,9 @@ fun RaceWeekendInfoCard(
                     style = MaterialTheme.typography.displaySmall,
                     textAlign = TextAlign.Center
                 )
-                sessionsInProgress.forEach { (sessionName, stateInfo) ->
-                    SessionInProgress(
-                        hasSessionStarted = stateInfo.started,
-                        hasSessionFinished = stateInfo.finished,
-                        sessionName = sessionName,
-                    )
+                val now = remember(raceWeekend) { Instant.now() }
+                for ((session, name) in sessionNames) {
+                    if (raceWeekend.isInProgress(session, now)) SessionInProgress(stringResource(name))
                 }
             }
             HorizontalDivider(
@@ -415,21 +365,10 @@ fun RaceWeekendInfoCard(
                 modifier = Modifier.padding(horizontal = MPadding),
                 verticalArrangement = Arrangement.spacedBy(MLSpacing),
             ){
-                SessionDate(
-                    sessionName = stringResource(R.string.feature_race),
-                    date = raceWeekend.date,
-                    time = raceWeekend.time,
-                )
-                sessionInfoMap.entries
-                    .filter { (session, _) -> showSessions[session] == true }
-                    .forEach { (_, sessionInfo) ->
-                        val (sessionName, date, time) = sessionInfo
-                        SessionDate(
-                            sessionName = sessionName,
-                            date = date,
-                            time = time,
-                        )
-                    }
+                val sessions = raceWeekend.sessions()
+                for ((session, name) in sessionNames) {
+                    sessions[session]?.let { SessionDate(stringResource(name), it.date, it.time) }
+                }
             }
             HorizontalDivider(
                 thickness = XSLineWidth,
@@ -489,20 +428,13 @@ fun RaceWeekendInfoCard(
 }
 
 @Composable
-fun SessionInProgress(
-    hasSessionStarted: Boolean,
-    hasSessionFinished: Boolean,
-    sessionName: String,
-    modifier: Modifier = Modifier
-) {
-    if (hasSessionStarted && !hasSessionFinished) {
-        Text(
-            text = "$sessionName ${stringResource(R.string.session_progress)}",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.secondary,
-            modifier = modifier
-        )
-    }
+fun SessionInProgress(sessionName: String, modifier: Modifier = Modifier) {
+    Text(
+        text = "$sessionName ${stringResource(R.string.session_progress)}",
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.secondary,
+        modifier = modifier
+    )
 }
 
 @Composable
@@ -837,30 +769,6 @@ fun RaceWeekendInfoCardPreview() {
             Sprint = null,
             SprintQualifying = null
         ),
-        showSessions = mapOf(
-            OptionalSession.FREE_PRACTICE1 to true,
-            OptionalSession.FREE_PRACTICE2 to true,
-            OptionalSession.FREE_PRACTICE3 to true,
-            OptionalSession.SPRINT to false,
-            OptionalSession.QUALIFYING to true,
-            OptionalSession.SPRINT_QUALIFYING to false
-        ),
-        sessionStates = mapOf(
-            SessionState.RACE_STARTED to true,
-            SessionState.RACE_FINISHED to false,
-            SessionState.SPRINT_STARTED to false,
-            SessionState.SPRINT_FINISHED to false,
-            SessionState.QUALIFYING_STARTED to true,
-            SessionState.QUALIFYING_FINISHED to true,
-            SessionState.FREE_PRACTICE1_STARTED to true,
-            SessionState.FREE_PRACTICE1_FINISHED to true,
-            SessionState.FREE_PRACTICE2_STARTED to true,
-            SessionState.FREE_PRACTICE2_FINISHED to true,
-            SessionState.FREE_PRACTICE3_STARTED to true,
-            SessionState.FREE_PRACTICE3_FINISHED to true,
-            SessionState.SPRINT_QUALIFYING_STARTED to true,
-            SessionState.SPRINT_QUALIFYING_FINISHED to true
-        ),
         isFavorite = false,
         handleFavoriteToggle = {},
         imageUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Monte_Carlo_Formula_1_track_map.svg/330px-Monte_Carlo_Formula_1_track_map.svg.png",
@@ -871,11 +779,7 @@ fun RaceWeekendInfoCardPreview() {
 @Preview(showBackground = true)
 @Composable
 fun SessionInProgressPreview() {
-    SessionInProgress(
-        hasSessionStarted = true,
-        hasSessionFinished = false,
-        sessionName = stringResource(R.string.feature_race)
-    )
+    SessionInProgress(stringResource(R.string.feature_race))
 }
 
 @Preview(showBackground = true)
