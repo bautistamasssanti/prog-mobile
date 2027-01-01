@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -26,6 +27,7 @@ import com.example.motorsportstats.functions.getDriverSeasons
 import com.example.motorsportstats.functions.getDuel
 import com.example.motorsportstats.raceAnalysis.AnalysisCard
 import com.example.motorsportstats.raceAnalysis.ColorKey
+import com.example.motorsportstats.raceAnalysis.decimals
 import com.example.motorsportstats.raceAnalysis.otherColor
 import com.example.motorsportstats.ui.theme.MSpacing
 import java.util.Locale
@@ -105,6 +107,64 @@ private fun DuelBar(@StringRes title: Int, @StringRes never: Int, names: List<St
     }
 }
 
+/** They come from another API, after the rest. */
+sealed interface SeasonStarts {
+    data object None : SeasonStarts // that API begins in 2023
+    data object Loading : SeasonStarts
+    data object Failed : SeasonStarts
+    class Ready(val places: Map<String, List<Int>>) : SeasonStarts // the ones won in each start, by driver
+}
+
+@Composable
+internal fun PlacesGainedCard(shown: List<DriverSeason>, starts: SeasonStarts, onRetry: () -> Unit) {
+    val colors = comparedColors
+    AnalysisCard(stringResource(R.string.places_gained_title)) {
+        if (starts != SeasonStarts.None) {
+            SectionTitle(R.string.at_the_start, R.string.at_the_start_help)
+            when (starts) {
+                is SeasonStarts.Ready -> shown.forEachIndexed { index, driver -> StartsOf(driver, starts.places[driver.id].orEmpty(), colors[index]) }
+                SeasonStarts.Failed -> {
+                    Text(text = stringResource(R.string.no_starts), style = MaterialTheme.typography.bodyMedium)
+                    RetryButton(onClick = onRetry)
+                }
+                else -> Text(text = stringResource(R.string.loading_starts), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        SectionTitle(R.string.to_the_finish, R.string.to_the_finish_help)
+        shown.forEachIndexed { index, driver -> AverageLine(driver, driver.gridToFinish, colors[index]) }
+    }
+}
+
+@Composable
+private fun SectionTitle(@StringRes title: Int, @StringRes help: Int) = Column {
+    Text(text = stringResource(title), style = MaterialTheme.typography.titleMedium)
+    Text(text = stringResource(help), style = MaterialTheme.typography.bodySmall)
+}
+
+@Composable
+private fun StartsOf(driver: DriverSeason, places: List<Int>, color: Color) {
+    AverageLine(driver, places.takeIf { it.isNotEmpty() }?.average(), color)
+    if (places.isEmpty()) return
+    SplitBar(
+        listOf(
+            Triple(R.string.places_won, places.count { it > 0 }, color),
+            Triple(R.string.places_kept, places.count { it == 0 }, shade(color, 1)),
+            Triple(R.string.places_lost_times, places.count { it < 0 }, otherColor.copy(alpha = 0.5f)),
+        ).map { (text, times, shade) -> Part(times.toDouble(), stringResource(text, times), shade) }
+    )
+    Text(text = pluralStringResource(R.plurals.starts_counted, places.size, places.size), style = MaterialTheme.typography.bodySmall)
+}
+
+@Composable
+private fun AverageLine(driver: DriverSeason, average: Double?, color: Color) {
+    val text = when {
+        average == null -> "–"
+        abs(average) < 0.005 -> decimals(0.0, 2)
+        else -> decimals(average, 2, sign = true)
+    }
+    EntryLine(driver, color, text, spoken = "${driver.name}, $text")
+}
+
 private val previewTeamOf = mapOf(
     "Norris" to "McLaren", "Piastri" to "McLaren", "Verstappen" to "Red Bull", "Pérez" to "Red Bull", "Lawson" to "Red Bull", "Leclerc" to "Ferrari",
 )
@@ -159,3 +219,13 @@ fun HeadToHeadCardPreview() = CardPreview { HeadToHeadCard(previewDrivers.driver
 @Preview(widthDp = 400)
 @Composable
 fun TeammatesCardPreview() = CardPreview { TeammatesCard(previewDrivers.drivers, previewDrivers.drivers.subList(1, 3), hasQualifying = true) }
+
+val previewStarts = SeasonStarts.Ready(mapOf("norris" to listOf(-1, 0, -1, 0, 1), "verstappen" to listOf(0, 1, 0, 1, 2)))
+
+@Preview(widthDp = 400)
+@Composable
+fun PlacesGainedCardPreview() = CardPreview { PlacesGainedCard(previewDrivers.drivers.take(2), previewStarts) {} }
+
+@Preview(widthDp = 400)
+@Composable
+fun PlacesGainedFailedPreview() = CardPreview { PlacesGainedCard(previewDrivers.drivers.take(2), SeasonStarts.Failed) {} }

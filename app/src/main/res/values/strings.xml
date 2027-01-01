@@ -190,6 +190,20 @@
     <string name="never_qualified_both">They never ran the same qualifying</string>
     <string name="usually_faster">%1$s was usually %2$s faster</string>
     <string name="no_teammate">%1$s had no teammate</string>
+    <string name="places_gained_title">Places gained</string>
+    <string name="at_the_start">At the start</string>
+    <string name="at_the_start_help">From the grid to the end of the first lap. It does not count starts from the pit lane, retirements in the first lap or races stopped in it.</string>
+    <string name="places_won">Won: %1$d</string>
+    <string name="places_kept">Kept: %1$d</string>
+    <string name="places_lost_times">Lost: %1$d</string>
+    <plurals name="starts_counted">
+        <item quantity="one">In %d start</item>
+        <item quantity="other">In %d starts</item>
+    </plurals>
+    <string name="loading_starts">Loading the starts…</string>
+    <string name="no_starts">The starts could not be loaded</string>
+    <string name="to_the_finish">From the grid to the finish</string>
+    <string name="to_the_finish_help">Average per race, only among the cars that finished</string>
     <string name="race_wins">Wins</string>
     <string name="podiums">Podiums</string>
     <string name="one_twos">First and second</string>

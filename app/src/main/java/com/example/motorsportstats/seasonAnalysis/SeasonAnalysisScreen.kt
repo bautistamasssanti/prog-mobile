@@ -46,10 +46,11 @@ fun SeasonAnalysisScreen(season: Int) {
     LaunchedEffect(season) { viewModel.load(season) }
     val analyzed by viewModel.season.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
+    val starts by viewModel.starts.collectAsState()
 
     val current = analyzed
     if (current != null) {
-        SeasonAnalysisContent(season, current, isLoading) { viewModel.retry(season) }
+        SeasonAnalysisContent(season, current, isLoading, starts, viewModel::retryStarts) { viewModel.retry(season) }
     } else if (isLoading) {
         CircularLoader()
     } else {
@@ -61,7 +62,14 @@ private enum class SeasonTab(@StringRes val title: Int) { TEAMS(R.string.teams),
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SeasonAnalysisContent(year: Int, season: AnalyzedSeason, isLoading: Boolean = false, onRetry: () -> Unit) {
+fun SeasonAnalysisContent(
+    year: Int,
+    season: AnalyzedSeason,
+    isLoading: Boolean = false,
+    starts: SeasonStarts = SeasonStarts.None,
+    onRetryStarts: () -> Unit = {},
+    onRetry: () -> Unit,
+) {
     var tab by rememberSaveable { mutableStateOf(SeasonTab.TEAMS) }
     val (teams, drivers) = season.teams.teams to season.drivers.drivers
     val comparedTeams = rememberCompared(teams) { it.id }
@@ -121,6 +129,7 @@ fun SeasonAnalysisContent(year: Int, season: AnalyzedSeason, isLoading: Boolean 
                         val (first, second) = comparedDrivers.first to comparedDrivers.second
                         if (first != second) HeadToHeadCard(first, second, season.drivers.hasQualifying)
                         if (!isOnlyTheirDuel(first, second)) TeammatesCard(drivers, shown, season.drivers.hasQualifying)
+                        PlacesGainedCard(shown, starts, onRetryStarts)
                     }
                 }
             }

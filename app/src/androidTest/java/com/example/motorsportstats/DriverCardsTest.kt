@@ -21,10 +21,14 @@ import androidx.compose.ui.unit.dp
 import com.example.motorsportstats.seasonAnalysis.AnalyzedSeason
 import com.example.motorsportstats.seasonAnalysis.DriverHighlightsCard
 import com.example.motorsportstats.seasonAnalysis.HeadToHeadCard
+import com.example.motorsportstats.seasonAnalysis.PlacesGainedCard
 import com.example.motorsportstats.seasonAnalysis.SeasonAnalysisContent
+import com.example.motorsportstats.seasonAnalysis.SeasonStarts
 import com.example.motorsportstats.seasonAnalysis.TeammatesCard
 import com.example.motorsportstats.seasonAnalysis.previewDrivers
+import com.example.motorsportstats.seasonAnalysis.previewStarts
 import com.example.motorsportstats.seasonAnalysis.previewTeams
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
@@ -69,6 +73,44 @@ class DriverCardsTest {
         isThere("Verstappen vs Pérez")
         isThere("Verstappen vs Lawson")
         isThere("Leclerc had no teammate")
+    }
+
+    private var retries = 0
+    private fun showPlaces(starts: SeasonStarts) = show { PlacesGainedCard(listOf(driver("Norris"), driver("Verstappen")), starts) { retries++ } }
+
+    @Test fun the_starts_and_the_way_to_the_finish() {
+        showPlaces(previewStarts)
+        rule.onNodeWithContentDescription("Norris, -0.20").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Verstappen, +0.80").assertIsDisplayed()
+        isThere("Won: 3")
+        isThere("Lost: 0")
+        rule.onAllNodesWithText("In 5 starts").assertCountEquals(2)
+        rule.onNodeWithContentDescription("Norris, -0.33").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun a_driver_without_starts_has_a_dash() {
+        showPlaces(SeasonStarts.Ready(emptyMap()))
+        rule.onNodeWithContentDescription("Norris, –").assertIsDisplayed()
+    }
+
+    @Test fun if_only_the_starts_fail_they_can_be_retried() {
+        showPlaces(SeasonStarts.Failed)
+        isThere("The starts could not be loaded")
+        rule.onNodeWithText("Retry").performClick()
+        assertEquals(1, retries)
+        isThere("From the grid to the finish")
+    }
+
+    @Test fun before_2023_there_is_only_the_way_to_the_finish() {
+        showPlaces(SeasonStarts.None)
+        rule.onNodeWithText("At the start").assertDoesNotExist()
+        isThere("From the grid to the finish")
+    }
+
+    @Test fun the_starts_load_after_the_rest() {
+        showPlaces(SeasonStarts.Loading)
+        isThere("Loading the starts…")
+        isThere("From the grid to the finish")
     }
 
     @Test fun two_teammates_have_only_the_head_to_head() {

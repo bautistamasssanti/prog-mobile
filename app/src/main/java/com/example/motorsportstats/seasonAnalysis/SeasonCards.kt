@@ -156,15 +156,22 @@ internal fun QualifyingPaceCard(rounds: List<Int>, shown: List<SeasonEntry>, cho
 internal fun MissingQualifyingCard(isLoading: Boolean, onRetry: () -> Unit) {
     AnalysisCard(stringResource(R.string.qualifying_pace)) {
         Text(text = stringResource(R.string.no_qualifying_times), style = MaterialTheme.typography.bodyMedium)
-        OutlinedButton(
-            onClick = onRetry,
-            enabled = !isLoading,
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-        ) {
-            Text(text = stringResource(R.string.retry))
-        }
+        RetryButton(isEnabled = !isLoading, onClick = onRetry)
     }
 }
+
+@Composable
+internal fun RetryButton(isEnabled: Boolean = true, onClick: () -> Unit) = OutlinedButton(
+    onClick = onClick,
+    enabled = isEnabled,
+    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+) {
+    Text(text = stringResource(R.string.retry))
+}
+
+@Preview
+@Composable
+fun RetryButtonPreview() = CardPreview { RetryButton {} }
 
 @Composable
 internal fun <T> HighlightRow(@StringRes title: Int, shown: List<T>, isLeastBest: Boolean = false, value: (T) -> Int) {
