@@ -1,5 +1,6 @@
 package com.example.motorsportstats.home
 
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,7 +25,6 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 
 import androidx.compose.ui.Modifier
@@ -40,15 +40,13 @@ import com.example.motorsportstats.R
 
 import com.example.motorsportstats.components.commons.CircularLoader
 import com.example.motorsportstats.components.commons.RetryLoad
+import com.example.motorsportstats.components.sessionResults.previewResult
 import com.example.motorsportstats.components.standings.f1.Standings
 import com.example.motorsportstats.data.f1.Constructor
 import com.example.motorsportstats.data.f1.Driver
 import com.example.motorsportstats.data.f1.circuit.Circuit
 import com.example.motorsportstats.data.f1.circuit.Location
-import com.example.motorsportstats.data.f1.race.FastestLap
 import com.example.motorsportstats.data.f1.race.Race
-import com.example.motorsportstats.data.f1.race.Result
-import com.example.motorsportstats.data.f1.race.Time
 import com.example.motorsportstats.data.f1.standings.StandingEnum
 import com.example.motorsportstats.navigation.MotorsportStatsScreen
 import com.example.motorsportstats.ui.theme.ImageSize
@@ -296,101 +294,7 @@ fun LastRaceReportPreview() {
             ),
             date = "2025-03-16",
             time = "04:00:00Z",
-            Results = listOf(
-                Result(
-                    number = "81",
-                    position = "1",
-                    positionText = "1",
-                    points = "25",
-                    Driver = Driver(
-                        driverId = "piastri",
-                        permanentNumber = "81",
-                        code = "PIA",
-                        url = "http://en.wikipedia.org/wiki/Oscar_Piastri",
-                        givenName = "Oscar",
-                        familyName = "Piastri",
-                        dateOfBirth = "2001-04-06",
-                        nationality = "Australian"
-                    ),
-                    Constructor = Constructor(
-                        constructorId = "mclaren",
-                        url = "http://en.wikipedia.org/wiki/McLaren",
-                        name = "McLaren",
-                        nationality = "British"
-                    ),
-                    grid = "4",
-                    laps = "57",
-                    status = "Finished",
-                    Time = Time(millis = "5331587", time = "1:28:51.587"),
-                    FastestLap = FastestLap(
-                        rank = "2",
-                        lap = "35",
-                        Time = Time(millis = null , time = "1:29.822")
-                    )
-                ),
-                Result(
-                    number = "4",
-                    position = "2",
-                    positionText = "2",
-                    points = "18",
-                    Driver = Driver(
-                        driverId = "norris",
-                        permanentNumber = "4",
-                        code = "NOR",
-                        url = "http://en.wikipedia.org/wiki/Lando_Norris",
-                        givenName = "Lando",
-                        familyName = "Norris",
-                        dateOfBirth = "1999-11-13",
-                        nationality = "British"
-                    ),
-                    Constructor = Constructor(
-                        constructorId = "mclaren",
-                        url = "http://en.wikipedia.org/wiki/McLaren",
-                        name = "McLaren",
-                        nationality = "British"
-                    ),
-                    grid = "2",
-                    laps = "57",
-                    status = "Finished",
-                    Time = Time(millis = "5336217", time = "+4.630"),
-                    FastestLap = FastestLap(
-                        rank = "1",
-                        lap = "36",
-                        Time = Time(millis = null , time = "1:29.746")
-                    )
-                ),
-                Result(
-                    number = "63",
-                    position = "3",
-                    positionText = "3",
-                    points = "15",
-                    Driver = Driver(
-                        driverId = "russell",
-                        permanentNumber = "63",
-                        code = "RUS",
-                        url = "http://en.wikipedia.org/wiki/George_Russell_(racing_driver)",
-                        givenName = "George",
-                        familyName = "Russell",
-                        dateOfBirth = "1998-02-15",
-                        nationality = "British"
-                    ),
-                    Constructor = Constructor(
-                        constructorId = "mercedes",
-                        url = "http://en.wikipedia.org/wiki/Mercedes-Benz_in_Formula_One",
-                        name = "Mercedes",
-                        nationality = "German"
-                    ),
-                    grid = "5",
-                    laps = "57",
-                    status = "Finished",
-                    Time = Time(millis = "5369231", time = "+37.644"),
-                    FastestLap = FastestLap(
-                        rank = "3",
-                        lap = "31",
-                        Time = Time(millis = null , time = "1:30.318")
-                    )
-                )
-            )
+            Results = List(3) { previewResult }
         ),
         imageUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/2024-08-25_Motorsport%2C_Formel_1%2C_Gro%C3%9Fer_Preis_der_Niederlande_2024_STP_3978_by_Stepro_%28cropped2%29.jpg/330px-2024-08-25_Motorsport%2C_Formel_1%2C_Gro%C3%9Fer_Preis_der_Niederlande_2024_STP_3978_by_Stepro_%28cropped2%29.jpg"
     )

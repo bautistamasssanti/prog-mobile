@@ -1,4 +1,3 @@
 <resources>
     <string name="base_f1_url">https://api.jolpi.ca/ergast/f1/</string>
-    <string name="flag_cdn_url">https://flagcdn.com/</string>
 </resources>
