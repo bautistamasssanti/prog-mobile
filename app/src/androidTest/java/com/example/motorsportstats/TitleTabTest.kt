@@ -46,7 +46,12 @@ class TitleTabTest {
         rule.onNodeWithText("Title").performClick()
         // It is calculated apart, and when it arrives it moves what is below
         val champions = hasText("champion with all", substring = true) or hasText("Champion by points system", substring = true)
-        rule.waitUntil(5_000) { rule.onAllNodes(champions).fetchSemanticsNodes().isNotEmpty() }
+        // Not waitUntil: it moves the animations from this thread while Android draws in its own, and sometimes they collide
+        val limit = System.currentTimeMillis() + 5_000
+        while (rule.onAllNodes(champions).fetchSemanticsNodes().isEmpty()) {
+            check(System.currentTimeMillis() < limit) { "The champions never arrived" }
+            Thread.sleep(20)
+        }
     }
 
     private fun copy(rounds: List<Int> = previewTitle.rounds, until: Int = 6, drivers: List<String>? = null) = TitleData(
@@ -69,7 +74,7 @@ class TitleTabTest {
         isSaid("Verstappen, 3 races: 1 to 3")
         isSaid("Norris, 3 races: 4 to 6")
         isSaid("2. Verstappen, 105 points")
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("Norris is champion with all 28 points systems").fetchSemanticsNodes().isNotEmpty() }
+        isThere("Norris is champion with all 28 points systems")
     }
 
     @Test fun the_table_says_the_team() {
