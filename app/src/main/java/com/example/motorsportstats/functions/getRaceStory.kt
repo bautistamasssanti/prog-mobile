@@ -102,7 +102,7 @@ private fun getFlags(messages: List<OpenF1Message>, total: Int): Map<RaceFlag, L
         val starting = when {
             message.flag == "RED" -> RaceFlag.RED
             isSafetyCar && "DEPLOYED" in message.message ->
-                if ("VIRTUAL" in message.message) RaceFlag.VIRTUAL_SAFETY_CAR else RaceFlag.SAFETY_CAR
+                if ("VIRTUAL" in message.message || "VSC" in message.message) RaceFlag.VIRTUAL_SAFETY_CAR else RaceFlag.SAFETY_CAR
             else -> null
         }
         val current = open
