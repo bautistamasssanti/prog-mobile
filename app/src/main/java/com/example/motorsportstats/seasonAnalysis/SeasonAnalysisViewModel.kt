@@ -8,6 +8,7 @@ import com.example.motorsportstats.apiManager.FIRST_OPENF1_SEASON
 import com.example.motorsportstats.data.f1.race.Result
 import com.example.motorsportstats.data.f1.season.SeasonDrivers
 import com.example.motorsportstats.data.f1.season.SeasonTeams
+import com.example.motorsportstats.functions.TitleData
 import com.example.motorsportstats.functions.getDriverSeasons
 import com.example.motorsportstats.functions.getTeamSeasons
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -23,6 +24,7 @@ import kotlinx.coroutines.launch
 class AnalyzedSeason(
     val teams: SeasonTeams,
     val drivers: SeasonDrivers,
+    val title: TitleData,
     val isQualifyingMissing: Boolean,
     val raceNames: Map<Int, String> = emptyMap(),
 )
@@ -102,8 +104,13 @@ class SeasonAnalysisViewModel @Inject constructor(private val api: ApiServiceImp
         val times = qualifying.await().orEmpty()
         val teams = getTeamSeasons(results.await(), sprints.await(), times, teamStandings.await())
         val drivers = getDriverSeasons(results.await(), sprints.await(), times, driverStandings.await())
+        val title = TitleData(
+            year, weekends.map { it.round.toInt() }, results.await(), sprints.await(),
+            roundWithoutTeams = weekends.find { it.Circuit.circuitId == "indianapolis" && year <= 1960 }?.round?.toInt(),
+            drivers.drivers, teams.teams,
+        )
         if (teams.teams.isEmpty() || drivers.drivers.isEmpty()) null else AnalyzedSeason(
-            teams, drivers, isQualifyingMissing = qualifying.await() == null, raceNames = weekends.associate { it.round.toInt() to it.raceName }
+            teams, drivers, title, isQualifyingMissing = qualifying.await() == null, raceNames = weekends.associate { it.round.toInt() to it.raceName }
         )
     }
 }

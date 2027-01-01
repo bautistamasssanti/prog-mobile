@@ -3,6 +3,7 @@ package com.example.motorsportstats
 import com.example.motorsportstats.data.f1.season.countedRaces
 import com.example.motorsportstats.data.f1.season.pointsSystemOf
 import com.example.motorsportstats.data.f1.season.pointsSystems
+import com.example.motorsportstats.seasonAnalysis.rangesText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -17,6 +18,12 @@ class PointsSystemTest {
         assertTrue(listOf(1982) + (1984..1990) in drivers)
         assertEquals((1950..2026).toSet(), drivers.flatten().toSet())
         assertEquals(1958, pointsSystems(isTeams = true, everyRace = false, lastYear = 2026).minOf { it.years.first() })
+    }
+
+    @Test fun `the years are written as ranges`() {
+        assertEquals("1982, 1984–1990", rangesText(listOf(1982) + (1984..1990), "–", 2026, "Since"))
+        assertEquals("2010–2013, Since 2025", rangesText((2010..2013) + listOf(2025, 2026), "–", 2026, "Since"))
+        assertEquals("4, 6 to 16", rangesText(listOf(4) + (6..16), " to "))
     }
 
     @Test fun `teams have their own rules`() {

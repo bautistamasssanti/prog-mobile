@@ -219,8 +219,11 @@ private val previewFinishes = listOf(
     listOf("Piastri", "Norris", "Verstappen", "Leclerc", "Lawson"), listOf("Norris", "Leclerc", "Verstappen", "Lawson"),
 )
 
+internal val previewResults = previewFinishes.withIndex()
+    .associate { (index, finished) -> index + 1 to previewRace(finished, previewGrids[index] - finished.toSet(), previewGrids[index]) }
+
 val previewDrivers = getDriverSeasons(
-    results = previewFinishes.withIndex().associate { (index, finished) -> index + 1 to previewRace(finished, previewGrids[index] - finished.toSet(), previewGrids[index]) },
+    results = previewResults,
     sprints = emptyMap(),
     qualifying = previewGrids.withIndex().associate { (index, grid) ->
         index + 1 to grid.mapIndexed { place, name ->
