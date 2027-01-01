@@ -1,5 +1,7 @@
 package com.example.motorsportstats.home
 
+import com.example.motorsportstats.data.f1.race.Result
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,7 +26,6 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 
 import androidx.compose.ui.Modifier
@@ -40,16 +41,13 @@ import com.example.motorsportstats.R
 
 import com.example.motorsportstats.components.commons.CircularLoader
 import com.example.motorsportstats.components.commons.RetryLoad
+import com.example.motorsportstats.components.sessionResults.previewResult
 import com.example.motorsportstats.components.standings.f1.Standings
 import com.example.motorsportstats.data.f1.Constructor
 import com.example.motorsportstats.data.f1.Driver
 import com.example.motorsportstats.data.f1.circuit.Circuit
 import com.example.motorsportstats.data.f1.circuit.Location
-import com.example.motorsportstats.data.f1.race.FastestLap
 import com.example.motorsportstats.data.f1.race.Race
-import com.example.motorsportstats.data.f1.race.Result
-import com.example.motorsportstats.data.f1.race.Time
-import com.example.motorsportstats.data.f1.standings.StandingEnum
 import com.example.motorsportstats.navigation.MotorsportStatsScreen
 import com.example.motorsportstats.ui.theme.ImageSize
 import com.example.motorsportstats.ui.theme.MPadding
@@ -57,7 +55,6 @@ import com.example.motorsportstats.ui.theme.MRadius
 import com.example.motorsportstats.ui.theme.SSpacing
 import com.example.motorsportstats.ui.theme.XSLineWidth
 import com.example.motorsportstats.ui.theme.red400
-import java.util.Locale
 
 
 @Composable
@@ -66,7 +63,6 @@ fun HomeScreen(
 ){
     val viewModel = hiltViewModel<HomeScreenViewModel>()
     LaunchedEffect(Unit) { viewModel.load() }
-    val showDriversOrConstructors by viewModel.showDriversOrConstructors.collectAsState()
     val lastRaceResults by viewModel.lastRace.collectAsState()
     val constructorStandings by viewModel.constructorStandings.collectAsState()
     val driverStandings by viewModel.driverStandings.collectAsState()
@@ -90,27 +86,19 @@ fun HomeScreen(
                 )
             }
             if(!(driverStandings.isEmpty() || constructorStandings.isEmpty())){
-                Standings(
-                    onNavigate = onNavigate,
-                    showDriversOrConstructors = showDriversOrConstructors,
-                    roundNumber = lastRaceResults.round,
-                    driverStandings = driverStandings,
-                    constructorStandings = constructorStandings,
-                    showDrivers = {
-                        if(showDriversOrConstructors != StandingEnum.Driver){
-                            viewModel.showDrivers()
-                        }
-                    },
-                    showConstructors = {
-                        if(showDriversOrConstructors != StandingEnum.Constructor){
-                            viewModel.showConstructors()
-                        }
-                    },
-                    showRounds = true
-                )
+                Standings(onNavigate, driverStandings, constructorStandings, round = lastRaceResults.round)
             }
         }
     }
+}
+
+@Composable
+private fun reportText(raceName: String, circuit: String, results: List<Result>): String {
+    val winner = results.first()
+    val won = stringResource(R.string.race_report, winner.Constructor.name, winner.Driver.givenName, winner.Driver.familyName, raceName, circuit)
+    if (results.size < 3) return won
+    val (second, third) = results.slice(1..2).map { it.Constructor.name to "${it.Driver.givenName} ${it.Driver.familyName}" }
+    return "$won\n" + stringResource(R.string.race_podium, second.first, second.second, third.first, third.second)
 }
 
 @Composable
@@ -186,63 +174,7 @@ fun LastRaceReport(
                     .fillMaxHeight(),
                 verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                Text(
-                    style = MaterialTheme.typography.bodyMedium,
-                    text = "${
-                        race.Results.first().Constructor.name.replaceFirstChar { it.titlecase() }
-                    } ${
-                        stringResource(R.string.f1_driver).lowercase(
-                            Locale.getDefault()
-                        )
-                    } ${
-                        race.Results.first().Driver.givenName.replaceFirstChar { it.titlecase() }
-                    } ${
-                        race.Results.first().Driver.familyName.replaceFirstChar { it.titlecase() }
-                    } ${
-                        stringResource(R.string.race_winner).lowercase(
-                            Locale.getDefault()
-                        )} ${
-                        race.raceName
-                    } ${
-                        stringResource(R.string.race_place).lowercase(
-                            Locale.getDefault()
-                        )
-                    } ${
-                        race.Circuit.circuitName
-                    }.${
-                        if (race.Results.size >= 3){
-                            "\n${
-                                stringResource(R.string.race_podium)
-                            } ${
-                                race.Results[1].Constructor.name.replaceFirstChar { it.titlecase() }
-                            } ${
-                                stringResource(R.string.driver).lowercase(
-                                    Locale.getDefault()
-                                )
-                            } ${
-                                race.Results[1].Driver.givenName.replaceFirstChar { it.titlecase() }
-                            } ${
-                                race.Results[1].Driver.familyName.replaceFirstChar { it.titlecase() }
-                            } ${
-                                stringResource(R.string.and).lowercase(
-                                    Locale.getDefault()
-                                )
-                            } ${
-                                race.Results[2].Constructor.name.replaceFirstChar { it.titlecase() }
-                            } ${
-                                stringResource(R.string.driver).lowercase(
-                                    Locale.getDefault()
-                                )
-                            } ${
-                                race.Results[2].Driver.givenName.replaceFirstChar { it.titlecase() }
-                            } ${
-                                race.Results[2].Driver.familyName.replaceFirstChar { it.titlecase() }
-                            }."
-                        } else {
-                            ""
-                        }
-                    }"
-                )
+                Text(text = reportText(race.raceName, race.Circuit.circuitName, race.Results), style = MaterialTheme.typography.bodyMedium)
                 Column {
                     HorizontalDivider(
                         thickness = XSLineWidth,
@@ -296,101 +228,7 @@ fun LastRaceReportPreview() {
             ),
             date = "2025-03-16",
             time = "04:00:00Z",
-            Results = listOf(
-                Result(
-                    number = "81",
-                    position = "1",
-                    positionText = "1",
-                    points = "25",
-                    Driver = Driver(
-                        driverId = "piastri",
-                        permanentNumber = "81",
-                        code = "PIA",
-                        url = "http://en.wikipedia.org/wiki/Oscar_Piastri",
-                        givenName = "Oscar",
-                        familyName = "Piastri",
-                        dateOfBirth = "2001-04-06",
-                        nationality = "Australian"
-                    ),
-                    Constructor = Constructor(
-                        constructorId = "mclaren",
-                        url = "http://en.wikipedia.org/wiki/McLaren",
-                        name = "McLaren",
-                        nationality = "British"
-                    ),
-                    grid = "4",
-                    laps = "57",
-                    status = "Finished",
-                    Time = Time(millis = "5331587", time = "1:28:51.587"),
-                    FastestLap = FastestLap(
-                        rank = "2",
-                        lap = "35",
-                        Time = Time(millis = null , time = "1:29.822")
-                    )
-                ),
-                Result(
-                    number = "4",
-                    position = "2",
-                    positionText = "2",
-                    points = "18",
-                    Driver = Driver(
-                        driverId = "norris",
-                        permanentNumber = "4",
-                        code = "NOR",
-                        url = "http://en.wikipedia.org/wiki/Lando_Norris",
-                        givenName = "Lando",
-                        familyName = "Norris",
-                        dateOfBirth = "1999-11-13",
-                        nationality = "British"
-                    ),
-                    Constructor = Constructor(
-                        constructorId = "mclaren",
-                        url = "http://en.wikipedia.org/wiki/McLaren",
-                        name = "McLaren",
-                        nationality = "British"
-                    ),
-                    grid = "2",
-                    laps = "57",
-                    status = "Finished",
-                    Time = Time(millis = "5336217", time = "+4.630"),
-                    FastestLap = FastestLap(
-                        rank = "1",
-                        lap = "36",
-                        Time = Time(millis = null , time = "1:29.746")
-                    )
-                ),
-                Result(
-                    number = "63",
-                    position = "3",
-                    positionText = "3",
-                    points = "15",
-                    Driver = Driver(
-                        driverId = "russell",
-                        permanentNumber = "63",
-                        code = "RUS",
-                        url = "http://en.wikipedia.org/wiki/George_Russell_(racing_driver)",
-                        givenName = "George",
-                        familyName = "Russell",
-                        dateOfBirth = "1998-02-15",
-                        nationality = "British"
-                    ),
-                    Constructor = Constructor(
-                        constructorId = "mercedes",
-                        url = "http://en.wikipedia.org/wiki/Mercedes-Benz_in_Formula_One",
-                        name = "Mercedes",
-                        nationality = "German"
-                    ),
-                    grid = "5",
-                    laps = "57",
-                    status = "Finished",
-                    Time = Time(millis = "5369231", time = "+37.644"),
-                    FastestLap = FastestLap(
-                        rank = "3",
-                        lap = "31",
-                        Time = Time(millis = null , time = "1:30.318")
-                    )
-                )
-            )
+            Results = List(3) { previewResult }
         ),
         imageUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/2024-08-25_Motorsport%2C_Formel_1%2C_Gro%C3%9Fer_Preis_der_Niederlande_2024_STP_3978_by_Stepro_%28cropped2%29.jpg/330px-2024-08-25_Motorsport%2C_Formel_1%2C_Gro%C3%9Fer_Preis_der_Niederlande_2024_STP_3978_by_Stepro_%28cropped2%29.jpg"
     )

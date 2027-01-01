@@ -8,7 +8,6 @@ import com.example.motorsportstats.apiManager.ApiServiceImpl
 import com.example.motorsportstats.data.f1.race.Race
 import com.example.motorsportstats.data.f1.standings.ConstructorStanding
 import com.example.motorsportstats.data.f1.standings.DriverStanding
-import com.example.motorsportstats.data.f1.standings.StandingEnum
 import com.example.motorsportstats.functions.getUrlEnd
 
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -27,9 +26,6 @@ import javax.inject.Inject
 class HomeScreenViewModel @Inject constructor(
     private val apiServiceImpl: ApiServiceImpl,
 ): ViewModel() {
-    private var _showDriversOrConstructors = MutableStateFlow(StandingEnum.Driver)
-    val showDriversOrConstructors: StateFlow<StandingEnum> = _showDriversOrConstructors.asStateFlow()
-
     private var _lastRace = MutableStateFlow(Race())
     val lastRace: StateFlow<Race> = _lastRace.asStateFlow()
 
@@ -49,22 +45,6 @@ class HomeScreenViewModel @Inject constructor(
     val showRetry = _showRetry.asStateFlow()
 
     fun retryApiCall() = load()
-
-    fun showDrivers() {
-        viewModelScope.launch {
-            _showDriversOrConstructors.emit(
-                StandingEnum.Driver
-            )
-        }
-    }
-
-    fun showConstructors() {
-        viewModelScope.launch {
-            _showDriversOrConstructors.emit(
-                StandingEnum.Constructor
-            )
-        }
-    }
 
     fun load() {
         viewModelScope.launch {

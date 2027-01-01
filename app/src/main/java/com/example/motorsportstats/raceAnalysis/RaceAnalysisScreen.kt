@@ -1,16 +1,7 @@
 package com.example.motorsportstats.raceAnalysis
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -18,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -29,14 +19,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.motorsportstats.R
 import com.example.motorsportstats.components.commons.CircularLoader
 import com.example.motorsportstats.components.commons.RetryLoad
-import com.example.motorsportstats.components.standings.f1.StandingsTabButton
 import com.example.motorsportstats.data.f1.race.RaceAnalysis
 import com.example.motorsportstats.ui.theme.MPadding
-import com.example.motorsportstats.ui.theme.MSpacing
 import com.example.motorsportstats.ui.theme.MotorsportStatsTheme
-import com.example.motorsportstats.ui.theme.SPadding
-import com.example.motorsportstats.ui.theme.XSLineWidth
-import com.example.motorsportstats.ui.theme.red400
 
 private enum class AnalysisTab(@StringRes val title: Int) { PACE(R.string.pace), RACE(R.string.race), QUALIFYING(R.string.qualifying) }
 
@@ -62,41 +47,17 @@ fun RaceAnalysisContent(title: String, analysis: RaceAnalysis) {
     var tab by rememberSaveable { mutableStateOf(AnalysisTab.PACE) }
     val compared = rememberCompared(analysis.drivers) { it.code }
 
-    BoxWithConstraints {
-        val isOnItsSide = maxWidth > maxHeight // there the title and the tabs would take half of the height, so they move too
-        val scroll = key(tab) { rememberScrollState() } // each tab begins at its top
-        Column(modifier = Modifier.fillMaxSize().then(if (isOnItsSide) Modifier.verticalScroll(scroll) else Modifier)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(MPadding),
-            )
-            HorizontalDivider(thickness = XSLineWidth, color = red400)
-            Row(modifier = Modifier.padding(MPadding)) {
-                for (option in AnalysisTab.entries) {
-                    StandingsTabButton(option == tab, { tab = option }, option.title, Modifier.weight(1f), sidePadding = SPadding)
-                }
-            }
-            Column(
-                modifier = Modifier
-                    .then(if (isOnItsSide) Modifier else Modifier.verticalScroll(scroll))
-                    .padding(vertical = MPadding),
-                verticalArrangement = Arrangement.spacedBy(MSpacing),
-            ) {
-                when (tab) {
-                    AnalysisTab.PACE -> PaceTab(analysis.drivers, compared)
-                    AnalysisTab.RACE -> RaceTab(analysis)
-                    AnalysisTab.QUALIFYING -> QualifyingTab(analysis, compared)
-                }
-                Text(
-                    text = stringResource(R.string.openf1_credit),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(horizontal = MPadding),
-                )
-            }
+    AnalysisPage(title, AnalysisTab.entries.map { it.title }, tab.ordinal, { tab = AnalysisTab.entries[it] }) {
+        when (tab) {
+            AnalysisTab.PACE -> PaceTab(analysis.drivers, compared)
+            AnalysisTab.RACE -> RaceTab(analysis)
+            AnalysisTab.QUALIFYING -> QualifyingTab(analysis, compared)
         }
+        Text(
+            text = stringResource(R.string.openf1_credit),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(horizontal = MPadding),
+        )
     }
 }
 

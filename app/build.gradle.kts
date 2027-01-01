@@ -43,9 +43,6 @@ android {
     buildFeatures {
         compose = true
     }
-    composeOptions {
-        kotlinCompilerExtensionVersion = "1.5.1"
-    }
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -76,8 +73,6 @@ dependencies {
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.gson)
 
-    implementation(libs.androidx.datastore.preferences)
-
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     kapt(libs.androidx.room.compiler)
@@ -86,7 +81,6 @@ dependencies {
 
     implementation(libs.androidx.biometric)
 
-    implementation(libs.firebase.auth.ktx)
     implementation(libs.google.firebase.auth.ktx)
 
     // Also add the dependencies for the Credential Manager libraries and specify their versions
@@ -94,7 +88,6 @@ dependencies {
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.googleid)
 
-    implementation(libs.accompanist.permissions)
 
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)

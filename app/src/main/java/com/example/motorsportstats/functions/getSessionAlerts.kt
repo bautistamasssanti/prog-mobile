@@ -15,16 +15,8 @@ private val BEFORE_SESSION = Duration.ofMinutes(15)
 /** The sessions still to alert. The races of today or later always come, even without a time, to know which ones are new. */
 fun getSessionAlerts(weekends: List<RaceWeekend>, now: Instant): List<SessionNotificationData> = weekends.flatMap { weekend ->
     val isRaceAhead = weekend.date >= now.atOffset(ZoneOffset.UTC).toLocalDate().toString()
-    listOf(
-        NotificationSession.FREE_PRACTICE1 to weekend.FirstPractice,
-        NotificationSession.FREE_PRACTICE2 to weekend.SecondPractice,
-        NotificationSession.FREE_PRACTICE3 to weekend.ThirdPractice,
-        NotificationSession.SPRINT_QUALIFYING to weekend.SprintQualifying,
-        NotificationSession.SPRINT to weekend.Sprint,
-        NotificationSession.QUALIFYING to weekend.Qualifying,
-        NotificationSession.RACE to Session(weekend.date, weekend.time.orEmpty()),
-    ).mapNotNull { (type, session) ->
-        val alertAt = session?.start()?.minus(BEFORE_SESSION)
+    weekend.sessions().mapNotNull { (type, session) ->
+        val alertAt = session.knownStart()?.minus(BEFORE_SESSION)
         val isAhead = if (type == NotificationSession.RACE) isRaceAhead else alertAt != null && alertAt > now
         if (!isAhead) null
         else SessionNotificationData(
@@ -45,7 +37,7 @@ fun getNewRaces(alerts: List<SessionNotificationData>, known: List<SessionNotifi
 }
 
 /** Null if the API does not have the time yet. */
-private fun Session.start(): Instant? = try {
+private fun Session.knownStart(): Instant? = try {
     Instant.parse("${date}T$time")
 } catch (e: DateTimeParseException) {
     null

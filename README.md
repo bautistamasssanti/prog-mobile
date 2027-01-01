@@ -36,7 +36,6 @@ The app is structured around three main navigation areas:
 *   **Networking:** [Retrofit](https://square.github.io/retrofit/) & [OkHttp](https://square.github.io/okhttp/)
 *   **Local Storage:**
     *   [Room Database](https://developer.android.com/training/data-storage/room) for caching favorites and notifications.
-    *   [DataStore](https://developer.android.com/topic/libraries/architecture/datastore) for user preferences.
 *   **Image Loading:** [Coil](https://coil-kt.github.io/coil/)
 *   **Async Operations:** Kotlin Coroutines & Flow
 
