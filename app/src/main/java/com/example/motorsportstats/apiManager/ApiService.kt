@@ -195,6 +195,24 @@ interface ApiService {
         @Header("Cache-Control") cacheControl: String
     ): List<OpenF1Lap>
 
+    // One lap of every car in all the sessions between two
+    @GET("https://api.openf1.org/v1/laps")
+    suspend fun getOpenF1SeasonLaps(
+        @Query("lap_number") lap: Int,
+        @Query("session_key>") from: Int, // becomes session_key>=
+        @Query("session_key<") to: Int,
+        @Header("Cache-Control") cacheControl: String
+    ): List<OpenF1Lap>
+
+    @GET("https://api.openf1.org/v1/race_control")
+    suspend fun getOpenF1SeasonFlags(
+        @Query("flag") flag: String,
+        @Query("lap_number") lap: Int,
+        @Query("session_key>") from: Int,
+        @Query("session_key<") to: Int,
+        @Header("Cache-Control") cacheControl: String
+    ): List<OpenF1Message>
+
     @GET("https://api.openf1.org/v1/position")
     suspend fun getOpenF1Positions(
         @Query("session_key") sessionKey: Int,
