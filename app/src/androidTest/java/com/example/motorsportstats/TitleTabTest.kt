@@ -44,6 +44,9 @@ class TitleTabTest {
             }
         }
         rule.onNodeWithText("Title").performClick()
+        // It is calculated apart, and when it arrives it moves what is below
+        val champions = hasText("champion with all", substring = true) or hasText("Champion by points system", substring = true)
+        rule.waitUntil(5_000) { rule.onAllNodes(champions).fetchSemanticsNodes().isNotEmpty() }
     }
 
     private fun copy(rounds: List<Int> = previewTitle.rounds, until: Int = 6, drivers: List<String>? = null) = TitleData(
