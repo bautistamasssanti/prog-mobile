@@ -166,6 +166,7 @@
     <string name="title_fight">Title fight</string>
     <string name="led_always">%1$s led from start to finish</string>
     <string name="leads_always">%1$s leads since the start</string>
+    <string name="led_at_the_last">%1$s took the lead in the last race</string>
     <string name="led_to_the_end">%1$s led from round %2$d to the end</string>
     <string name="leads_since">%1$s leads since round %2$d</string>
     <plurals name="leader_changes">

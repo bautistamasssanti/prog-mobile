@@ -225,6 +225,7 @@ internal fun TitleFightCard(data: TitleData, title: SeasonTitle, isOfficial: Boo
         val isFinished = last.round == data.rounds.last()
         Text(
             text = when {
+                isFinished && changes > 0 && since == last.round -> stringResource(R.string.led_at_the_last, last.leader)
                 changes > 0 -> stringResource(if (isFinished) R.string.led_to_the_end else R.string.leads_since, last.leader, since)
                 else -> stringResource(if (isFinished) R.string.led_always else R.string.leads_always, last.leader)
             },

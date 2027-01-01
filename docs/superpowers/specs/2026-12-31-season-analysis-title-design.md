@@ -20,7 +20,7 @@ Al encenderlo, los reglamentos que solo cambiaban en los descartes quedan iguale
 
 ### 1. Title fight
 
-- **El resumen, en texto:** "3 led the championship. The lead changed 5 times." y "Räikkönen led from round 17 to the end", o "Verstappen led from start to finish".
+- **El resumen, en texto:** "3 led the championship. The lead changed 5 times." y "Hawthorn led from round 7 to the end", "Räikkönen took the lead in the last race" o "Verstappen led from start to finish".
 - **Quién lideró cada fecha:** una fila por líder, con su nombre, cuántas fechas lideró y un casillero marcado por cada una. Va primero quien más lideró. Así se ve la alternancia sin depender de colores.
 - **La ventaja:** un gráfico con los puntos que el líder le sacaba al segundo después de cada carrera. Se toca como los otros: "17. Brazilian Grand Prix · Räikkönen leads Hamilton by 1 pts". La carrera elegida es la misma que en las otras pestañas.
 - Después de cada carrera se aplica la regla elegida a lo corrido hasta ahí, descartes incluidos.

@@ -105,6 +105,11 @@ class TitleTabTest {
         rule.onNodeWithText("led the championship", substring = true).assertDoesNotExist()
     }
 
+    @Test fun the_lead_taken_in_the_last_race() {
+        show(copy(rounds = (1..4).toList(), until = 4))
+        isThere("Norris took the lead in the last race")
+    }
+
     @Test fun another_official_champion() {
         show(copy(drivers = listOf("Verstappen", "Norris", "Leclerc", "Piastri", "Pérez", "Lawson")))
         isThere("Official champion: Verstappen")
