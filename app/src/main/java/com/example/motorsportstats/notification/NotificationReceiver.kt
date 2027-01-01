@@ -9,6 +9,7 @@ import androidx.core.app.NotificationCompat
 import com.example.motorsportstats.MainActivity
 import com.example.motorsportstats.R
 import com.example.motorsportstats.data.notifications.NotificationSession
+import com.example.motorsportstats.data.notifications.notificationId
 
 const val notificationChannelID = "f1_session_notification_channel"
 
@@ -51,7 +52,7 @@ class NotificationReceiver : BroadcastReceiver() {
         val notification = NotificationCompat.Builder(context, notificationChannelID)
             .setContentTitle(notificationContent.title)
             .setContentText(notificationContent.text)
-            .setSmallIcon(R.mipmap.launcher_round)
+            .setSmallIcon(R.mipmap.launcher_foreground)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_EVENT)
             .setContentIntent(pendingIntent)
@@ -60,7 +61,7 @@ class NotificationReceiver : BroadcastReceiver() {
             .build()
 
         val notificationManager = context.getSystemService(NotificationManager::class.java)
-        val notificationId = generateNotificationId(season, round, sessionTypeString)
+        val notificationId = notificationId(season, round, sessionTypeString)
         notificationManager.notify(notificationId, notification)
     }
 
@@ -101,10 +102,6 @@ class NotificationReceiver : BroadcastReceiver() {
                 text = "${context.getString(R.string.FP3_shortened)} ${context.getString(R.string.starts_in).lowercase()}",
             )
         }
-    }
-
-    private fun generateNotificationId(season: String, round: String, sessionType: String): Int {
-        return "${season}_${round}_${sessionType}".hashCode()
     }
 
     private data class NotificationContent(

@@ -70,7 +70,7 @@ private fun overrideLifetime(chain: Interceptor.Chain, today: LocalDate): Respon
  */
 private fun relaxWithoutRaces(chain: Interceptor.Chain, today: LocalDate): Response {
     val request = chain.request()
-    if (!isF1(request.url) || maxAgeSeconds(request.url, today.year) != null) return chain.proceed(request)
+    if (!isF1(request.url) || request.cacheControl.noCache || maxAgeSeconds(request.url, today.year) != null) return chain.proceed(request)
 
     val savedToday = request.newBuilder()
         .cacheControl(CacheControl.Builder().onlyIfCached().maxStale(1, TimeUnit.DAYS).build())

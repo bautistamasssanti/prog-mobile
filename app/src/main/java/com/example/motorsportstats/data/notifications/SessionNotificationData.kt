@@ -1,6 +1,6 @@
 package com.example.motorsportstats.data.notifications
 
-import com.example.motorsportstats.data.f1.weekend.Session
+import java.time.Instant
 
 data class SessionNotificationData(
     val raceName: String,
@@ -8,5 +8,9 @@ data class SessionNotificationData(
     val round: String,
     val circuitName: String,
     val notificationSessionType: NotificationSession,
-    val sessionDate: Session
-)
+    val alertAt: Instant? // null while the session has no time
+) {
+    val id: Int get() = notificationId(season, round, notificationSessionType.name)
+}
+
+fun notificationId(season: String, round: String, sessionType: String): Int = "${season}_${round}_$sessionType".hashCode()
