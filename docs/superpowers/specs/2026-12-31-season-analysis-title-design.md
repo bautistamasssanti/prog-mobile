@@ -20,11 +20,11 @@ Al encenderlo, los reglamentos que solo cambiaban en los descartes quedan iguale
 
 ### 1. Title fight
 
-- **El resumen, en texto:** "3 led the championship. The lead changed 4 times." y "Räikkönen led from round 17 to the end", o "Verstappen led from start to finish".
+- **El resumen, en texto:** "3 led the championship. The lead changed 5 times." y "Räikkönen led from round 17 to the end", o "Verstappen led from start to finish".
 - **Quién lideró cada fecha:** una fila por líder, con su nombre, cuántas fechas lideró y un casillero marcado por cada una. Va primero quien más lideró. Así se ve la alternancia sin depender de colores.
 - **La ventaja:** un gráfico con los puntos que el líder le sacaba al segundo después de cada carrera. Se toca como los otros: "17. Brazilian Grand Prix · Räikkönen leads Hamilton by 1 pts". La carrera elegida es la misma que en las otras pestañas.
 - Después de cada carrera se aplica la regla elegida a lo corrido hasta ahí, descartes incluidos.
-- Con igualdad de puntos lidera quien tiene más victorias; si siguen iguales, más segundos puestos, y así. Se aclara: "Level on points, Räikkönen ahead on results".
+- Con igualdad de puntos lidera quien tiene más victorias; si siguen iguales, más segundos puestos, y así, mirando solo lo corrido hasta esa fecha. Se aclara: "Level on points, Räikkönen ahead on results".
 - En "As it was" y sin el interruptor, si el líder final no es el campeón oficial, por una sanción, se avisa: "Official champion: Ferrari" (equipos, 2007).
 
 ### 2. Standings
@@ -101,7 +101,7 @@ No hay pedidos nuevos. Salen de los resultados, los sprints, el calendario y las
 
 ## Accesibilidad
 
-- Cada fila de líderes se lee como "Hamilton, 13 races: 4 to 16".
+- Cada fila de líderes se lee como "Hamilton, 12 races: 4, 6 to 16".
 - El gráfico se recorre carrera por carrera con el lector de pantalla, como los otros.
 - Controles de 48 dp. Modo claro y oscuro, letra al 150% y teléfono acostado.
 
@@ -118,9 +118,9 @@ No hay pedidos nuevos. Salen de los resultados, los sprints, el calendario y las
 |---|---|---|
 | 2026 | Antonelli 21, Russell 2 | 1 |
 | 2024 | Verstappen 24 | 0 |
-| 2007 | Hamilton 13, Räikkönen 3, Alonso 1 | 4 |
+| 2007 | Hamilton 12, Alonso 3, Räikkönen 2 | 5 |
 | 1988 | Prost 11, Senna 5 | 3 |
-| 1979 | Scheckter 10, Laffite 3, Villeneuve 2 | 2 |
+| 1979 | Scheckter 9, Laffite 4, Villeneuve 2 | 3 |
 | 1958 | Moss 5, Hawthorn 5, Musso 1 | 3 |
 
 **Con cuántos reglamentos gana cada uno**
