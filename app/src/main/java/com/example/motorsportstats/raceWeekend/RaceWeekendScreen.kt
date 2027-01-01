@@ -66,6 +66,7 @@ import com.example.motorsportstats.data.f1.weekend.SessionState
 import com.example.motorsportstats.data.f1.weekend.info.SessionStateInfo
 import com.example.motorsportstats.data.f1.weekend.info.SessionWinnerInfo
 import com.example.motorsportstats.functions.adjustDateTimeToDeviceTimeZoneString
+import com.example.motorsportstats.functions.Track
 import com.example.motorsportstats.functions.getSharpImageUrl
 import com.example.motorsportstats.navigation.MotorsportStatsScreen
 import com.example.motorsportstats.ui.theme.LRadius
@@ -113,6 +114,7 @@ fun RaceWeekendScreen(
     val isLoading by viewModel.loading.collectAsState()
     val isRetry by viewModel.showRetry.collectAsState()
     val imageUrl by viewModel.imageUrl.collectAsState()
+    val track by viewModel.track.collectAsState()
     val isLoadingResults by viewModel.loadingResults.collectAsState()
     val isResultsRetry by viewModel.showResultsRetry.collectAsState()
 
@@ -157,6 +159,7 @@ fun RaceWeekendScreen(
                         isFavorite = isFavorite,
                         handleFavoriteToggle = { handleFavoriteToggle() },
                         imageUrl = imageUrl,
+                        track = track,
                         onNavigate = onNavigate,
                         totalRounds = totalRounds
                     )
@@ -304,6 +307,7 @@ fun RaceWeekendInfoCard(
     isFavorite: Boolean = false,
     handleFavoriteToggle: () -> Unit,
     imageUrl: String = "",
+    track: Track? = null,
     onNavigate: (String) -> Unit
 ) {
     val sessionsInProgress: Map<String, SessionStateInfo> = mapOf(
@@ -385,7 +389,8 @@ fun RaceWeekendInfoCard(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                CircuitMap(
+                if (track != null) TrackDrawing(track, raceWeekend.Circuit.circuitName)
+                else CircuitMap(
                     imageUrl = imageUrl,
                     circuitName = raceWeekend.Circuit.circuitName,
                 )
@@ -471,6 +476,12 @@ fun RaceWeekendInfoCard(
                 isFavorite = isFavorite,
                 handleFavorite = handleFavoriteToggle,
                 onNavigate = onNavigate
+            )
+            if (track != null) Text(
+                text = stringResource(R.string.track_credit),
+                color = MaterialTheme.colorScheme.secondary,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(horizontal = MPadding),
             )
             Spacer(modifier = Modifier.height(SSpacing))
         }

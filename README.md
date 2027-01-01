@@ -63,6 +63,11 @@ C -->|Returns JSON| B
 2.  **Extraction:** It parses the JSON response to find the `thumbnail` object and extracts the `source` URL.
 3.  **Display:** This URL is passed to a Coil `SubcomposeAsyncImage` composable to fetch and display the image.
 
+### Track Layouts
+Each race weekend shows the layout of its own season. The drawings come from [f1-circuits-svg](https://github.com/julesr0y/f1-circuits-svg) by julesr0y, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); their coordinates were rounded. They are stored in `app/src/main/assets/tracks.json`.
+
+When a layout changes or there is a new circuit, run `python tools/update_tracks.py`. It checks that every race has exactly one layout, and writes nothing if one does not.
+
 ## Getting Started
 
 ### Prerequisites
