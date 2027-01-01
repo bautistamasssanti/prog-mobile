@@ -71,6 +71,7 @@ fun WinnersSheet(
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.padding(horizontal = LPadding),
         )
+        HorizontalDivider(thickness = XSLineWidth, color = red400, modifier = Modifier.padding(horizontal = LPadding))
         WinnerCards(winners, loadPhoto, onOpenDriver)
     }
 }

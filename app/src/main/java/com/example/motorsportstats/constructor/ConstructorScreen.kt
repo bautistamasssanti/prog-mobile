@@ -38,6 +38,12 @@ import com.example.motorsportstats.components.commons.RetryLoad
 import com.example.motorsportstats.data.f1.Constructor
 import com.example.motorsportstats.ui.theme.LRadius
 import com.example.motorsportstats.ui.theme.MPadding
+import androidx.compose.foundation.background
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.example.motorsportstats.ui.theme.seaShell
+import com.example.motorsportstats.ui.theme.LPadding
 import com.example.motorsportstats.ui.theme.SPadding
 import com.example.motorsportstats.ui.theme.SSpacing
 import com.example.motorsportstats.ui.theme.XLPadding
@@ -122,7 +128,8 @@ fun ConstructorCard(
             ,
             verticalArrangement = Arrangement.spacedBy(SSpacing),
         ){
-            if(imageUrl.isNotEmpty()) {
+            var isMissing by remember(imageUrl) { mutableStateOf(false) }
+            if(imageUrl.isNotEmpty() && !isMissing) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth(),
@@ -135,10 +142,14 @@ fun ConstructorCard(
                         loading = {
                             CircularLoader()
                         },
+                        onError = { isMissing = true },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(XLPadding)
-                            .clip(RoundedCornerShape(topStart = LRadius, topEnd = LRadius)),
+                            .padding(vertical = MPadding)
+                            .clip(RoundedCornerShape(LRadius))
+                            // Most of the logos have black letters, so the panel is light in dark mode too
+                            .background(seaShell)
+                            .padding(LPadding),
                     )
                     HorizontalDivider(
                         thickness = XSLineWidth,

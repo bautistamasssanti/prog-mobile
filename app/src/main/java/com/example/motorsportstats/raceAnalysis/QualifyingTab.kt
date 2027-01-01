@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,6 +36,9 @@ import com.example.motorsportstats.ui.theme.MotorsportStatsTheme
 import com.example.motorsportstats.ui.theme.SRadius
 import com.example.motorsportstats.ui.theme.SSpacing
 import com.example.motorsportstats.ui.theme.purple
+import com.example.motorsportstats.ui.theme.red400
+import com.example.motorsportstats.ui.theme.XSLineWidth
+import com.example.motorsportstats.ui.theme.XXSLineWidth
 import kotlin.math.abs
 
 @Composable
@@ -110,8 +114,14 @@ private fun SectorTable(qualifying: List<QualifyingLap>) {
         }
         for ((part, laps) in qualifying.groupBy { it.part }) {
             // Who ran Q3 is before the others, even if its lap was slower than one of Q2
-            Text(text = part, style = MaterialTheme.typography.bodySmall, modifier = Modifier.semantics { heading() })
-            for (lap in laps) SectorRow(lap, best, qualifying.first())
+            Column {
+                Text(text = part, style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
+                HorizontalDivider(thickness = XSLineWidth, color = red400)
+            }
+            laps.forEachIndexed { index, lap ->
+                if (index > 0) HorizontalDivider(thickness = XXSLineWidth, color = MaterialTheme.colorScheme.secondary)
+                SectorRow(lap, best, qualifying.first())
+            }
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MSpacing)) {

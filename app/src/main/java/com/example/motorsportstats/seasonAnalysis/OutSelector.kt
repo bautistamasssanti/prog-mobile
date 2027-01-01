@@ -51,6 +51,7 @@ import com.example.motorsportstats.ui.theme.MPadding
 import com.example.motorsportstats.ui.theme.MRadius
 import com.example.motorsportstats.ui.theme.MSpacing
 import com.example.motorsportstats.ui.theme.XXSLineWidth
+import com.example.motorsportstats.ui.theme.XSLineWidth
 import com.example.motorsportstats.ui.theme.red400
 import com.example.motorsportstats.ui.theme.seaShell
 
@@ -112,6 +113,7 @@ internal fun OutList(data: TitleData, out: Out, onChange: (Out) -> Unit) {
     LazyColumn(contentPadding = PaddingValues(start = LPadding, end = LPadding, bottom = LPadding)) {
         item {
             Text(text = stringResource(R.string.take_out), style = MaterialTheme.typography.headlineMedium)
+            HorizontalDivider(thickness = XSLineWidth, color = red400)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(MSpacing)) {
                 for ((name, shortcut) in shortcuts) FilterChip(
                     selected = out == shortcut,

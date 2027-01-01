@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,6 +59,9 @@ import com.example.motorsportstats.ui.theme.SSpacing
 import com.example.motorsportstats.ui.theme.beigeDark
 import com.example.motorsportstats.ui.theme.flagRed
 import com.example.motorsportstats.ui.theme.flagYellow
+import com.example.motorsportstats.ui.theme.red400
+import com.example.motorsportstats.ui.theme.XSLineWidth
+import com.example.motorsportstats.ui.theme.XXSLineWidth
 import java.util.Locale
 import kotlin.math.ceil
 
@@ -101,10 +105,13 @@ fun GapCard(
     val battles = map.gaps.battles
     Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         BoxWithConstraints(modifier = Modifier.padding(horizontal = LPadding, vertical = MPadding)) {
-            val texts = (72 * fontScale).dp
+            val texts = (80 * fontScale).dp
             val chartHeight = ((maxHeight - texts) * if (battles.isEmpty()) 1f else 0.65f).coerceAtLeast(220.dp)
             Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(SSpacing)) {
-                Text(text = stringResource(R.string.gap_to_leader), style = MaterialTheme.typography.titleMedium)
+                Column {
+                    Text(text = stringResource(R.string.gap_to_leader), style = MaterialTheme.typography.titleLarge)
+                    HorizontalDivider(thickness = XSLineWidth, color = red400)
+                }
                 val help = listOfNotNull(stringResource(R.string.gap_help), stringResource(R.string.gap_dashed).takeIf { map.secondCars.isNotEmpty() })
                 Text(text = help.joinToString(". "), style = MaterialTheme.typography.bodySmall)
                 GapChart(map, lap, highlighted, onLap, Modifier.fillMaxWidth().height(chartHeight))
@@ -112,8 +119,12 @@ fun GapCard(
                     Text(text = "○ ${stringResource(R.string.pit_stops_of, highlighted.name)}", style = MaterialTheme.typography.bodySmall)
                 }
                 if (battles.isNotEmpty()) {
-                    Text(text = stringResource(R.string.places_won_in_pits), style = MaterialTheme.typography.titleSmall)
-                    for (row in battles.chunked(if (fontScale > LARGE_TEXT) 1 else 2)) {
+                    Column {
+                        Text(text = stringResource(R.string.places_won_in_pits), style = MaterialTheme.typography.titleMedium)
+                        HorizontalDivider(thickness = XSLineWidth, color = red400)
+                    }
+                    battles.chunked(if (fontScale > LARGE_TEXT) 1 else 2).forEachIndexed { index, row ->
+                        if (index > 0) HorizontalDivider(thickness = XXSLineWidth, color = MaterialTheme.colorScheme.secondary)
                         Row(horizontalArrangement = Arrangement.spacedBy(MSpacing)) {
                             for (battle in row) BattleText(battle, Modifier.weight(1f))
                             if (row.size == 1 && fontScale <= LARGE_TEXT) Spacer(Modifier.weight(1f))

@@ -10,12 +10,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -27,21 +24,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.motorsportstats.R
 import com.example.motorsportstats.data.f1.race.RaceFlag
+import com.example.motorsportstats.raceAnalysis.ChoiceBox
 import com.example.motorsportstats.ui.theme.MPadding
 import com.example.motorsportstats.ui.theme.MSpacing
 import com.example.motorsportstats.ui.theme.MotorsportStatsTheme
@@ -104,28 +99,14 @@ private val Double.speedText get() = "${toString().removeSuffix(".0")}×"
 
 @Composable
 private fun SpeedMenu(selected: Double, onSelect: (Double) -> Unit) {
-    var isOpen by remember { mutableStateOf(false) }
     val spoken = stringResource(R.string.speed, selected.speedText)
-    Box {
+    ChoiceBox(speeds, selected, onSelect, option = { Text(it.speedText) }) { open ->
         AssistChip(
-            onClick = { isOpen = true },
+            onClick = open,
             label = { Text(selected.speedText, Modifier.semantics { contentDescription = spoken }) },
             trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = null) },
             colors = AssistChipDefaults.assistChipColors(trailingIconContentColor = MaterialTheme.colorScheme.onSurface),
         )
-        DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }, containerColor = MaterialTheme.colorScheme.surface) {
-            for (speed in speeds) {
-                DropdownMenuItem(
-                    text = { Text(speed.speedText) },
-                    onClick = {
-                        onSelect(speed)
-                        isOpen = false
-                    },
-                    trailingIcon = { if (speed == selected) Icon(Icons.Filled.Check, contentDescription = null) },
-                    modifier = Modifier.semantics { this.selected = speed == selected },
-                )
-            }
-        }
     }
 }
 
