@@ -24,7 +24,7 @@ fun getDriverSeasons(
         cars.filter { it.positionText !in notStarted }.sortedBy { it.place ?: Int.MAX_VALUE }.distinctBy { it.Driver.driverId }
     }
     val drivers = started.values.flatten().map { it.Driver }.associateBy { it.driverId }
-    val surnames = drivers.values.groupingBy { it.familyName }.eachCount()
+    val names = drivers.values.shortNames()
     val official = standings.associate { it.Driver.driverId to it.points.toDoubleOrNull() }
     val placesWon = started.values.flatMap(::getPlacesWon).groupBy({ it.first }, { it.second })
     val halves = getHalves(rounds)
@@ -42,7 +42,7 @@ fun getDriverSeasons(
             val qualified = qualifying.mapNotNull { (round, all) -> all.find { it.Driver.driverId == id }?.let { round to it } }.toMap()
             DriverSeason(
                 id = id,
-                name = if (surnames.getValue(driver.familyName) > 1) "${driver.givenName.take(1)}. ${driver.familyName}" else driver.familyName,
+                name = names.getValue(id),
                 teams = races.values.map { it.Constructor.name }.distinct(),
                 points = rounds.zip(scored.values.runningReduce(Double::plus)).toMap(),
                 officialPoints = official[id],
