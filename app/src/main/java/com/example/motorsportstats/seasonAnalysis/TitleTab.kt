@@ -1,5 +1,7 @@
 package com.example.motorsportstats.seasonAnalysis
 
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.animateBounds
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,17 +30,21 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.LookaheadScope
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -54,14 +60,17 @@ import com.example.motorsportstats.data.f1.Constructor
 import com.example.motorsportstats.data.f1.season.FastestLapPoint
 import com.example.motorsportstats.data.f1.season.PointsSystem
 import com.example.motorsportstats.data.f1.season.SystemYears
+import com.example.motorsportstats.data.f1.season.pointsSystemOf
 import com.example.motorsportstats.data.f1.season.pointsSystems
 import com.example.motorsportstats.data.f1.standings.ConstructorStanding
+import com.example.motorsportstats.functions.Out
 import com.example.motorsportstats.functions.RoundLeader
 import com.example.motorsportstats.functions.SeasonTitle
 import com.example.motorsportstats.functions.TitleData
 import com.example.motorsportstats.functions.getChampions
 import com.example.motorsportstats.functions.getTeamSeasons
 import com.example.motorsportstats.functions.getTitle
+import com.example.motorsportstats.functions.without
 import com.example.motorsportstats.raceAnalysis.AnalysisCard
 import com.example.motorsportstats.raceAnalysis.barHeight
 import com.example.motorsportstats.raceAnalysis.otherColor
@@ -81,18 +90,27 @@ private const val SHOWN_PLACES = 10
 private const val FIRST_FASTEST_LAPS = 2004 // the API does not know who made them before
 
 /** The system is kept by one of its years, so it is found again when the systems join. */
-internal class TitleChoice(isTeams: MutableState<Boolean>, systemYear: MutableState<Int?>, everyRace: MutableState<Boolean>) {
+internal class TitleChoice(
+    isTeams: MutableState<Boolean>, systemYear: MutableState<Int?>, everyRace: MutableState<Boolean>, out: MutableState<Out>,
+) {
     var isTeams by isTeams
     var systemYear by systemYear
     var everyRace by everyRace
+    var out by out
 }
+
+private val outSaver = listSaver<Out, List<String>>(
+    save = { listOf(it.drivers.toList(), it.teams.toList()) },
+    restore = { (drivers, teams) -> Out(drivers.toSet(), teams.toSet()) },
+)
 
 @Composable
 internal fun rememberTitleChoice(): TitleChoice {
     val isTeams = rememberSaveable { mutableStateOf(false) }
     val systemYear = rememberSaveable { mutableStateOf<Int?>(null) }
     val everyRace = rememberSaveable { mutableStateOf(false) }
-    return remember { TitleChoice(isTeams, systemYear, everyRace) }
+    val out = rememberSaveable(stateSaver = outSaver) { mutableStateOf(Out()) }
+    return remember { TitleChoice(isTeams, systemYear, everyRace, out) }
 }
 
 /** "1, 3 to 5". An end in [now] is written with [since]. */
@@ -104,7 +122,8 @@ internal fun rangesText(numbers: List<Int>, to: String, now: Int? = null, since:
 }
 
 @Composable
-internal fun TitleTab(data: TitleData, choice: TitleChoice, chosen: ChosenRace) {
+internal fun TitleTab(wholeSeason: TitleData, choice: TitleChoice, chosen: ChosenRace) {
+    val data = remember(wholeSeason, choice.out) { wholeSeason.without(choice.out) }
     val (isTeams, everyRace) = choice.isTeams to choice.everyRace
     val lastYear = maxOf(LocalDate.now().year, data.year)
     val systems = remember(isTeams, everyRace, lastYear) { pointsSystems(isTeams, everyRace, lastYear) }
@@ -116,13 +135,18 @@ internal fun TitleTab(data: TitleData, choice: TitleChoice, chosen: ChosenRace) 
         value = withContext(Dispatchers.Default) { getChampions(data, isTeams, everyRace, lastYear) }
     }
 
-    TitleControls(choice, systems - own, system, lastYear)
-    TitleFightCard(data, title, isOfficial = system == null && !everyRace, chosen)
-    StandingsCard(data, title, system?.system, hasChanges = system != null || everyRace, champions)
+    TitleControls(wholeSeason, choice, systems - own, system, lastYear)
+    if (data.drivers.isEmpty()) {
+        AnalysisCard(stringResource(R.string.title_fight)) { Text(text = stringResource(R.string.nobody_races), style = MaterialTheme.typography.bodyMedium) }
+        return
+    }
+    val isReal = system == null && !everyRace && data.real == null
+    TitleFightCard(data, title, isReal)
+    StandingsCard(data, title, system?.system, hasChanges = !isReal, champions, chosen)
 }
 
 @Composable
-private fun TitleControls(choice: TitleChoice, systems: List<SystemYears>, system: SystemYears?, lastYear: Int) {
+private fun TitleControls(data: TitleData, choice: TitleChoice, systems: List<SystemYears>, system: SystemYears?, lastYear: Int) {
     Column(modifier = Modifier.padding(horizontal = MPadding), verticalArrangement = Arrangement.spacedBy(SPadding)) {
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             listOf(R.string.driver_standings, R.string.teams).forEachIndexed { index, text ->
@@ -141,6 +165,7 @@ private fun TitleControls(choice: TitleChoice, systems: List<SystemYears>, syste
             }
         }
         SystemSelector(systems, system, choice.everyRace, lastYear) { choice.systemYear = it?.years?.first() }
+        OutSelector(data, choice.out) { choice.out = it }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
@@ -215,7 +240,7 @@ private fun ruleText(system: PointsSystem, everyRace: Boolean) = listOfNotNull(
 ).joinToString()
 
 @Composable
-internal fun TitleFightCard(data: TitleData, title: SeasonTitle, isOfficial: Boolean, chosen: ChosenRace) {
+internal fun TitleFightCard(data: TitleData, title: SeasonTitle, isOfficial: Boolean) {
     val leaders = title.leaders
     AnalysisCard(stringResource(R.string.title_fight)) {
         val last = leaders.lastOrNull() ?: return@AnalysisCard
@@ -239,20 +264,24 @@ internal fun TitleFightCard(data: TitleData, title: SeasonTitle, isOfficial: Boo
             Text(text = stringResource(R.string.official_champion, it), style = MaterialTheme.typography.bodyMedium)
         }
         for ((name, led) in races) LeaderRow(name, led, leaders.map { it.round })
-
-        Text(text = stringResource(R.string.lead_over_second), style = MaterialTheme.typography.titleMedium)
-        ChosenRaceText(chosen) { round -> leadText(leaders.find { it.round == round }) }
-        SeasonChart(
-            rounds = leaders.map { it.round },
-            lines = listOf(ChartLine(leaders.associate { it.round to it.lead }, highlightColor, name = "")),
-            most = leaders.maxOf { it.lead },
-            mark = { pointsText(it) },
-            description = "${stringResource(R.string.lead_over_second)}. ${leadText(last)}",
-            chosen = chosen.round,
-            onChoose = chosen.onChoose,
-            modifier = chartSize(),
-        )
     }
+}
+
+/** The finger on the chart moves the table under it. */
+@Composable
+private fun LeadChart(leaders: List<RoundLeader>, chosen: ChosenRace) {
+    Text(text = stringResource(R.string.lead_over_second), style = MaterialTheme.typography.titleMedium)
+    ChosenRaceText(chosen) { round -> leadText(leaders.find { it.round == round }) }
+    SeasonChart(
+        rounds = leaders.map { it.round },
+        lines = listOf(ChartLine(leaders.associate { it.round to it.lead }, highlightColor, name = "")),
+        most = leaders.maxOf { it.lead },
+        mark = { pointsText(it) },
+        description = "${stringResource(R.string.lead_over_second)}. ${leadText(leaders.last())}",
+        chosen = chosen.round,
+        onChoose = chosen.onChoose,
+        modifier = chartSize(),
+    )
 }
 
 @Composable
@@ -284,12 +313,31 @@ private fun LeaderRow(name: String, led: List<Int>, rounds: List<Int>) {
     }
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-internal fun StandingsCard(data: TitleData, title: SeasonTitle, system: PointsSystem?, hasChanges: Boolean, champions: List<Pair<String, Int>>) {
+internal fun StandingsCard(
+    data: TitleData, title: SeasonTitle, system: PointsSystem?, hasChanges: Boolean, champions: List<Pair<String, Int>>, chosen: ChosenRace,
+) {
+    val tableOfDay = title.tables[chosen.round]
+    val last = title.leaders.lastOrNull()?.round
     AnalysisCard(stringResource(R.string.final_standings)) {
         if (champions.isNotEmpty()) Text(text = championsText(champions), style = MaterialTheme.typography.titleSmall)
-        Column {
-            title.standings.take(SHOWN_PLACES).forEachIndexed { index, entry ->
+        if (last != null) {
+            LeadChart(title.leaders, chosen)
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 48.dp)) { // as tall with the button and without it
+                Text(
+                    text = if (tableOfDay == null && last == data.rounds.last()) stringResource(R.string.end_of_the_season)
+                    else stringResource(R.string.after_round, if (tableOfDay == null) last else chosen.round!!),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                if (tableOfDay != null) TextButton(onClick = { chosen.onChoose(null) }) {
+                    Text(text = stringResource(R.string.see_latest), color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
+        }
+        LookaheadScope { Column {
+            (tableOfDay ?: title.standings).take(SHOWN_PLACES).forEachIndexed { index, entry -> key(entry.name) { Column(Modifier.animateBounds(this@LookaheadScope)) {
                 if (index > 0) HorizontalDivider(thickness = XXSLineWidth, color = MaterialTheme.colorScheme.secondary)
                 val points = pointsText(entry.points)
                 val moved = if (!hasChanges || entry.change == 0) null
@@ -311,13 +359,16 @@ internal fun StandingsCard(data: TitleData, title: SeasonTitle, system: PointsSy
                     )
                     Text(text = points, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.End, modifier = Modifier.weight(0.25f))
                 }
-            }
-        }
-        if (system != null) Text(
+            } } }
+        } }
+        val isRecount = system != null || data.real != null
+        val hasFastestLap = (system ?: pointsSystemOf(data.year, isTeams = false)).fastestLap != FastestLapPoint.NO
+        if (isRecount) Text(
             text = listOfNotNull(
-                if (data.sprints.isNotEmpty()) stringResource(R.string.sprints_do_not_count) else null,
-                if (system.fastestLap != FastestLapPoint.NO && data.year < FIRST_FASTEST_LAPS) stringResource(R.string.fastest_lap_unknown) else null,
-                stringResource(R.string.other_rules_other_races),
+                if (system != null && data.sprints.isNotEmpty()) stringResource(R.string.sprints_do_not_count) else null,
+                if (hasFastestLap && data.year < FIRST_FASTEST_LAPS) stringResource(R.string.fastest_lap_unknown) else null,
+                if (system != null) stringResource(R.string.other_rules_other_races) else null,
+                if (data.real != null) stringResource(R.string.others_other_races) else null,
             ).joinToString(" "),
             style = MaterialTheme.typography.bodySmall,
         )
@@ -351,5 +402,5 @@ fun TitleTabPreview() = CardPreview {
 @Composable
 fun StandingsCardPreview() = CardPreview {
     val system = pointsSystems(isTeams = false, everyRace = false, lastYear = 2026).first { 1988 in it.years }.system
-    StandingsCard(previewTitle, getTitle(previewTitle, false, 1988, false), system, hasChanges = true, listOf("Norris" to 16, "Verstappen" to 12))
+    StandingsCard(previewTitle, getTitle(previewTitle, false, 1988, false), system, hasChanges = true, listOf("Norris" to 16, "Verstappen" to 12), ChosenRace(3, "Australian Grand Prix"))
 }

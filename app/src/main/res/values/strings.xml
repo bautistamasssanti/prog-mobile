@@ -304,4 +304,15 @@
     <string name="calendar_races">%1$d races, starting with the %2$s</string>
     <string name="new_race">New race in %1$d</string>
     <string name="new_races">%1$d new races in %2$d</string>
+    <string name="everyone_races">Everyone races</string>
+    <string name="everyone_races_help">Take drivers out of the championship</string>
+    <string name="without">Without %1$s</string>
+    <string name="without_help">The ones behind move up</string>
+    <string name="best_of_the_rest">Best of the rest</string>
+    <string name="take_out">Who does not race?</string>
+    <string name="nobody_races">There is nobody left to race.</string>
+    <string name="others_other_races">It is a recount: without them the races would have been different.</string>
+    <string name="end_of_the_season">End of the season</string>
+    <string name="after_round">After round %1$d</string>
+    <string name="see_latest">See the latest</string>
 </resources>
