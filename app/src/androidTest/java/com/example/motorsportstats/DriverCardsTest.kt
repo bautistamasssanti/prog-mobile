@@ -30,6 +30,7 @@ import com.example.motorsportstats.seasonAnalysis.TeammatesCard
 import com.example.motorsportstats.seasonAnalysis.previewDrivers
 import com.example.motorsportstats.seasonAnalysis.previewStarts
 import com.example.motorsportstats.seasonAnalysis.previewTeams
+import com.example.motorsportstats.seasonAnalysis.previewTitle
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -134,7 +135,7 @@ class DriverCardsTest {
     }
 
     @Test fun two_teammates_have_only_the_head_to_head() {
-        rule.setContent { Box(Modifier.width(390.dp)) { SeasonAnalysisContent(2024, AnalyzedSeason(previewTeams, previewDrivers, false)) {} } }
+        rule.setContent { Box(Modifier.width(390.dp)) { SeasonAnalysisContent(2024, AnalyzedSeason(previewTeams, previewDrivers, previewTitle, false)) {} } }
         rule.onNodeWithText("Drivers").performClick()
         isThere("Against the teammate")
         rule.onNodeWithContentDescription("Verstappen, change the driver to compare").performClick()

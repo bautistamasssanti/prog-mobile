@@ -29,6 +29,7 @@ import com.example.motorsportstats.seasonAnalysis.AnalyzedSeason
 import com.example.motorsportstats.seasonAnalysis.SeasonAnalysisContent
 import com.example.motorsportstats.seasonAnalysis.previewDrivers
 import com.example.motorsportstats.seasonAnalysis.previewTeams
+import com.example.motorsportstats.seasonAnalysis.previewTitle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -47,7 +48,7 @@ class SeasonAnalysisScreenTest {
         size: Modifier = Modifier.width(390.dp),
     ) = rule.setContent {
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-            Box(size) { SeasonAnalysisContent(2024, AnalyzedSeason(teams, previewDrivers, isQualifyingMissing, races), isLoading) { retries++ } }
+            Box(size) { SeasonAnalysisContent(2024, AnalyzedSeason(teams, previewDrivers, previewTitle, isQualifyingMissing, races), isLoading) { retries++ } }
         }
     }
 

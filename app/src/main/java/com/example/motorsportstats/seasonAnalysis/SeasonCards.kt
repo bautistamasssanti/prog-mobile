@@ -62,7 +62,7 @@ internal class ChosenRace(val round: Int? = null, val name: String = "", val onC
 
 /** The race and the [difference] in it. It is over the chart, where the hand does not cover it. */
 @Composable
-private fun ChosenRaceText(chosen: ChosenRace, difference: @Composable (round: Int) -> String) {
+internal fun ChosenRaceText(chosen: ChosenRace, difference: @Composable (round: Int) -> String) {
     Text(
         text = if (chosen.round == null) stringResource(R.string.touch_the_chart)
         else "${stringResource(R.string.race_of_season, chosen.round, chosen.name)}\n${difference(chosen.round)}",

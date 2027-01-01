@@ -58,7 +58,7 @@ fun SeasonAnalysisScreen(season: Int) {
     }
 }
 
-private enum class SeasonTab(@StringRes val title: Int) { TEAMS(R.string.teams), DRIVERS(R.string.driver_standings) }
+private enum class SeasonTab(@StringRes val title: Int) { TEAMS(R.string.teams), DRIVERS(R.string.driver_standings), TITLE(R.string.title) }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,6 +74,7 @@ fun SeasonAnalysisContent(
     val (teams, drivers) = season.teams.teams to season.drivers.drivers
     val comparedTeams = rememberCompared(teams) { it.id }
     val comparedDrivers = rememberCompared(drivers) { it.id }
+    val titleChoice = rememberTitleChoice()
     var chosenRound by rememberSaveable { mutableStateOf<Int?>(null) } // the same in every chart
     val chosen = ChosenRace(chosenRound, season.raceNames[chosenRound].orEmpty()) { chosenRound = it }
 
@@ -103,6 +104,7 @@ fun SeasonAnalysisContent(
             when (tab) {
                 SeasonTab.TEAMS -> if (teams.size > 1) Selectors(comparedTeams, teams, R.string.compare_team) { it.name }
                 SeasonTab.DRIVERS -> if (drivers.size > 1) Selectors(comparedDrivers, drivers, R.string.compare_driver) { it.name }
+                SeasonTab.TITLE -> Unit // it has its own controls
             }
             Column(
                 modifier = Modifier
@@ -132,6 +134,7 @@ fun SeasonAnalysisContent(
                         PlacesGainedCard(shown, starts, onRetryStarts)
                         ResultsCard(shown)
                     }
+                    SeasonTab.TITLE -> TitleTab(season.title, titleChoice, chosen)
                 }
             }
         }
@@ -141,11 +144,11 @@ fun SeasonAnalysisContent(
 @Preview(widthDp = 411, heightDp = 2000)
 @Composable
 fun SeasonAnalysisContentPreview() {
-    MotorsportStatsTheme { Surface { SeasonAnalysisContent(2024, AnalyzedSeason(previewTeams, previewDrivers, false)) {} } }
+    MotorsportStatsTheme { Surface { SeasonAnalysisContent(2024, AnalyzedSeason(previewTeams, previewDrivers, previewTitle, false)) {} } }
 }
 
 @Preview(widthDp = 850, heightDp = 300)
 @Composable
 fun SeasonAnalysisContentLandscapePreview() {
-    MotorsportStatsTheme { Surface { SeasonAnalysisContent(2024, AnalyzedSeason(previewTeams, previewDrivers, false)) {} } }
+    MotorsportStatsTheme { Surface { SeasonAnalysisContent(2024, AnalyzedSeason(previewTeams, previewDrivers, previewTitle, false)) {} } }
 }
