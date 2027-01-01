@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import com.example.motorsportstats.R
@@ -62,6 +63,7 @@ import com.example.motorsportstats.data.f1.race.RaceAnalysis
 import com.example.motorsportstats.data.f1.race.RaceStart
 import com.example.motorsportstats.raceMap.highlightColor
 import com.example.motorsportstats.ui.theme.LPadding
+import com.example.motorsportstats.ui.theme.MLPadding
 import com.example.motorsportstats.ui.theme.MPadding
 import com.example.motorsportstats.ui.theme.MRadius
 import com.example.motorsportstats.ui.theme.SLineWidth
@@ -198,13 +200,18 @@ internal fun <T> ChoiceBox(
         DropdownMenu(
             expanded = isOpen,
             onDismissRequest = { isOpen = false },
+            offset = DpOffset(0.dp, SSpacing), // the two borders do not touch
             shape = RoundedCornerShape(MRadius),
             containerColor = MaterialTheme.colorScheme.surface,
             border = BorderStroke(XXSLineWidth, MaterialTheme.colorScheme.secondary),
             modifier = Modifier.width(with(LocalDensity.current) { width.toDp() }),
         ) {
             options.forEachIndexed { index, one ->
-                if (index > 0) HorizontalDivider(thickness = XXSLineWidth, color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f))
+                if (index > 0) HorizontalDivider(
+                    thickness = XXSLineWidth,
+                    color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f),
+                    modifier = Modifier.padding(horizontal = MLPadding), // as the text of the options
+                )
                 DropdownMenuItem(
                     text = { option(one) },
                     onClick = {
