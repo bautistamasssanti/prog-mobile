@@ -150,7 +150,8 @@
     <string name="race_map">Race map</string>
     <string name="race_analysis">Race analysis</string>
     <string name="season_analysis">Season analysis</string>
-    <string name="season_teams">%1$d season: teams</string>
+    <string name="teams">Teams</string>
+    <string name="season_title">%1$d season</string>
     <string name="compare_team">%1$s, change the team to compare</string>
     <string name="championship_help">Points after each race, with the sprints. Below, the points of each half of the season.</string>
     <string name="official_total">Official total of %1$s: %2$s</string>

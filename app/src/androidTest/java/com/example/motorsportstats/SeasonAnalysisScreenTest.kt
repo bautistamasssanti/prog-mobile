@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.example.motorsportstats.data.f1.season.SeasonTeams
 import com.example.motorsportstats.seasonAnalysis.AnalyzedSeason
 import com.example.motorsportstats.seasonAnalysis.SeasonAnalysisContent
+import com.example.motorsportstats.seasonAnalysis.previewDrivers
 import com.example.motorsportstats.seasonAnalysis.previewTeams
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -46,15 +47,15 @@ class SeasonAnalysisScreenTest {
         size: Modifier = Modifier.width(390.dp),
     ) = rule.setContent {
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-            Box(size) { SeasonAnalysisContent(2024, AnalyzedSeason(teams, isQualifyingMissing, races), isLoading) { retries++ } }
+            Box(size) { SeasonAnalysisContent(2024, AnalyzedSeason(teams, previewDrivers, isQualifyingMissing, races), isLoading) { retries++ } }
         }
     }
 
-    private fun selector(name: String) = rule.onNodeWithContentDescription("$name, change the team to compare")
+    private fun selector(name: String, kind: String = "team") = rule.onNodeWithContentDescription("$name, change the $kind to compare")
 
     @Test fun the_teams_can_be_changed_and_swapped_in_every_card() {
         show()
-        rule.onNodeWithText("2024 season: teams").assertIsDisplayed()
+        rule.onNodeWithText("2024 season").assertIsDisplayed()
         rule.onNodeWithContentDescription("McLaren, first half 67, second half 112").performScrollTo().assertIsDisplayed()
         rule.onNodeWithContentDescription("McLaren, first half 0.40%, second half 0.00%").performScrollTo().assertIsDisplayed()
 
@@ -85,6 +86,26 @@ class SeasonAnalysisScreenTest {
 
         chart("Qualifying pace").performScrollTo().performTouchInput { click(percentOffset(0.05f, 0.5f)) }
         hints.assertCountEquals(2)
+    }
+
+    @Test fun each_tab_keeps_who_it_compares_and_the_race_is_the_same() {
+        show()
+        selector("Red Bull").performClick()
+        rule.onNode(hasText("Ferrari") and isSelectable()).performClick()
+        chart("Championship").performScrollTo().performTouchInput { click(percentOffset(0.05f, 0.5f)) }
+
+        rule.onNodeWithText("Drivers").performClick()
+        rule.onNodeWithText("Race days").assertDoesNotExist()
+        text("1. Race 1 Grand Prix\nVerstappen ahead by 7 pts").assertIsDisplayed()
+        rule.onNodeWithText("Official total of Verstappen: 105").performScrollTo().assertIsDisplayed()
+        text("1. Race 1 Grand Prix\nVerstappen faster by 0.10%").performScrollTo().assertIsDisplayed()
+        selector("Verstappen", "driver").performClick()
+        rule.onNode(hasText("Leclerc") and isSelectable()).performClick()
+
+        rule.onNodeWithText("Teams").performClick()
+        selector("Ferrari").assertIsDisplayed()
+        rule.onNodeWithText("Drivers").performClick()
+        selector("Leclerc", "driver").assertIsDisplayed()
     }
 
     @Test fun scrolling_over_a_chart_does_not_choose() {
@@ -147,7 +168,7 @@ class SeasonAnalysisScreenTest {
     @Test fun on_its_side_the_title_leaves_its_place() {
         show(size = Modifier.size(400.dp, 260.dp))
         rule.onNodeWithText("Race days").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("2024 season: teams").assertIsNotDisplayed()
+        rule.onNodeWithText("2024 season").assertIsNotDisplayed()
     }
 
     @Test fun with_large_text_the_highlights_are_complete() {

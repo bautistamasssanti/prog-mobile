@@ -4,7 +4,9 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.motorsportstats.apiManager.ApiServiceImpl
+import com.example.motorsportstats.data.f1.season.SeasonDrivers
 import com.example.motorsportstats.data.f1.season.SeasonTeams
+import com.example.motorsportstats.functions.getDriverSeasons
 import com.example.motorsportstats.functions.getTeamSeasons
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -15,7 +17,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-class AnalyzedSeason(val teams: SeasonTeams, val isQualifyingMissing: Boolean, val raceNames: Map<Int, String> = emptyMap())
+class AnalyzedSeason(
+    val teams: SeasonTeams,
+    val drivers: SeasonDrivers,
+    val isQualifyingMissing: Boolean,
+    val raceNames: Map<Int, String> = emptyMap(),
+)
 
 @HiltViewModel
 class SeasonAnalysisViewModel @Inject constructor(private val api: ApiServiceImpl) : ViewModel() {
@@ -53,7 +60,8 @@ class SeasonAnalysisViewModel @Inject constructor(private val api: ApiServiceImp
         val hasSprints = weekends.any { it.Sprint != null }
         val results = async { api.getSeasonResults(year) }
         val sprints = async { if (hasSprints) api.getSeasonSprints(year) else emptyMap() }
-        val standings = async { api.getConstructorStandings(year) }
+        val teamStandings = async { api.getConstructorStandings(year) }
+        val driverStandings = async { api.getDriverStandings(year) }
         val qualifying = async {
             try {
                 api.getSeasonQualifying(year)
@@ -64,9 +72,11 @@ class SeasonAnalysisViewModel @Inject constructor(private val api: ApiServiceImp
                 null // the rest can be seen without them
             }
         }
-        val teams = getTeamSeasons(results.await(), sprints.await(), qualifying.await().orEmpty(), standings.await())
-        if (teams.teams.isEmpty()) null else AnalyzedSeason(
-            teams, isQualifyingMissing = qualifying.await() == null, raceNames = weekends.associate { it.round.toInt() to it.raceName }
+        val times = qualifying.await().orEmpty()
+        val teams = getTeamSeasons(results.await(), sprints.await(), times, teamStandings.await())
+        val drivers = getDriverSeasons(results.await(), sprints.await(), times, driverStandings.await())
+        if (teams.teams.isEmpty() || drivers.drivers.isEmpty()) null else AnalyzedSeason(
+            teams, drivers, isQualifyingMissing = qualifying.await() == null, raceNames = weekends.associate { it.round.toInt() to it.raceName }
         )
     }
 }
