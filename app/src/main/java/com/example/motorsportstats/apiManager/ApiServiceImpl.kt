@@ -102,6 +102,10 @@ class ApiServiceImpl @Inject constructor(private val api: ApiService) {
     suspend fun getSeasonRaceWeekends(year: Int): List<RaceWeekend> =
         api.getSeasonRaceWeekends(year, LIMIT).MRData.RaceTable.Races
 
+    /** The saved calendar can be a day old, this one is not. */
+    suspend fun getFreshCalendar(year: Int): List<RaceWeekend> =
+        api.getSeasonRaceWeekends(year, LIMIT, "no-cache").MRData.RaceTable.Races
+
     suspend fun getRaceResults(year: Int, round: Int): List<Result> {
         val lastRace = saved { api.getLastRoundResults(LIMIT, ONLY_SAVED) }?.MRData?.RaceTable?.Races
             ?.takeIf { it.firstOrNull()?.season == year.toString() && it.first().round == round.toString() }

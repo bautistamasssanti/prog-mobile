@@ -133,6 +133,7 @@ interface ApiService {
     suspend fun getSeasonRaceWeekends(
         @Path("year") year: Int,
         @Query("limit") limit: Int,
+        @Header("Cache-Control") cacheControl: String? = null
     ): SeasonRaceWeekendsResponse
 
     @GET("drivers/{driverId}/")

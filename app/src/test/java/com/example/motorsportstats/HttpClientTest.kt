@@ -94,6 +94,21 @@ class HttpClientTest {
         assertEquals(200 to "b", get("/ergast/f1/current/last/results/"))
     }
 
+    @Test fun `asking for a fresh copy does not use the one of the day`() {
+        fun fresh(path: String) = client.newCall(
+            Request.Builder().url(server.url(path)).header("Cache-Control", "no-cache").build()
+        ).execute().use { it.code to it.body!!.string() }
+        val races = "/ergast/f1/$thisYear/races/?limit=100"
+        server.enqueue(ok(calendar))
+        server.enqueue(ok("new"))
+        server.enqueue(MockResponse().setResponseCode(503))
+        get(races)
+        assertEquals(200 to calendar, get(races))
+        assertEquals(200 to "new", fresh(races))
+        assertEquals(200 to "new", fresh(races)) // the API failed
+        assertEquals(3, server.requestCount)
+    }
+
     @Test fun `a race moved to another date is noticed the next day`() {
         val standings = "/ergast/f1/$thisYear/driverStandings/"
         server.enqueue(ok("old", "max-age=0"))
