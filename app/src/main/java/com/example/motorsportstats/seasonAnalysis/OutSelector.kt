@@ -19,6 +19,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -47,9 +48,12 @@ import com.example.motorsportstats.functions.TitleData
 import com.example.motorsportstats.functions.lineUp
 import com.example.motorsportstats.ui.theme.LPadding
 import com.example.motorsportstats.ui.theme.MPadding
+import com.example.motorsportstats.ui.theme.MRadius
 import com.example.motorsportstats.ui.theme.MSpacing
 import com.example.motorsportstats.ui.theme.XXSLineWidth
+import com.example.motorsportstats.ui.theme.XSLineWidth
 import com.example.motorsportstats.ui.theme.red400
+import com.example.motorsportstats.ui.theme.seaShell
 
 private const val BIG_TEAMS = 4
 
@@ -60,7 +64,7 @@ internal fun OutSelector(data: TitleData, out: Out, onChange: (Out) -> Unit) {
     val names = (data.teams.filter { it.id in out.teams } + data.drivers.filter { it.id in out.drivers }).joinToString { it.name }
     OutlinedButton(
         onClick = { isOpen = true },
-        shape = RoundedCornerShape(MPadding),
+        shape = RoundedCornerShape(MRadius),
         contentPadding = PaddingValues(MPadding),
         modifier = Modifier
             .fillMaxWidth()
@@ -109,8 +113,16 @@ internal fun OutList(data: TitleData, out: Out, onChange: (Out) -> Unit) {
     LazyColumn(contentPadding = PaddingValues(start = LPadding, end = LPadding, bottom = LPadding)) {
         item {
             Text(text = stringResource(R.string.take_out), style = MaterialTheme.typography.headlineMedium)
+            HorizontalDivider(thickness = XSLineWidth, color = red400)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(MSpacing)) {
-                for ((name, shortcut) in shortcuts) FilterChip(selected = out == shortcut, onClick = { onChange(shortcut) }, label = { Text(text = name) })
+                for ((name, shortcut) in shortcuts) FilterChip(
+                    selected = out == shortcut,
+                    onClick = { onChange(shortcut) },
+                    label = { Text(text = name) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        labelColor = MaterialTheme.colorScheme.onBackground, selectedContainerColor = red400, selectedLabelColor = seaShell,
+                    ),
+                )
             }
         }
         items(lineUp, key = { (team, _) -> team.id }) { (team, drivers) ->

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 
@@ -46,18 +47,7 @@ fun RetryLoad(
                 text = stringResource(R.string.load_error_message),
                 style = MaterialTheme.typography.bodyLarge
             )
-            Button(
-                onClick = { retryApiCall() },
-
-            ) {
-                Text(
-                    text = stringResource(R.string.retry),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = seaShell,
-                    modifier = Modifier
-                        .padding(start = MPadding, end = MPadding, top = SPadding, bottom = SPadding)
-                )
-            }
+            RetryButton(onClick = retryApiCall)
         }
     }
 
@@ -69,4 +59,25 @@ fun RetryLoadPreview() {
     RetryLoad(
         retryApiCall = {}
     )
+}
+
+@Composable
+fun RetryButton(isEnabled: Boolean = true, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        enabled = isEnabled,
+        colors = ButtonDefaults.buttonColors(contentColor = seaShell),
+    ) {
+        Text(
+            text = stringResource(R.string.retry),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(horizontal = MPadding, vertical = SPadding)
+        )
+    }
+}
+
+@Preview
+@Composable
+fun RetryButtonPreview() {
+    RetryButton {}
 }

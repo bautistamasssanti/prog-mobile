@@ -127,7 +127,7 @@ fun ConstructorResultItem(
             Text(
                 text = result.constructor.name,
                 style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.weight(0.6f)
+                modifier = Modifier.weight(0.6f).padding(end = MPadding) // it must not touch the line of the drivers
             )
             ConstructorDrivers(
                 results = result.driverResults,

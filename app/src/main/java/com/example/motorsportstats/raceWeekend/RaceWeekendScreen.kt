@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.annotation.StringRes
+import androidx.compose.ui.text.TextStyle
+import com.example.motorsportstats.ui.theme.XSButtonHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -586,9 +589,11 @@ fun SessionWinner(
 fun ArrowRow(
     text: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.titleMedium,
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
@@ -596,7 +601,7 @@ fun ArrowRow(
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.titleMedium,
+            style = style,
             modifier = Modifier.weight(1f), // a long name must not push the arrow out
         )
         Icon(
@@ -888,6 +893,17 @@ fun SessionDatePreview() {
         date = "2025-03-23",
         time = "13:00:00Z"
     )
+}
+
+/** To go to another screen. */
+@Composable
+fun ScreenLink(@StringRes text: Int, onClick: () -> Unit) =
+    ArrowRow(stringResource(text), onClick, Modifier.heightIn(min = XSButtonHeight), MaterialTheme.typography.titleLarge)
+
+@Preview(showBackground = true)
+@Composable
+fun ScreenLinkPreview() {
+    ScreenLink(R.string.season_analysis) {}
 }
 
 @Preview(showBackground = true)

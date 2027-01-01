@@ -4,8 +4,8 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateBounds
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,20 +17,15 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -50,13 +45,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.motorsportstats.R
 import com.example.motorsportstats.data.f1.Constructor
+import com.example.motorsportstats.components.standings.f1.StandingsTabButton
+import com.example.motorsportstats.data.f1.season.DriverSeason
 import com.example.motorsportstats.data.f1.season.FastestLapPoint
 import com.example.motorsportstats.data.f1.season.PointsSystem
 import com.example.motorsportstats.data.f1.season.SystemYears
@@ -72,14 +68,19 @@ import com.example.motorsportstats.functions.getTeamSeasons
 import com.example.motorsportstats.functions.getTitle
 import com.example.motorsportstats.functions.without
 import com.example.motorsportstats.raceAnalysis.AnalysisCard
+import com.example.motorsportstats.raceAnalysis.ChoiceBox
 import com.example.motorsportstats.raceAnalysis.barHeight
 import com.example.motorsportstats.raceAnalysis.otherColor
 import com.example.motorsportstats.raceMap.highlightColor
 import com.example.motorsportstats.ui.theme.LPadding
 import com.example.motorsportstats.ui.theme.MPadding
+import com.example.motorsportstats.ui.theme.MRadius
 import com.example.motorsportstats.ui.theme.MSpacing
 import com.example.motorsportstats.ui.theme.SPadding
 import com.example.motorsportstats.ui.theme.XXSLineWidth
+import com.example.motorsportstats.ui.theme.XSLineWidth
+import com.example.motorsportstats.ui.theme.XSRadius
+import com.example.motorsportstats.ui.theme.seaShell
 import com.example.motorsportstats.ui.theme.red400
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -142,26 +143,21 @@ internal fun TitleTab(wholeSeason: TitleData, choice: TitleChoice, chosen: Chose
     }
     val isReal = system == null && !everyRace && data.real == null
     TitleFightCard(data, title, isReal)
-    StandingsCard(data, title, system?.system, hasChanges = !isReal, champions, chosen)
+    StandingsCard(data, title, system?.system, hasChanges = !isReal, champions, chosen, isTeams)
 }
 
 @Composable
 private fun TitleControls(data: TitleData, choice: TitleChoice, systems: List<SystemYears>, system: SystemYears?, lastYear: Int) {
     Column(modifier = Modifier.padding(horizontal = MPadding), verticalArrangement = Arrangement.spacedBy(SPadding)) {
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+        Row {
             listOf(R.string.driver_standings, R.string.teams).forEachIndexed { index, text ->
-                SegmentedButton(
-                    selected = choice.isTeams == (index == 1),
+                StandingsTabButton(
+                    isActive = choice.isTeams == (index == 1),
                     onClick = { choice.isTeams = index == 1 },
-                    shape = SegmentedButtonDefaults.itemShape(index, count = 2),
-                    colors = SegmentedButtonDefaults.colors(
-                        activeContainerColor = MaterialTheme.colorScheme.surface,
-                        activeContentColor = MaterialTheme.colorScheme.onSurface,
-                        inactiveContainerColor = MaterialTheme.colorScheme.background,
-                        inactiveContentColor = MaterialTheme.colorScheme.onBackground,
-                    ),
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) { Text(text = stringResource(text)) }
+                    text = text,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                )
             }
         }
         SystemSelector(systems, system, choice.everyRace, lastYear) { choice.systemYear = it?.years?.first() }
@@ -184,14 +180,23 @@ private fun TitleControls(data: TitleData, choice: TitleChoice, systems: List<Sy
 
 @Composable
 private fun SystemSelector(systems: List<SystemYears>, chosen: SystemYears?, everyRace: Boolean, lastYear: Int, onChoose: (SystemYears?) -> Unit) {
-    var isOpen by remember { mutableStateOf(false) }
     @Composable fun yearsOf(system: SystemYears?) =
         if (system == null) stringResource(R.string.as_it_was) else rangesText(system.years, "–", lastYear, stringResource(R.string.since))
     val description = stringResource(R.string.change_system, yearsOf(chosen))
-    Box {
+    ChoiceBox(
+        options = listOf(null) + systems,
+        chosen = chosen,
+        onChoose = onChoose,
+        option = { option ->
+            Column(modifier = Modifier.padding(vertical = SPadding)) {
+                Text(text = yearsOf(option), style = MaterialTheme.typography.titleSmall)
+                if (option != null) Text(text = ruleText(option.system, everyRace), style = MaterialTheme.typography.bodySmall)
+            }
+        },
+    ) { open ->
         OutlinedButton(
-            onClick = { isOpen = true },
-            shape = RoundedCornerShape(MPadding),
+            onClick = open,
+            shape = RoundedCornerShape(MRadius),
             contentPadding = PaddingValues(MPadding),
             modifier = Modifier
                 .fillMaxWidth()
@@ -207,24 +212,6 @@ private fun SystemSelector(systems: List<SystemYears>, chosen: SystemYears?, eve
                 )
             }
             Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
-        }
-        DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }, containerColor = MaterialTheme.colorScheme.surface) {
-            for (option in listOf(null) + systems) {
-                DropdownMenuItem(
-                    text = {
-                        Column {
-                            Text(text = yearsOf(option), style = MaterialTheme.typography.titleSmall)
-                            if (option != null) Text(text = ruleText(option.system, everyRace), style = MaterialTheme.typography.bodySmall)
-                        }
-                    },
-                    onClick = {
-                        onChoose(option)
-                        isOpen = false
-                    },
-                    trailingIcon = { if (option == chosen) Icon(Icons.Filled.Check, contentDescription = null) },
-                    modifier = Modifier.semantics { selected = option == chosen },
-                )
-            }
         }
     }
 }
@@ -307,7 +294,7 @@ private fun LeaderRow(name: String, led: List<Int>, rounds: List<Int>) {
                 Modifier
                     .weight(1f)
                     .height(barHeight)
-                    .background(if (round in led) highlightColor else otherColor.copy(alpha = 0.25f), RoundedCornerShape(2.dp))
+                    .background(if (round in led) highlightColor else otherColor.copy(alpha = 0.25f), RoundedCornerShape(XSRadius))
             )
         }
     }
@@ -317,7 +304,9 @@ private fun LeaderRow(name: String, led: List<Int>, rounds: List<Int>) {
 @Composable
 internal fun StandingsCard(
     data: TitleData, title: SeasonTitle, system: PointsSystem?, hasChanges: Boolean, champions: List<Pair<String, Int>>, chosen: ChosenRace,
+    isTeams: Boolean = false,
 ) {
+    val teamsOf = if (isTeams) emptyMap() else data.drivers.filterIsInstance<DriverSeason>().associate { it.name to it.teams.joinToString() }
     val tableOfDay = title.tables[chosen.round]
     val last = title.leaders.lastOrNull()?.round
     AnalysisCard(stringResource(R.string.final_standings)) {
@@ -343,21 +332,37 @@ internal fun StandingsCard(
                 val moved = if (!hasChanges || entry.change == 0) null
                 else pluralStringResource(if (entry.change > 0) R.plurals.places_gained else R.plurals.places_lost, abs(entry.change), abs(entry.change))
                 val spoken = listOfNotNull("${index + 1}. ${stringResource(R.string.points_of, entry.name, points)}", moved).joinToString()
+                val teams = teamsOf[entry.name]
                 Row(
+                    verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(MSpacing),
                     modifier = Modifier
                         .padding(vertical = SPadding)
-                        .clearAndSetSemantics { contentDescription = spoken },
+                        .height(IntrinsicSize.Min)
+                        .clearAndSetSemantics { contentDescription = listOfNotNull(spoken, teams).joinToString() },
                 ) {
-                    Text(text = "${index + 1}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(0.12f))
-                    Text(text = entry.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(0.5f))
+                    Text(text = "${index + 1}", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.weight(0.12f))
+                    VerticalDivider(thickness = XSLineWidth, color = red400)
+                    Column(modifier = Modifier.weight(0.5f)) {
+                        Text(text = entry.name, style = MaterialTheme.typography.titleMedium)
+                        if (teams != null) Text(text = teams, style = MaterialTheme.typography.bodySmall)
+                    }
                     if (hasChanges) Text(
                         text = if (entry.change > 0) "▲ ${entry.change}" else if (entry.change < 0) "▼ ${-entry.change}" else "–",
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.End,
                         modifier = Modifier.weight(0.18f),
                     )
-                    Text(text = points, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.End, modifier = Modifier.weight(0.25f))
+                    Text(
+                        text = points,
+                        color = seaShell,
+                        style = MaterialTheme.typography.titleSmall,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .weight(0.22f)
+                            .background(red400, RoundedCornerShape(MRadius))
+                            .padding(SPadding),
+                    )
                 }
             } } }
         } }

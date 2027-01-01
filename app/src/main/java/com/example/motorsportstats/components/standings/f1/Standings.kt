@@ -1,6 +1,8 @@
 package com.example.motorsportstats.components.standings.f1
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -23,7 +26,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
 
 import com.example.motorsportstats.R
 import com.example.motorsportstats.data.f1.standings.ConstructorStanding
@@ -34,6 +41,7 @@ import com.example.motorsportstats.ui.theme.LPadding
 import com.example.motorsportstats.ui.theme.XSLineWidth
 import com.example.motorsportstats.ui.theme.MPadding
 import com.example.motorsportstats.ui.theme.MSpacing
+import com.example.motorsportstats.ui.theme.SPadding
 import com.example.motorsportstats.ui.theme.LRadius
 import com.example.motorsportstats.ui.theme.XLPadding
 import com.example.motorsportstats.ui.theme.charcoal
@@ -101,12 +109,16 @@ fun Standings(
     }
 }
 
+private val SMALLEST_TAB = 12.sp
+
 @Composable
 fun StandingsTabButton(
     isActive: Boolean,
     onClick: () -> Unit,
     text: Int,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.titleLarge,
+    sidePadding: Dp = XLPadding,
 ) {
     val borderModifier = if (isActive) {
         Modifier.drawBehind {
@@ -146,17 +158,19 @@ fun StandingsTabButton(
         color = Color.Transparent,
         modifier = modifier
             .then(borderModifier)
-            .clickable(onClick = onClick)
-            .padding(horizontal = XLPadding, vertical = MPadding)
+            .selectable(selected = isActive, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = sidePadding, vertical = MPadding)
         ,
     ) {
         Box(
             modifier = Modifier.fillMaxWidth(),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
+            BasicText(
                 text = stringResource(text),
-                style = MaterialTheme.typography.titleLarge,
+                style = style.copy(color = LocalContentColor.current),
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = SMALLEST_TAB, maxFontSize = style.fontSize), // large text has to fit too
             )
         }
     }
@@ -175,4 +189,14 @@ fun StandingsPreview() {
         showConstructors = {},
         showRounds = true
     )
+}
+
+@Preview(showBackground = true, widthDp = 400)
+@Composable
+fun StandingsTabButtonPreview() {
+    Row {
+        for ((index, text) in listOf(R.string.teams, R.string.driver_standings, R.string.qualifying).withIndex()) {
+            StandingsTabButton(isActive = index == 1, onClick = {}, text = text, modifier = Modifier.weight(1f), sidePadding = SPadding)
+        }
+    }
 }

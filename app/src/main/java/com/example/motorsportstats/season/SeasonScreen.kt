@@ -23,8 +23,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -77,6 +75,7 @@ import com.example.motorsportstats.functions.getSeasonSummary
 import com.example.motorsportstats.navigation.MotorsportStatsScreen
 import com.example.motorsportstats.raceWeekend.ArrowRow
 import com.example.motorsportstats.raceWeekend.NavigationButton
+import com.example.motorsportstats.raceWeekend.ScreenLink
 import com.example.motorsportstats.raceWeekend.SessionWinner
 import com.example.motorsportstats.ui.theme.LPadding
 import com.example.motorsportstats.ui.theme.LRadius
@@ -220,13 +219,8 @@ fun SeasonCard(
                     onShowWinners = { showWinners = true },
                 )
                 if (season >= FIRST_CONSTRUCTORS_SEASON && summary.completedRounds > 0) {
-                    OutlinedButton(
-                        onClick = { onNavigate(MotorsportStatsScreen.SeasonAnalysis.name + "/$season") },
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(text = stringResource(R.string.season_analysis))
-                    }
+                    HorizontalDivider(thickness = XSLineWidth, color = red400)
+                    ScreenLink(R.string.season_analysis) { onNavigate(MotorsportStatsScreen.SeasonAnalysis.name + "/$season") }
                 }
                 HorizontalDivider(
                     thickness = XSLineWidth,

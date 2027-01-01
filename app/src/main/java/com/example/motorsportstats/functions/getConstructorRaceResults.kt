@@ -42,7 +42,7 @@ fun getConstructorRaceResults(
                 val totalPoints = results.sumOf { it.points.toDoubleOrNull() ?: 0.0 }
                 ConstructorResult(
                     constructor = constructor,
-                    points = totalPoints.toString(),
+                    points = totalPoints.toString().removeSuffix(".0"), // some races gave half points
                     driverResults = results
                 )
             }.sortedByDescending { it.points.toDoubleOrNull() ?: 0.0 }
