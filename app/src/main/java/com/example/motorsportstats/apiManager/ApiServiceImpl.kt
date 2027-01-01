@@ -83,8 +83,16 @@ class ApiServiceImpl @Inject constructor(private val api: ApiService) {
         return lists.flatMap { it.ConstructorStandings }.onEach { remember(it.Constructor) }
     }
 
-    suspend fun getLastRound(): Race =
-        api.getLastRoundResults(LIMIT).MRData.RaceTable.Races.first().also { it.Results.forEach(::remember) }
+    /** From January 1st until the first race of the year the API answers 404, so it is the last one of the year before. */
+    suspend fun getLastRound(): Race {
+        val response = try {
+            api.getLastRoundResults(LIMIT)
+        } catch (e: HttpException) {
+            if (e.code() != 404) throw e
+            api.getLastRoundResultsOf(LocalDate.now(ZoneOffset.UTC).year - 1, LIMIT)
+        }
+        return response.MRData.RaceTable.Races.first().also { it.Results.forEach(::remember) }
+    }
 
     suspend fun getSeasons(): List<Season> = allPages { offset ->
         val data = api.getSeasons(LIMIT, offset).MRData

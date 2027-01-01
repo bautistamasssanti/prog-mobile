@@ -68,6 +68,12 @@ interface ApiService {
         @Header("Cache-Control") cacheControl: String? = null
     ): LastRoundResponse
 
+    @GET("{year}/last/results/")
+    suspend fun getLastRoundResultsOf(
+        @Path("year") year: Int,
+        @Query("limit") limit: Int
+    ): LastRoundResponse
+
     @GET("{year}/results/")
     suspend fun getSeasonResults(
         @Path("year") year: Int,
