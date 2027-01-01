@@ -1,5 +1,14 @@
 package com.example.motorsportstats.notification
 
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.core.content.ContextCompat
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.content.pm.PackageManager
 import android.Manifest
 import android.os.Build
 import androidx.annotation.RequiresApi
@@ -31,31 +40,31 @@ import com.example.motorsportstats.ui.theme.MotorsportStatsTheme
 import com.example.motorsportstats.ui.theme.SSpacing
 import com.example.motorsportstats.ui.theme.XLRadius
 import com.example.motorsportstats.ui.theme.XXSLineWidth
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.isGranted
-import com.google.accompanist.permissions.rememberPermissionState
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-@OptIn(ExperimentalPermissionsApi::class)
 @Composable
 fun SessionNotifications() {
-    val postNotificationPermission = rememberPermissionState(permission = Manifest.permission.POST_NOTIFICATIONS)
+    val context = LocalContext.current
+    fun hasPermission() =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    var isAllowed by remember { mutableStateOf(hasPermission()) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isAllowed = it }
     val viewModel = hiltViewModel<ScheduleNotificationViewModel>()
     val isOn by viewModel.isOn.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val isError by viewModel.isError.collectAsState()
 
-    LaunchedEffect(key1 = true) {
-        if (!postNotificationPermission.status.isGranted) {
-            postNotificationPermission.launchPermissionRequest()
-        }
+    LaunchedEffect(Unit) { if (!isAllowed) permission.launch(Manifest.permission.POST_NOTIFICATIONS) }
+    LifecycleResumeEffect(Unit) {
+        isAllowed = hasPermission() // it can come back from the settings of the phone
+        onPauseOrDispose {}
     }
 
     RaceAlertsButton(
         isOn = isOn,
         isLoading = isLoading,
         isError = isError,
-        enabled = isOn || postNotificationPermission.status.isGranted,
+        enabled = isOn || isAllowed,
         onClick = viewModel::toggle,
     )
 }
