@@ -18,6 +18,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import retrofit2.HttpException
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -44,6 +45,20 @@ class ApiServiceImplTest {
     @Test fun `empty standings are an empty list`() = runBlocking {
         enqueue("""{"MRData":{"total":"0","StandingsTable":{"StandingsLists":[]}}}""")
         assertEquals(emptyList<Any>(), api.getDriverStandings(2027))
+    }
+
+    @Test fun `before the first race of the year the last round is the one of the year before`() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(404).setBody("""{"detail":"Race round not found"}"""))
+        enqueue("""{"MRData":{"RaceTable":{"Races":[{"season":"2026","round":"23","Results":[]}]}}}""")
+        assertEquals("23", api.getLastRound().round)
+        server.takeRequest()
+        assertEquals("/ergast/f1/${LocalDate.now(ZoneOffset.UTC).year - 1}/last/results/?limit=100", server.takeRequest().path)
+    }
+
+    @Test fun `the last round still fails if the api does`() {
+        server.enqueue(MockResponse().setResponseCode(400))
+        assertThrows(HttpException::class.java) { runBlocking { api.getLastRound() } }
+        assertEquals(1, server.requestCount)
     }
 
     @Test fun `constructors before 1958 do not use the network`() = runBlocking {
