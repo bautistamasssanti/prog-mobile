@@ -1,5 +1,6 @@
 package com.example.motorsportstats.seasonAnalysis
 
+import com.example.motorsportstats.functions.TitleEntry
 import com.example.motorsportstats.components.standings.PointsBadge
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateBounds
@@ -313,62 +314,82 @@ internal fun StandingsCard(
         if (champions.isNotEmpty()) Text(text = championsText(champions), style = MaterialTheme.typography.titleSmall)
         if (last != null) {
             LeadChart(title.leaders, chosen)
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 48.dp)) { // as tall with the button and without it
-                Text(
-                    text = if (tableOfDay == null && last == data.rounds.last()) stringResource(R.string.end_of_the_season)
-                    else stringResource(R.string.after_round, if (tableOfDay == null) last else chosen.round!!),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                if (tableOfDay != null) TextButton(onClick = { chosen.onChoose(null) }) {
-                    Text(text = stringResource(R.string.see_latest), color = MaterialTheme.colorScheme.onSurface)
+            TableHeader(
+                title = if (tableOfDay == null && last == data.rounds.last()) stringResource(R.string.end_of_the_season)
+                else stringResource(R.string.after_round, if (tableOfDay == null) last else chosen.round!!),
+                onSeeLatest = if (tableOfDay != null) ({ chosen.onChoose(null) }) else null,
+            )
+        }
+        LookaheadScope {
+            Column {
+                (tableOfDay ?: title.standings).take(SHOWN_PLACES).forEachIndexed { index, entry ->
+                    key(entry.name) {
+                        Column(Modifier.animateBounds(this@LookaheadScope)) {
+                            if (index > 0) HorizontalDivider(thickness = XXSLineWidth, color = MaterialTheme.colorScheme.secondary)
+                            TitleRow(index + 1, entry, teamsOf[entry.name], hasChanges)
+                        }
+                    }
                 }
             }
         }
-        LookaheadScope { Column {
-            (tableOfDay ?: title.standings).take(SHOWN_PLACES).forEachIndexed { index, entry -> key(entry.name) { Column(Modifier.animateBounds(this@LookaheadScope)) {
-                if (index > 0) HorizontalDivider(thickness = XXSLineWidth, color = MaterialTheme.colorScheme.secondary)
-                val points = pointsText(entry.points)
-                val moved = if (!hasChanges || entry.change == 0) null
-                else pluralStringResource(if (entry.change > 0) R.plurals.places_gained else R.plurals.places_lost, abs(entry.change), abs(entry.change))
-                val spoken = listOfNotNull("${index + 1}. ${stringResource(R.string.points_of, entry.name, points)}", moved).joinToString()
-                val teams = teamsOf[entry.name]
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(MSpacing),
-                    modifier = Modifier
-                        .padding(vertical = SPadding)
-                        .height(IntrinsicSize.Min)
-                        .clearAndSetSemantics { contentDescription = listOfNotNull(spoken, teams).joinToString() },
-                ) {
-                    Text(text = "${index + 1}", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.weight(0.12f))
-                    VerticalDivider(thickness = XSLineWidth, color = red400)
-                    Column(modifier = Modifier.weight(0.5f)) {
-                        Text(text = entry.name, style = MaterialTheme.typography.titleMedium)
-                        if (teams != null) Text(text = teams, style = MaterialTheme.typography.bodySmall)
-                    }
-                    if (hasChanges) Text(
-                        text = if (entry.change > 0) "▲ ${entry.change}" else if (entry.change < 0) "▼ ${-entry.change}" else "–",
-                        style = MaterialTheme.typography.bodyMedium,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.weight(0.18f),
-                    )
-                    PointsBadge(points, Modifier.weight(0.22f), MaterialTheme.typography.titleSmall)
-                }
-            } } }
-        } }
-        val isRecount = system != null || data.real != null
-        val hasFastestLap = (system ?: pointsSystemOf(data.year, isTeams = false)).fastestLap != FastestLapPoint.NO
-        if (isRecount) Text(
-            text = listOfNotNull(
-                if (system != null && data.sprints.isNotEmpty()) stringResource(R.string.sprints_do_not_count) else null,
-                if (hasFastestLap && data.year < FIRST_FASTEST_LAPS) stringResource(R.string.fastest_lap_unknown) else null,
-                if (system != null) stringResource(R.string.other_rules_other_races) else null,
-                if (data.real != null) stringResource(R.string.others_other_races) else null,
-            ).joinToString(" "),
-            style = MaterialTheme.typography.bodySmall,
-        )
+        if (system != null || data.real != null) RecountNotes(data, system)
     }
+}
+
+/** As tall with the button and without it. */
+@Composable
+private fun TableHeader(title: String, onSeeLatest: (() -> Unit)?) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 48.dp)) {
+        Text(text = title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        if (onSeeLatest != null) TextButton(onClick = onSeeLatest) {
+            Text(text = stringResource(R.string.see_latest), color = MaterialTheme.colorScheme.onSurface)
+        }
+    }
+}
+
+@Composable
+private fun TitleRow(place: Int, entry: TitleEntry, teams: String?, hasChanges: Boolean) {
+    val points = pointsText(entry.points)
+    val moved = if (!hasChanges || entry.change == 0) null
+    else pluralStringResource(if (entry.change > 0) R.plurals.places_gained else R.plurals.places_lost, abs(entry.change), abs(entry.change))
+    val spoken = listOfNotNull("$place. ${stringResource(R.string.points_of, entry.name, points)}", moved, teams).joinToString()
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MSpacing),
+        modifier = Modifier
+            .padding(vertical = SPadding)
+            .height(IntrinsicSize.Min)
+            .clearAndSetSemantics { contentDescription = spoken },
+    ) {
+        Text(text = "$place", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.weight(0.12f))
+        VerticalDivider(thickness = XSLineWidth, color = red400)
+        Column(modifier = Modifier.weight(0.5f)) {
+            Text(text = entry.name, style = MaterialTheme.typography.titleMedium)
+            if (teams != null) Text(text = teams, style = MaterialTheme.typography.bodySmall)
+        }
+        if (hasChanges) Text(
+            text = if (entry.change > 0) "▲ ${entry.change}" else if (entry.change < 0) "▼ ${-entry.change}" else "–",
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(0.18f),
+        )
+        PointsBadge(points, Modifier.weight(0.22f), MaterialTheme.typography.titleSmall)
+    }
+}
+
+/** What the recount cannot know. */
+@Composable
+private fun RecountNotes(data: TitleData, system: PointsSystem?) {
+    val hasFastestLap = (system ?: pointsSystemOf(data.year, isTeams = false)).fastestLap != FastestLapPoint.NO
+    Text(
+        text = listOfNotNull(
+            if (system != null && data.sprints.isNotEmpty()) stringResource(R.string.sprints_do_not_count) else null,
+            if (hasFastestLap && data.year < FIRST_FASTEST_LAPS) stringResource(R.string.fastest_lap_unknown) else null,
+            if (system != null) stringResource(R.string.other_rules_other_races) else null,
+            if (data.real != null) stringResource(R.string.others_other_races) else null,
+        ).joinToString(" "),
+        style = MaterialTheme.typography.bodySmall,
+    )
 }
 
 @Composable

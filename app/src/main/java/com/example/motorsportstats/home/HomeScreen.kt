@@ -1,5 +1,6 @@
 package com.example.motorsportstats.home
 
+import com.example.motorsportstats.data.f1.race.Result
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -54,7 +55,6 @@ import com.example.motorsportstats.ui.theme.MRadius
 import com.example.motorsportstats.ui.theme.SSpacing
 import com.example.motorsportstats.ui.theme.XSLineWidth
 import com.example.motorsportstats.ui.theme.red400
-import java.util.Locale
 
 
 @Composable
@@ -90,6 +90,15 @@ fun HomeScreen(
             }
         }
     }
+}
+
+@Composable
+private fun reportText(raceName: String, circuit: String, results: List<Result>): String {
+    val winner = results.first()
+    val won = stringResource(R.string.race_report, winner.Constructor.name, winner.Driver.givenName, winner.Driver.familyName, raceName, circuit)
+    if (results.size < 3) return won
+    val (second, third) = results.slice(1..2).map { it.Constructor.name to "${it.Driver.givenName} ${it.Driver.familyName}" }
+    return "$won\n" + stringResource(R.string.race_podium, second.first, second.second, third.first, third.second)
 }
 
 @Composable
@@ -165,63 +174,7 @@ fun LastRaceReport(
                     .fillMaxHeight(),
                 verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                Text(
-                    style = MaterialTheme.typography.bodyMedium,
-                    text = "${
-                        race.Results.first().Constructor.name.replaceFirstChar { it.titlecase() }
-                    } ${
-                        stringResource(R.string.f1_driver).lowercase(
-                            Locale.getDefault()
-                        )
-                    } ${
-                        race.Results.first().Driver.givenName.replaceFirstChar { it.titlecase() }
-                    } ${
-                        race.Results.first().Driver.familyName.replaceFirstChar { it.titlecase() }
-                    } ${
-                        stringResource(R.string.race_winner).lowercase(
-                            Locale.getDefault()
-                        )} ${
-                        race.raceName
-                    } ${
-                        stringResource(R.string.race_place).lowercase(
-                            Locale.getDefault()
-                        )
-                    } ${
-                        race.Circuit.circuitName
-                    }.${
-                        if (race.Results.size >= 3){
-                            "\n${
-                                stringResource(R.string.race_podium)
-                            } ${
-                                race.Results[1].Constructor.name.replaceFirstChar { it.titlecase() }
-                            } ${
-                                stringResource(R.string.driver).lowercase(
-                                    Locale.getDefault()
-                                )
-                            } ${
-                                race.Results[1].Driver.givenName.replaceFirstChar { it.titlecase() }
-                            } ${
-                                race.Results[1].Driver.familyName.replaceFirstChar { it.titlecase() }
-                            } ${
-                                stringResource(R.string.and).lowercase(
-                                    Locale.getDefault()
-                                )
-                            } ${
-                                race.Results[2].Constructor.name.replaceFirstChar { it.titlecase() }
-                            } ${
-                                stringResource(R.string.driver).lowercase(
-                                    Locale.getDefault()
-                                )
-                            } ${
-                                race.Results[2].Driver.givenName.replaceFirstChar { it.titlecase() }
-                            } ${
-                                race.Results[2].Driver.familyName.replaceFirstChar { it.titlecase() }
-                            }."
-                        } else {
-                            ""
-                        }
-                    }"
-                )
+                Text(text = reportText(race.raceName, race.Circuit.circuitName, race.Results), style = MaterialTheme.typography.bodyMedium)
                 Column {
                     HorizontalDivider(
                         thickness = XSLineWidth,

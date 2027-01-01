@@ -1,43 +1,24 @@
 package com.example.motorsportstats.seasonAnalysis
 
+import com.example.motorsportstats.raceAnalysis.AnalysisPage
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.motorsportstats.R
 import com.example.motorsportstats.components.commons.CircularLoader
 import com.example.motorsportstats.components.commons.RetryLoad
-import com.example.motorsportstats.components.standings.f1.StandingsTabButton
 import com.example.motorsportstats.raceAnalysis.Selectors
 import com.example.motorsportstats.raceAnalysis.rememberCompared
-import com.example.motorsportstats.ui.theme.MPadding
-import com.example.motorsportstats.ui.theme.MSpacing
 import com.example.motorsportstats.ui.theme.MotorsportStatsTheme
-import com.example.motorsportstats.ui.theme.SPadding
-import com.example.motorsportstats.ui.theme.XSLineWidth
-import com.example.motorsportstats.ui.theme.red400
 
 @Composable
 fun SeasonAnalysisScreen(season: Int) {
@@ -76,59 +57,42 @@ fun SeasonAnalysisContent(
     var chosenRound by rememberSaveable { mutableStateOf<Int?>(null) } // the same in every chart
     val chosen = ChosenRace(chosenRound, season.raceNames[chosenRound].orEmpty()) { chosenRound = it }
 
-    BoxWithConstraints {
-        val isOnItsSide = maxWidth > maxHeight // there the title and the selectors would take half of the height, so they move too
-        val scroll = key(tab) { rememberScrollState() } // each tab begins at its top
-        Column(modifier = Modifier.fillMaxSize().then(if (isOnItsSide) Modifier.verticalScroll(scroll) else Modifier)) {
-            Text(
-                text = stringResource(R.string.season_title, year),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(MPadding),
-            )
-            HorizontalDivider(thickness = XSLineWidth, color = red400)
-            Row(modifier = Modifier.padding(MPadding)) {
-                for (option in SeasonTab.entries) {
-                    StandingsTabButton(option == tab, { tab = option }, option.title, Modifier.weight(1f), sidePadding = SPadding)
-                }
-            }
+    AnalysisPage(
+        title = stringResource(R.string.season_title, year),
+        tabs = SeasonTab.entries.map { it.title },
+        chosen = tab.ordinal,
+        onChoose = { tab = SeasonTab.entries[it] },
+        selectors = {
             when (tab) {
                 SeasonTab.TEAMS -> if (teams.size > 1) Selectors(comparedTeams, teams, R.string.compare_team) { it.name }
                 SeasonTab.DRIVERS -> if (drivers.size > 1) Selectors(comparedDrivers, drivers, R.string.compare_driver) { it.name }
                 SeasonTab.TITLE -> Unit // it has its own controls
             }
-            Column(
-                modifier = Modifier
-                    .then(if (isOnItsSide) Modifier else Modifier.verticalScroll(scroll))
-                    .padding(vertical = MPadding),
-                verticalArrangement = Arrangement.spacedBy(MSpacing),
-            ) {
-                when (tab) {
-                    SeasonTab.TEAMS -> {
-                        val shown = listOf(comparedTeams.first, comparedTeams.second).distinct()
-                        HighlightsCard(shown)
-                        ChampionshipCard(season.teams.rounds, teams, shown, chosen)
-                        if (season.isQualifyingMissing) MissingQualifyingCard(isLoading, onRetry)
-                        else if (season.teams.hasQualifying) QualifyingPaceCard(season.teams.rounds, shown, chosen)
-                        DriversCard(shown)
-                        RaceDaysCard(shown)
-                    }
-                    SeasonTab.DRIVERS -> {
-                        val shown = listOf(comparedDrivers.first, comparedDrivers.second).distinct()
-                        DriverHighlightsCard(shown)
-                        ChampionshipCard(season.drivers.rounds, drivers, shown, chosen)
-                        if (season.isQualifyingMissing) MissingQualifyingCard(isLoading, onRetry)
-                        else if (season.drivers.hasQualifying) QualifyingPaceCard(season.drivers.rounds, shown, chosen)
-                        val (first, second) = comparedDrivers.first to comparedDrivers.second
-                        if (first != second) HeadToHeadCard(first, second, season.drivers.hasQualifying)
-                        TeammatesCard(drivers, shown, season.drivers.hasQualifying)
-                        PlacesGainedCard(shown, starts, onRetryStarts)
-                        ResultsCard(shown)
-                    }
-                    SeasonTab.TITLE -> TitleTab(season.title, titleChoice, chosen)
-                }
+        },
+    ) {
+        when (tab) {
+            SeasonTab.TEAMS -> {
+                val shown = listOf(comparedTeams.first, comparedTeams.second).distinct()
+                HighlightsCard(shown)
+                ChampionshipCard(season.teams.rounds, teams, shown, chosen)
+                if (season.isQualifyingMissing) MissingQualifyingCard(isLoading, onRetry)
+                else if (season.teams.hasQualifying) QualifyingPaceCard(season.teams.rounds, shown, chosen)
+                DriversCard(shown)
+                RaceDaysCard(shown)
             }
+            SeasonTab.DRIVERS -> {
+                val shown = listOf(comparedDrivers.first, comparedDrivers.second).distinct()
+                DriverHighlightsCard(shown)
+                ChampionshipCard(season.drivers.rounds, drivers, shown, chosen)
+                if (season.isQualifyingMissing) MissingQualifyingCard(isLoading, onRetry)
+                else if (season.drivers.hasQualifying) QualifyingPaceCard(season.drivers.rounds, shown, chosen)
+                val (first, second) = comparedDrivers.first to comparedDrivers.second
+                if (first != second) HeadToHeadCard(first, second, season.drivers.hasQualifying)
+                TeammatesCard(drivers, shown, season.drivers.hasQualifying)
+                PlacesGainedCard(shown, starts, onRetryStarts)
+                ResultsCard(shown)
+            }
+            SeasonTab.TITLE -> TitleTab(season.title, titleChoice, chosen)
         }
     }
 }
