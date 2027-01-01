@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -22,6 +23,7 @@ import com.example.motorsportstats.seasonAnalysis.AnalyzedSeason
 import com.example.motorsportstats.seasonAnalysis.DriverHighlightsCard
 import com.example.motorsportstats.seasonAnalysis.HeadToHeadCard
 import com.example.motorsportstats.seasonAnalysis.PlacesGainedCard
+import com.example.motorsportstats.seasonAnalysis.ResultsCard
 import com.example.motorsportstats.seasonAnalysis.SeasonAnalysisContent
 import com.example.motorsportstats.seasonAnalysis.SeasonStarts
 import com.example.motorsportstats.seasonAnalysis.TeammatesCard
@@ -111,6 +113,17 @@ class DriverCardsTest {
         showPlaces(SeasonStarts.Loading)
         isThere("Loading the starts…")
         isThere("From the grid to the finish")
+    }
+
+    @Test fun the_results_of_both_and_of_who_was_never_classified() {
+        show {
+            ResultsCard(listOf(driver("Norris"), driver("Pérez")))
+            ResultsCard(listOf(driver("Lawson").copy(finishes = emptyMap())))
+        }
+        // Norris: 2, 3, 1, 1, 2 and 1. Pérez: 5 and 4, and two retirements
+        rule.onNodeWithContentDescription("Norris: Best 1, usually 1.5, out 0 times").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Pérez: Best 4, usually 4.5, out 2 times").assertIsDisplayed()
+        rule.onAllNodesWithContentDescription("Lawson: Never classified, out 2 times").assertCountEquals(2) // the line and the chart
     }
 
     @Test fun two_teammates_have_only_the_head_to_head() {

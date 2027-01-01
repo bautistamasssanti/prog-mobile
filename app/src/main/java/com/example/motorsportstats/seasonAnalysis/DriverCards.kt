@@ -25,6 +25,7 @@ import com.example.motorsportstats.data.f1.season.DriverSeason
 import com.example.motorsportstats.data.f1.standings.DriverStanding
 import com.example.motorsportstats.functions.getDriverSeasons
 import com.example.motorsportstats.functions.getDuel
+import com.example.motorsportstats.functions.median
 import com.example.motorsportstats.raceAnalysis.AnalysisCard
 import com.example.motorsportstats.raceAnalysis.ColorKey
 import com.example.motorsportstats.raceAnalysis.decimals
@@ -104,6 +105,22 @@ private fun DuelBar(@StringRes title: Int, @StringRes never: Int, names: List<St
         Text(text = stringResource(title), style = MaterialTheme.typography.titleSmall)
         if (won.first + won.second == 0) Text(text = stringResource(never), style = MaterialTheme.typography.bodyMedium)
         else SplitBar(won.toList().mapIndexed { index, races -> Part(races.toDouble(), "${names[index]} $races", colors[index]) })
+    }
+}
+
+@Composable
+internal fun ResultsCard(shown: List<DriverSeason>) {
+    val colors = comparedColors
+    AnalysisCard(stringResource(R.string.results), stringResource(R.string.results_help)) {
+        val texts = shown.map { driver ->
+            val places = driver.finishes.values
+            if (places.isEmpty()) stringResource(R.string.never_classified)
+            else stringResource(R.string.best_and_usual, places.min(), pointsText(median(places.map { it.toDouble() })))
+        }
+        val spoken = shown.mapIndexed { index, driver -> stringResource(R.string.results_of, driver.name, texts[index], driver.outs) }
+        EntryLine(shown[0], colors[0], texts[0], spoken[0])
+        ResultsChart(shown, spoken.joinToString(), chartSize())
+        if (shown.size > 1) EntryLine(shown[1], colors[1], texts[1], spoken[1])
     }
 }
 
@@ -229,3 +246,7 @@ fun PlacesGainedCardPreview() = CardPreview { PlacesGainedCard(previewDrivers.dr
 @Preview(widthDp = 400)
 @Composable
 fun PlacesGainedFailedPreview() = CardPreview { PlacesGainedCard(previewDrivers.drivers.take(2), SeasonStarts.Failed) {} }
+
+@Preview(widthDp = 400)
+@Composable
+fun ResultsCardPreview() = CardPreview { ResultsCard(previewDrivers.drivers.take(2)) }

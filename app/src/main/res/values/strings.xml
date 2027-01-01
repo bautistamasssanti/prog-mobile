@@ -204,6 +204,11 @@
     <string name="no_starts">The starts could not be loaded</string>
     <string name="to_the_finish">From the grid to the finish</string>
     <string name="to_the_finish_help">Average per race, only among the cars that finished</string>
+    <string name="results_help">Races by finishing place. Out is a race started without being classified.</string>
+    <string name="best_and_usual">Best %1$d, usually %2$s</string>
+    <string name="never_classified">Never classified</string>
+    <string name="out">Out</string>
+    <string name="results_of">%1$s: %2$s, out %3$d times</string>
     <string name="race_wins">Wins</string>
     <string name="podiums">Podiums</string>
     <string name="one_twos">First and second</string>

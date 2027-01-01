@@ -130,6 +130,7 @@ fun SeasonAnalysisContent(
                         if (first != second) HeadToHeadCard(first, second, season.drivers.hasQualifying)
                         if (!isOnlyTheirDuel(first, second)) TeammatesCard(drivers, shown, season.drivers.hasQualifying)
                         PlacesGainedCard(shown, starts, onRetryStarts)
+                        ResultsCard(shown)
                     }
                 }
             }

@@ -194,7 +194,7 @@ internal fun <T> HighlightRow(@StringRes title: Int, shown: List<T>, isLeastBest
 }
 
 @Composable
-private fun chartSize() = Modifier
+internal fun chartSize() = Modifier
     .fillMaxWidth()
     .height((200 * LocalDensity.current.fontScale).dp)
 
