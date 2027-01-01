@@ -18,6 +18,7 @@ class TitleData(
     val roundWithoutTeams: Int?, // Indianapolis, until 1960
     val drivers: List<SeasonEntry>,
     val teams: List<SeasonEntry>,
+    val real: TitleData? = null, // the whole season, when somebody was taken out of this one
 ) {
     fun entries(isTeams: Boolean) = if (isTeams) teams else drivers
 }
@@ -28,22 +29,28 @@ data class TitleEntry(val name: String, val points: Double, val change: Int)
 /** After the race of a [round]. With the same points, the [lead] is 0 and the better places decide. */
 data class RoundLeader(val round: Int, val leader: String, val second: String?, val lead: Double)
 
-class SeasonTitle(val standings: List<TitleEntry>, val leaders: List<RoundLeader>)
+/** The [tables] are after each race, compared with the real one of that day. */
+class SeasonTitle(val standings: List<TitleEntry>, val leaders: List<RoundLeader>, val tables: Map<Int, List<TitleEntry>>)
 
 /** The championship with the system of another year, or as it was without a [systemYear]. */
 fun getTitle(data: TitleData, isTeams: Boolean, systemYear: Int?, everyRace: Boolean): SeasonTitle {
     val entries = data.entries(isTeams)
     val names = entries.associate { it.id to it.name }
     val scores = Scores(data, isTeams, systemYear, everyRace)
+    val real = Scores(data.real ?: data, isTeams, systemYear = null, everyRace = false)
+    val tables = if (entries.isEmpty()) emptyMap() else scores.raced.associateWith { round ->
+        val realOrder = real.standingsAfter(round).map { it.first }.filter { it in names }
+        scores.standingsAfter(round).mapIndexed { index, (id, points) -> TitleEntry(names.getValue(id), points, realOrder.indexOf(id) - index) }
+    }
     val end = scores.standingsAfter(scores.raced.lastOrNull() ?: 0)
     return SeasonTitle(
-        standings = if (systemYear == null && !everyRace) entries.map { TitleEntry(it.name, it.officialPoints ?: it.totalPoints, 0) }
+        standings = if (systemYear == null && !everyRace && data.real == null) entries.map { TitleEntry(it.name, it.officialPoints ?: it.totalPoints, 0) }
         else end.mapIndexed { index, (id, points) -> TitleEntry(names.getValue(id), points, entries.indexOfFirst { it.id == id } - index) },
-        leaders = scores.raced.map { round ->
-            val table = scores.standingsAfter(round)
+        leaders = tables.map { (round, table) ->
             val second = table.getOrNull(1)
-            RoundLeader(round, names.getValue(table[0].first), second?.let { names.getValue(it.first) }, table[0].second - (second?.second ?: 0.0))
+            RoundLeader(round, table[0].name, second?.name, table[0].points - (second?.points ?: 0.0))
         },
+        tables = tables,
     )
 }
 
@@ -97,14 +104,14 @@ private class Scores(data: TitleData, isTeams: Boolean, systemYear: Int?, everyR
     }
 }
 
-/** Some races stopped early gave half of the points. The winner could also have the one of the fastest lap. */
-private fun getShare(cars: List<Result>, year: Int): Double {
-    val won = cars.find { it.positionText == "1" }?.points?.toDoubleOrNull()
+/** Some races stopped early gave half of the points. The winner could also have the one of the fastest lap, or share the car. */
+internal fun getShare(cars: List<Result>, year: Int): Double {
+    val won = cars.filter { it.positionText == "1" }.sumOf { it.points.toDoubleOrNull() ?: 0.0 }
     val half = pointsSystemOf(year, isTeams = false).scale.first() / 2.0
     return if (won == half || won == half + 1) 0.5 else 1.0
 }
 
-private fun PointsSystem.pointsOf(car: Result, isLast: Boolean): Int {
+internal fun PointsSystem.pointsOf(car: Result, isLast: Boolean): Int {
     val place = car.positionText.toIntOrNull()
     val isFastest = car.FastestLap?.rank == "1" && when (fastestLap) {
         FastestLapPoint.NO -> false

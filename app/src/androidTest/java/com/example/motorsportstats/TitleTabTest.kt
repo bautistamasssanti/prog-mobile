@@ -6,6 +6,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasText
@@ -21,6 +23,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.test.espresso.Espresso
 import com.example.motorsportstats.functions.TitleData
 import com.example.motorsportstats.seasonAnalysis.AnalyzedSeason
 import com.example.motorsportstats.seasonAnalysis.SeasonAnalysisContent
@@ -97,6 +100,42 @@ class TitleTabTest {
         rule.onNodeWithContentDescription("Lead over the second. Norris leads Verstappen by 16 pts").performScrollTo()
             .performTouchInput { click(percentOffset(0.05f, 0.5f)) }
         isThere("1. Race 1\nVerstappen leads Norris by 7 pts")
+    }
+
+    @Test fun the_finger_moves_the_table_and_the_button_brings_the_end_back() {
+        show()
+        isThere("End of the season")
+        rule.onNodeWithContentDescription("Lead over the second. Norris leads Verstappen by 16 pts").performScrollTo()
+            .performTouchInput { click(percentOffset(0.05f, 0.5f)) }
+        isThere("After round 1")
+        isSaid("1. Verstappen, 25 points")
+        rule.onNodeWithText("See the latest").performScrollTo().performClick()
+        isThere("End of the season")
+        isSaid("1. Norris, 126 points")
+    }
+
+    @Test fun without_a_driver_the_others_move_up() {
+        show()
+        rule.onNodeWithText("Everyone races").performScrollTo().performClick()
+        rule.onNode(isToggleable() and hasText("Norris")).performClick().assertIsOn()
+        rule.onNode(isToggleable() and hasText("Norris")).performClick().assertIsOff()
+        rule.onNodeWithText("Without Norris").performClick() // the champion has a shortcut
+        rule.onNode(isToggleable() and hasText("Norris")).assertIsOn()
+        rule.onNode(isToggleable() and hasText("McLaren")).assertIsOff()
+        Espresso.pressBack()
+        isThere("The ones behind move up")
+        rule.onNodeWithContentDescription("1. Verstappen", substring = true).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithContentDescription("Norris", substring = true).assertDoesNotExist()
+        isThere("It is a recount")
+    }
+
+    @Test fun without_anybody_there_is_no_championship() {
+        show()
+        rule.onNodeWithText("Everyone races").performScrollTo().performClick()
+        for (team in listOf("McLaren", "Red Bull", "Ferrari")) rule.onNode(isToggleable() and hasText(team)).performScrollTo().performClick()
+        rule.onNode(isToggleable() and hasText("Norris")).assertIsOn().assertIsNotEnabled()
+        Espresso.pressBack()
+        isThere("There is nobody left to race.")
     }
 
     @Test fun from_start_to_finish_and_in_the_middle_of_the_year() {
