@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -21,16 +20,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -81,7 +74,6 @@ import com.example.motorsportstats.ui.theme.flagYellow
 import com.example.motorsportstats.ui.theme.grey400
 import com.example.motorsportstats.ui.theme.rainBlue
 import com.example.motorsportstats.ui.theme.red400
-import com.example.motorsportstats.ui.theme.seaShell
 import com.example.motorsportstats.ui.theme.tyreHard
 import com.example.motorsportstats.ui.theme.tyreIntermediate
 import com.example.motorsportstats.ui.theme.tyreMedium
@@ -135,25 +127,11 @@ fun RaceStoryCard(story: RaceStory?, onOpenMap: () -> Unit = {}, onOpenAnalysis:
             if (story == null) {
                 CircularLoader()
             } else {
-                // Side by side, or one below the other if the text is too large
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(MSpacing)) {
-                    Button(
-                        onClick = onOpenMap,
-                        colors = ButtonDefaults.buttonColors(contentColor = seaShell),
-                        contentPadding = PaddingValues(horizontal = MPadding),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                        Text(text = stringResource(R.string.race_map), modifier = Modifier.padding(start = SSpacing), maxLines = 1)
-                    }
-                    OutlinedButton(
-                        onClick = onOpenAnalysis,
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-                        contentPadding = PaddingValues(horizontal = MPadding),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(text = stringResource(R.string.race_analysis), maxLines = 1)
-                    }
+                Column {
+                    ScreenLink(R.string.race_map, onOpenMap)
+                    HorizontalDivider(thickness = XXSLineWidth, color = MaterialTheme.colorScheme.secondary)
+                    ScreenLink(R.string.race_analysis, onOpenAnalysis)
+                    HorizontalDivider(thickness = XSLineWidth, color = red400)
                 }
                 story.weather?.let { WeatherSummary(it, story.rain, story.laps) }
                 Column(verticalArrangement = Arrangement.spacedBy(XSSpacing)) {

@@ -54,6 +54,14 @@ class SeasonAnalysisScreenTest {
 
     private fun selector(name: String, kind: String = "team") = rule.onNodeWithContentDescription("$name, change the $kind to compare")
 
+    @Test fun the_list_is_as_wide_as_its_button() {
+        show()
+        val button = selector("McLaren").getBoundsInRoot()
+        selector("McLaren").performClick()
+        val option = rule.onNode(hasText("Red Bull") and isSelectable()).getBoundsInRoot()
+        assertEquals((button.right - button.left).value, (option.right - option.left).value, 1f)
+    }
+
     @Test fun the_teams_can_be_changed_and_swapped_in_every_card() {
         show()
         rule.onNodeWithText("2024 season").assertIsDisplayed()

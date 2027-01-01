@@ -12,10 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.motorsportstats.R
+import com.example.motorsportstats.components.commons.RetryButton
 import com.example.motorsportstats.data.f1.season.SeasonEntry
 import com.example.motorsportstats.raceAnalysis.AnalysisCard
 import com.example.motorsportstats.raceAnalysis.ColorKey
@@ -159,19 +158,6 @@ internal fun MissingQualifyingCard(isLoading: Boolean, onRetry: () -> Unit) {
         RetryButton(isEnabled = !isLoading, onClick = onRetry)
     }
 }
-
-@Composable
-internal fun RetryButton(isEnabled: Boolean = true, onClick: () -> Unit) = OutlinedButton(
-    onClick = onClick,
-    enabled = isEnabled,
-    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-) {
-    Text(text = stringResource(R.string.retry))
-}
-
-@Preview
-@Composable
-fun RetryButtonPreview() = CardPreview { RetryButton {} }
 
 @Composable
 internal fun <T> HighlightRow(@StringRes title: Int, shown: List<T>, isLeastBest: Boolean = false, value: (T) -> Int) {

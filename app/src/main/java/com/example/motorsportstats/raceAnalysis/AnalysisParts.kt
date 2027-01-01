@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -41,6 +42,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -59,6 +63,8 @@ import com.example.motorsportstats.data.f1.race.RaceStart
 import com.example.motorsportstats.raceMap.highlightColor
 import com.example.motorsportstats.ui.theme.LPadding
 import com.example.motorsportstats.ui.theme.MPadding
+import com.example.motorsportstats.ui.theme.MRadius
+import com.example.motorsportstats.ui.theme.SLineWidth
 import com.example.motorsportstats.ui.theme.MSpacing
 import com.example.motorsportstats.ui.theme.MotorsportStatsTheme
 import com.example.motorsportstats.ui.theme.SPadding
@@ -149,12 +155,11 @@ private fun <T> Selector(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var isOpen by remember { mutableStateOf(false) }
     val description = stringResource(spoken, name(chosen))
-    Box(modifier = modifier) {
+    ChoiceBox(options.sortedBy(name), chosen, onSelect, modifier, option = { Text(name(it)) }) { open ->
         OutlinedButton(
-            onClick = { isOpen = true },
-            shape = RoundedCornerShape(MPadding),
+            onClick = open,
+            shape = RoundedCornerShape(MRadius),
             contentPadding = PaddingValues(horizontal = MPadding),
             modifier = Modifier
                 .fillMaxWidth()
@@ -173,16 +178,42 @@ private fun <T> Selector(
             )
             Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
         }
-        DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }, containerColor = MaterialTheme.colorScheme.surface) {
-            for (option in options.sortedBy(name)) {
+    }
+}
+
+/** A [button] with its [options] under it, as wide as it is. */
+@Composable
+internal fun <T> ChoiceBox(
+    options: List<T>,
+    chosen: T,
+    onChoose: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    option: @Composable (T) -> Unit,
+    button: @Composable (open: () -> Unit) -> Unit,
+) {
+    var isOpen by remember { mutableStateOf(false) }
+    var width by remember { mutableIntStateOf(0) }
+    Box(modifier = modifier.onSizeChanged { width = it.width }) {
+        button { isOpen = true }
+        DropdownMenu(
+            expanded = isOpen,
+            onDismissRequest = { isOpen = false },
+            shape = RoundedCornerShape(MRadius),
+            containerColor = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(XXSLineWidth, MaterialTheme.colorScheme.secondary),
+            modifier = Modifier.width(with(LocalDensity.current) { width.toDp() }),
+        ) {
+            options.forEachIndexed { index, one ->
+                if (index > 0) HorizontalDivider(thickness = XXSLineWidth, color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f))
                 DropdownMenuItem(
-                    text = { Text(name(option)) },
+                    text = { option(one) },
                     onClick = {
-                        onSelect(option)
+                        onChoose(one)
                         isOpen = false
                     },
-                    trailingIcon = { if (option == chosen) Icon(Icons.Filled.Check, contentDescription = null) },
-                    modifier = Modifier.semantics { selected = option == chosen },
+                    modifier = Modifier
+                        .semantics { selected = one == chosen }
+                        .drawBehind { if (one == chosen) drawRect(red400, size = Size(SLineWidth.toPx(), size.height)) },
                 )
             }
         }

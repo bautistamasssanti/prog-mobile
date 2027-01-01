@@ -4,18 +4,15 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,11 +29,13 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.motorsportstats.R
 import com.example.motorsportstats.components.commons.CircularLoader
 import com.example.motorsportstats.components.commons.RetryLoad
+import com.example.motorsportstats.components.standings.f1.StandingsTabButton
 import com.example.motorsportstats.raceAnalysis.Selectors
 import com.example.motorsportstats.raceAnalysis.rememberCompared
 import com.example.motorsportstats.ui.theme.MPadding
 import com.example.motorsportstats.ui.theme.MSpacing
 import com.example.motorsportstats.ui.theme.MotorsportStatsTheme
+import com.example.motorsportstats.ui.theme.SPadding
 import com.example.motorsportstats.ui.theme.XSLineWidth
 import com.example.motorsportstats.ui.theme.red400
 
@@ -60,7 +59,6 @@ fun SeasonAnalysisScreen(season: Int) {
 
 private enum class SeasonTab(@StringRes val title: Int) { TEAMS(R.string.teams), DRIVERS(R.string.driver_standings), TITLE(R.string.title) }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SeasonAnalysisContent(
     year: Int,
@@ -90,15 +88,9 @@ fun SeasonAnalysisContent(
                     .padding(MPadding),
             )
             HorizontalDivider(thickness = XSLineWidth, color = red400)
-            PrimaryTabRow(
-                selectedTabIndex = tab.ordinal,
-                containerColor = MaterialTheme.colorScheme.background,
-                contentColor = MaterialTheme.colorScheme.onBackground,
-                indicator = { TabRowDefaults.SecondaryIndicator(Modifier.tabIndicatorOffset(tab.ordinal), color = red400) },
-                modifier = Modifier.padding(bottom = MPadding),
-            ) {
+            Row(modifier = Modifier.padding(MPadding)) {
                 for (option in SeasonTab.entries) {
-                    Tab(selected = option == tab, onClick = { tab = option }, text = { Text(stringResource(option.title)) })
+                    StandingsTabButton(option == tab, { tab = option }, option.title, Modifier.weight(1f), sidePadding = SPadding)
                 }
             }
             when (tab) {

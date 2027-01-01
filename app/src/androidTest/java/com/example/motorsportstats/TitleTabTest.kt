@@ -52,7 +52,7 @@ class TitleTabTest {
     )
 
     private fun isThere(text: String) = rule.onNodeWithText(text, substring = true).performScrollTo().assertIsDisplayed()
-    private fun isSaid(text: String) = rule.onNodeWithContentDescription(text).performScrollTo().assertIsDisplayed()
+    private fun isSaid(text: String) = rule.onNodeWithContentDescription(text, substring = true).performScrollTo().assertIsDisplayed()
 
     private fun choose(from: String, system: String) {
         rule.onNodeWithContentDescription("Points system: $from. Change it").performScrollTo().performClick()
@@ -67,6 +67,11 @@ class TitleTabTest {
         isSaid("Norris, 3 races: 4 to 6")
         isSaid("2. Verstappen, 105 points")
         rule.waitUntil(5_000) { rule.onAllNodesWithText("Norris is champion with all 28 points systems").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun the_table_says_the_team() {
+        show()
+        isSaid("2. Verstappen, 105 points, Red Bull")
     }
 
     @Test fun another_system_and_back() {
