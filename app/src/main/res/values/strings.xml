@@ -158,6 +158,13 @@
     <string name="halves_of">%1$s, first half %2$s, second half %3$s</string>
     <string name="qualifying_pace">Qualifying pace</string>
     <string name="qualifying_pace_help">How much slower than the best, in the last part each team reached. Below, the usual gap of each half of the season.</string>
+    <string name="touch_the_chart">Touch the chart to see each race</string>
+    <string name="race_of_season">%1$d. %2$s</string>
+    <string name="ahead_by">%1$s ahead by %2$s pts</string>
+    <string name="same_points">Level on points</string>
+    <string name="faster_by_percent">%1$s faster by %2$s</string>
+    <string name="same_pace">Same pace</string>
+    <string name="without_time">%1$s without a time</string>
     <string name="no_qualifying_times">The qualifying times could not be loaded</string>
     <string name="points_by_driver">Who brought the points</string>
     <string name="no_points">No points</string>

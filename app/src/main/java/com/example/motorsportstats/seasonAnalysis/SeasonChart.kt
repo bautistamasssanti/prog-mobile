@@ -1,17 +1,27 @@
 package com.example.motorsportstats.seasonAnalysis
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -27,6 +37,7 @@ import androidx.compose.ui.platform.LocalDensity
 import kotlin.math.ceil
 import kotlin.math.log10
 import kotlin.math.pow
+import kotlin.math.roundToInt
 
 private const val ROUNDS_PER_MARK = 5
 private val LONGEST_NAME = 88.dp
@@ -41,7 +52,10 @@ internal fun markStep(most: Double): Double {
     return listOf(1.0, 2.0, 5.0, 10.0).map { it * scale }.first { most / it <= 5.0001 }
 }
 
-/** One value of each line in each round. What passes [most] is drawn on the edge. */
+/**
+ * One value of each line in each round. What passes [most] is drawn on the edge.
+ * The finger chooses a round, and touching it again leaves it.
+ */
 @Composable
 internal fun SeasonChart(
     rounds: List<Int>,
@@ -51,6 +65,8 @@ internal fun SeasonChart(
     description: String,
     modifier: Modifier = Modifier,
     isZeroOnTop: Boolean = false,
+    chosen: Int? = null,
+    onChoose: (Int?) -> Unit = {},
 ) {
     val ink = MaterialTheme.colorScheme.onSurface
     val measurer = rememberTextMeasurer()
@@ -67,11 +83,41 @@ internal fun SeasonChart(
         measurer.measure(it.name!!, small.copy(fontWeight = FontWeight.Bold), TextOverflow.Ellipsis, maxLines = 1, constraints = Constraints(maxWidth = longestName))
     }
 
-    Canvas(modifier = modifier.clearAndSetSemantics { contentDescription = description }) {
-        val gap = 6.dp.toPx()
+    val gap = with(LocalDensity.current) { 6.dp.toPx() }
+    val left = heights.values.maxOf { it.size.width } + gap
+    val rightMargin = (names.values.maxOfOrNull { it.size.width } ?: 0) + gap
+    val currentChosen by rememberUpdatedState(chosen)
+    val currentOnChoose by rememberUpdatedState(onChoose)
+    val touch = Modifier.pointerInput(rounds, left, rightMargin) {
+        fun roundAt(x: Float) = rounds[((x - left) / (size.width - rightMargin - left) * last).roundToInt().coerceIn(0, last)]
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val before = currentChosen
+            currentOnChoose(roundAt(down.position.x))
+            val drag = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
+            if (drag != null) {
+                currentOnChoose(roundAt(drag.position.x))
+                horizontalDrag(drag.id) {
+                    it.consume()
+                    currentOnChoose(roundAt(it.position.x))
+                }
+            } else if (currentEvent.changes.any { it.pressed }) {
+                currentOnChoose(before) // it was to scroll the screen
+            } else if (before == roundAt(down.position.x)) {
+                currentOnChoose(null)
+            }
+        }
+    }
+
+    Canvas(modifier = modifier.then(touch).clearAndSetSemantics {
+        contentDescription = description
+        if (last > 0) {
+            progressBarRangeInfo = ProgressBarRangeInfo(rounds.indexOf(chosen).coerceAtLeast(0).toFloat(), 0f..last.toFloat(), last - 1)
+            setProgress { onChoose(rounds[it.roundToInt().coerceIn(0, last)]); true }
+        }
+    }) {
         val textHeight = marks.values.first().size.height.toFloat()
-        val left = heights.values.maxOf { it.size.width } + gap
-        val right = size.width - (names.values.maxOfOrNull { it.size.width } ?: 0) - gap
+        val right = size.width - rightMargin
         val high = textHeight / 2
         val low = size.height - textHeight - gap
         fun x(index: Int) = left + (right - left) * index / last.coerceAtLeast(1)
@@ -86,6 +132,9 @@ internal fun SeasonChart(
         }
         for ((round, text) in marks) drawText(text, topLeft = Offset(x(rounds.indexOf(round)) - text.size.width / 2, low + gap))
 
+        val chosenX = rounds.indexOf(chosen).takeIf { it >= 0 }?.let { x(it) }
+        if (chosenX != null) drawLine(ink, Offset(chosenX, high), Offset(chosenX, low), 1.dp.toPx())
+
         for (line in lines) {
             val width = (if (line.name == null) 1 else 3).dp.toPx()
             val path = Path()
@@ -98,6 +147,10 @@ internal fun SeasonChart(
                 if (isAlone) drawCircle(line.color, width, point)
             }
             drawPath(path, line.color, style = Stroke(width, join = StrokeJoin.Round))
+        }
+        if (chosenX != null) for (line in named) line.values[chosen]?.let {
+            drawCircle(ink, 6.dp.toPx(), Offset(chosenX, y(it)))
+            drawCircle(line.color, 4.dp.toPx(), Offset(chosenX, y(it)))
         }
         val sorted = named.sortedBy { y(it.values.getValue(it.values.keys.max())) }
         if (sorted.isEmpty()) return@Canvas
@@ -121,6 +174,7 @@ fun SeasonChartPreview() {
                 most = 240.0,
                 mark = { pointsText(it) },
                 description = "",
+                chosen = 9,
             )
         }
     }

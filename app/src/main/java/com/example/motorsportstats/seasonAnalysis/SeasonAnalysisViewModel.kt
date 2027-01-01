@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-class AnalyzedSeason(val teams: SeasonTeams, val isQualifyingMissing: Boolean)
+class AnalyzedSeason(val teams: SeasonTeams, val isQualifyingMissing: Boolean, val raceNames: Map<Int, String> = emptyMap())
 
 @HiltViewModel
 class SeasonAnalysisViewModel @Inject constructor(private val api: ApiServiceImpl) : ViewModel() {
@@ -49,7 +49,8 @@ class SeasonAnalysisViewModel @Inject constructor(private val api: ApiServiceImp
     }
 
     private suspend fun getSeason(year: Int): AnalyzedSeason? = coroutineScope {
-        val hasSprints = api.getSeasonRaceWeekends(year).any { it.Sprint != null }
+        val weekends = api.getSeasonRaceWeekends(year)
+        val hasSprints = weekends.any { it.Sprint != null }
         val results = async { api.getSeasonResults(year) }
         val sprints = async { if (hasSprints) api.getSeasonSprints(year) else emptyMap() }
         val standings = async { api.getConstructorStandings(year) }
@@ -64,6 +65,8 @@ class SeasonAnalysisViewModel @Inject constructor(private val api: ApiServiceImp
             }
         }
         val teams = getTeamSeasons(results.await(), sprints.await(), qualifying.await().orEmpty(), standings.await())
-        if (teams.teams.isEmpty()) null else AnalyzedSeason(teams, isQualifyingMissing = qualifying.await() == null)
+        if (teams.teams.isEmpty()) null else AnalyzedSeason(
+            teams, isQualifyingMissing = qualifying.await() == null, raceNames = weekends.associate { it.round.toInt() to it.raceName }
+        )
     }
 }

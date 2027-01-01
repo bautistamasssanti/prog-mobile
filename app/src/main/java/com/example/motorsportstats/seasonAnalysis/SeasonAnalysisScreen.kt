@@ -16,6 +16,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -53,6 +56,8 @@ fun SeasonAnalysisContent(year: Int, season: AnalyzedSeason, isLoading: Boolean 
     val teams = season.teams.teams
     val compared = rememberCompared(teams) { it.id }
     val shown = listOf(compared.first, compared.second).distinct()
+    var chosenRound by rememberSaveable { mutableStateOf<Int?>(null) } // the same in both charts
+    val chosen = ChosenRace(chosenRound, season.raceNames[chosenRound].orEmpty()) { chosenRound = it }
 
     BoxWithConstraints {
         val isOnItsSide = maxWidth > maxHeight // there the title and the selectors would take half of the height, so they move too
@@ -73,12 +78,12 @@ fun SeasonAnalysisContent(year: Int, season: AnalyzedSeason, isLoading: Boolean 
                     .padding(vertical = MPadding),
                 verticalArrangement = Arrangement.spacedBy(MSpacing),
             ) {
-                ChampionshipCard(season.teams, shown)
+                HighlightsCard(shown)
+                ChampionshipCard(season.teams, shown, chosen)
                 if (season.isQualifyingMissing) MissingQualifyingCard(isLoading, onRetry)
-                else if (season.teams.hasQualifying) QualifyingPaceCard(season.teams, shown)
+                else if (season.teams.hasQualifying) QualifyingPaceCard(season.teams, shown, chosen)
                 DriversCard(shown)
                 RaceDaysCard(shown)
-                HighlightsCard(shown)
             }
         }
     }

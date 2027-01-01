@@ -6,17 +6,22 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.example.motorsportstats.data.f1.season.SeasonTeams
@@ -31,6 +36,7 @@ import org.junit.Test
 class SeasonAnalysisScreenTest {
     @get:Rule val rule = createComposeRule()
     private var retries = 0
+    private val races = previewTeams.rounds.associateWith { "Race $it Grand Prix" }
 
     private fun show(
         teams: SeasonTeams = previewTeams,
@@ -40,7 +46,7 @@ class SeasonAnalysisScreenTest {
         size: Modifier = Modifier.width(390.dp),
     ) = rule.setContent {
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-            Box(size) { SeasonAnalysisContent(2024, AnalyzedSeason(teams, isQualifyingMissing), isLoading) { retries++ } }
+            Box(size) { SeasonAnalysisContent(2024, AnalyzedSeason(teams, isQualifyingMissing, races), isLoading) { retries++ } }
         }
     }
 
@@ -60,6 +66,43 @@ class SeasonAnalysisScreenTest {
         rule.onNode(hasText("Ferrari") and isSelectable()).performClick()
         rule.onNodeWithText("Leclerc 55%").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Norris 56%").assertDoesNotExist()
+    }
+
+    private fun chart(title: String) = rule.onNodeWithContentDescription("$title. McLaren", substring = true)
+    private fun text(text: String) = rule.onNodeWithText(text, substring = true)
+    private val hints get() = rule.onAllNodesWithText("Touch the chart to see each race")
+
+    @Test fun the_finger_chooses_a_race_in_both_charts() {
+        show()
+        hints.assertCountEquals(2)
+        chart("Championship").performScrollTo().performTouchInput { down(percentOffset(0.95f, 0.5f)) }
+        text("6. Race 6 Grand Prix\nMcLaren ahead by 12 pts").assertIsDisplayed()
+        chart("Championship").performTouchInput { moveTo(percentOffset(0.4f, 0.5f)); moveTo(percentOffset(0.05f, 0.5f)) }
+        text("1. Race 1 Grand Prix\nRed Bull ahead by 16 pts").assertIsDisplayed()
+        chart("Championship").performTouchInput { up() }
+        text("1. Race 1 Grand Prix\nRed Bull ahead by 16 pts").assertIsDisplayed()
+        text("1. Race 1 Grand Prix\nRed Bull faster by 0.40%").performScrollTo().assertIsDisplayed()
+
+        chart("Qualifying pace").performScrollTo().performTouchInput { click(percentOffset(0.05f, 0.5f)) }
+        hints.assertCountEquals(2)
+    }
+
+    @Test fun scrolling_over_a_chart_does_not_choose() {
+        show(size = Modifier.size(390.dp, 600.dp))
+        chart("Championship").performScrollTo().performTouchInput { swipeUp() }
+        hints.assertCountEquals(2)
+    }
+
+    @Test fun a_race_without_the_time_of_a_team() {
+        val teams = previewTeams.teams.mapIndexed { index, team -> if (index == 0) team.copy(qualifyingGaps = team.qualifyingGaps - 1) else team }
+        show(SeasonTeams(previewTeams.rounds, teams, hasQualifying = true))
+        chart("Qualifying pace").performScrollTo().performTouchInput { click(percentOffset(0.05f, 0.5f)) }
+        text("McLaren without a time").assertIsDisplayed()
+    }
+
+    @Test fun the_highlights_go_first() {
+        show()
+        assertTrue(rule.onNodeWithText("Highlights").getBoundsInRoot().top < rule.onNodeWithText("Championship").getBoundsInRoot().top)
     }
 
     @Test fun it_tells_when_the_official_total_is_another() {
@@ -103,7 +146,7 @@ class SeasonAnalysisScreenTest {
 
     @Test fun on_its_side_the_title_leaves_its_place() {
         show(size = Modifier.size(400.dp, 260.dp))
-        rule.onNodeWithText("Highlights").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Race days").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("2024 season: teams").assertIsNotDisplayed()
     }
 

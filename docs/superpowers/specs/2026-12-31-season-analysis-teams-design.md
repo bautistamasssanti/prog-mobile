@@ -21,7 +21,12 @@ Explicar cómo le fue a cada equipo en una temporada, más allá de la tabla: cu
 
 ## Tarjetas, en orden
 
-### 1. Championship
+### 1. Highlights
+
+- Tabla de dos columnas: victorias, podios, dobletes y largadas desde el primer puesto. El mayor de cada fila va en negrita.
+- La última se llama "Starts from first place" y no "Poles", porque una sanción puede cambiar quién larga primero.
+
+### 2. Championship
 
 - Curva de puntos acumulados, una línea por equipo y un punto por carrera. Los comparados van en su color, más gruesos y con su nombre al final. El resto, en gris fino.
 - Debajo, los puntos de cada uno en la primera y la segunda mitad: "McLaren 295 → 371". Con una cantidad impar de carreras, la del medio va en la segunda. Con menos de 6 carreras corridas no aparece.
@@ -31,7 +36,7 @@ Explicar cómo le fue a cada equipo en una temporada, más allá de la tabla: cu
   - años en que solo contaba el mejor auto: Lotus 1978 sumó 116 y tiene 86;
   - años en que además se descartaban resultados: BRM 1965 sumó 81 y tiene 45.
 
-### 2. Qualifying pace
+### 3. Qualifying pace
 
 - Una línea por equipo comparado: a qué porcentaje del más rápido quedó en cada carrera. Arriba, 0 es el mejor. El eje llega hasta 5%; lo que pase de ahí se dibuja en el borde.
 - Debajo, la distancia típica (mediana) de cada mitad: "Red Bull 0.00% → 0.36%". Es la mediana para que una clasificación con lluvia no la mueva.
@@ -39,22 +44,24 @@ Explicar cómo le fue a cada equipo en una temporada, más allá de la tabla: cu
 - Una nota lo aclara: "In the last part each team reached".
 - La línea se corta en las carreras sin tiempo. La tarjeta aparece solo si hay tiempos en al menos la mitad de las carreras corridas: no hay ninguno antes de 1994, y en 1996 faltan muchos.
 
-### 3. Who brought the points
+### 4. Who brought the points
 
 - Una barra horizontal por equipo comparado, dividida por piloto, con nombre y porcentaje: "Verstappen 74% · Pérez 26%". El que más sumó va primero.
 - Los pilotos de un equipo se distinguen por la intensidad del color y por su nombre escrito.
 - Quien corrió y no sumó aparece en el texto con 0%, sin tramo. Un equipo sin puntos dice "No points".
 
-### 4. Race days
+### 5. Race days
 
 - Una barra por equipo comparado con la cantidad de carreras en que puntuaron dos autos o más, uno o ninguno, con su número. Se dice "dos o más" porque hasta los setenta un equipo podía llevar cinco.
 - Debajo, los abandonos: "Retirements: 11 of 47 starts".
 - Cuenta como abandono solo lo que la API marca así (`R`). Quien rompe cerca del final puede figurar clasificado y no cuenta. No largar, no clasificar o ser descalificado no es un abandono, y los dos primeros tampoco cuentan como largada.
 
-### 5. Highlights
+### Elegir una carrera en los gráficos
 
-- Tabla de dos columnas: victorias, podios, dobletes y largadas desde el primer puesto. El mayor de cada fila va en negrita.
-- La última se llama "Starts from first place" y no "Poles", porque una sanción puede cambiar quién larga primero.
+- Al apoyar el dedo en "Championship" o "Qualifying pace" se elige la carrera más cercana, y al arrastrarlo cambia. Una línea vertical la marca en los dos gráficos a la vez.
+- Arriba del gráfico, donde la mano no lo tapa, se lee la carrera y la diferencia entre los dos equipos: "12. British Grand Prix · Ferrari ahead by 7 pts" (acumulada hasta ahí) o "McLaren faster by 0.56%".
+- La elección queda al soltar y se saca tocando la misma carrera. Si el gesto era para bajar por la pantalla, no elige nada.
+- Si un equipo no tiene tiempo en esa carrera, se dice.
 
 ## Datos
 

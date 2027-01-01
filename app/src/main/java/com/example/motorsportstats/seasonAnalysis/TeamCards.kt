@@ -24,8 +24,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -58,12 +60,53 @@ private val teamColors @Composable get() = listOf(highlightColor, secondColor)
 internal fun pointsText(points: Double) = decimals(points, if (points % 1 == 0.0) 0 else 1)
 private fun gapText(gap: Double?) = if (gap == null) "–" else "${decimals(gap, 2)}%"
 
+/** The race touched in a chart. Without [round] there is none. */
+internal class ChosenRace(val round: Int? = null, val name: String = "", val onChoose: (Int?) -> Unit = {})
+
+/** The race and the [difference] in it. It is over the chart, where the hand does not cover it. */
 @Composable
-internal fun ChampionshipCard(season: SeasonTeams, shown: List<TeamSeason>) {
+private fun ChosenRaceText(chosen: ChosenRace, difference: @Composable (round: Int) -> String) {
+    Text(
+        text = if (chosen.round == null) stringResource(R.string.touch_the_chart)
+        else "${stringResource(R.string.race_of_season, chosen.round, chosen.name)}\n${difference(chosen.round)}",
+        style = MaterialTheme.typography.titleSmall,
+        minLines = 2, // so the chart does not move under the finger
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
+}
+
+@Composable
+private fun pointsDifference(shown: List<TeamSeason>, round: Int): String {
+    val (behind, ahead) = shown.sortedBy { it.points[round] }.let { it.first() to it.last() }
+    val points = ahead.points[round] ?: 0.0
+    val difference = points - (behind.points[round] ?: 0.0)
+    return when {
+        shown.size == 1 -> stringResource(R.string.points_of, ahead.name, pointsText(points))
+        difference == 0.0 -> stringResource(R.string.same_points)
+        else -> stringResource(R.string.ahead_by, ahead.name, pointsText(difference))
+    }
+}
+
+@Composable
+private fun paceDifference(shown: List<TeamSeason>, round: Int): String {
+    val without = shown.filter { round !in it.qualifyingGaps }
+    if (without.isNotEmpty()) return stringResource(R.string.without_time, without.joinToString { it.name })
+    val (faster, slower) = shown.sortedBy { it.qualifyingGaps[round] }.let { it.first() to it.last() }
+    val difference = gapText(slower.qualifyingGaps.getValue(round) - faster.qualifyingGaps.getValue(round))
+    return when {
+        shown.size == 1 -> "${faster.name} ${gapText(faster.qualifyingGaps[round])}"
+        difference == gapText(0.0) -> stringResource(R.string.same_pace)
+        else -> stringResource(R.string.faster_by_percent, faster.name, difference)
+    }
+}
+
+@Composable
+internal fun ChampionshipCard(season: SeasonTeams, shown: List<TeamSeason>, chosen: ChosenRace = ChosenRace()) {
     val colors = teamColors
     val others = otherColor.copy(alpha = 0.6f)
     AnalysisCard(stringResource(R.string.championship), stringResource(R.string.championship_help)) {
         val ends = shown.map { stringResource(R.string.points_of, it.name, pointsText(it.totalPoints)) }
+        ChosenRaceText(chosen) { pointsDifference(shown, it) }
         SeasonChart(
             rounds = season.rounds,
             lines = (season.teams - shown.toSet()).map { ChartLine(it.points, others) } +
@@ -71,6 +114,8 @@ internal fun ChampionshipCard(season: SeasonTeams, shown: List<TeamSeason>) {
             most = season.teams.maxOf { it.totalPoints },
             mark = { pointsText(it) },
             description = "${stringResource(R.string.championship)}. ${ends.joinToString()}",
+            chosen = chosen.round,
+            onChoose = chosen.onChoose,
             modifier = chartSize(),
         )
         shown.forEachIndexed { index, team ->
@@ -88,9 +133,10 @@ internal fun ChampionshipCard(season: SeasonTeams, shown: List<TeamSeason>) {
 }
 
 @Composable
-internal fun QualifyingPaceCard(season: SeasonTeams, shown: List<TeamSeason>) {
+internal fun QualifyingPaceCard(season: SeasonTeams, shown: List<TeamSeason>, chosen: ChosenRace = ChosenRace()) {
     val colors = teamColors
     AnalysisCard(stringResource(R.string.qualifying_pace), stringResource(R.string.qualifying_pace_help)) {
+        ChosenRaceText(chosen) { paceDifference(shown, it) }
         SeasonChart(
             rounds = season.rounds,
             lines = shown.mapIndexed { index, team -> ChartLine(team.qualifyingGaps, colors[index], team.name) }.reversed(),
@@ -98,6 +144,8 @@ internal fun QualifyingPaceCard(season: SeasonTeams, shown: List<TeamSeason>) {
             mark = { "${pointsText(it)}%" },
             isZeroOnTop = true,
             description = "${stringResource(R.string.qualifying_pace)}. ${shown.joinToString { it.name }}",
+            chosen = chosen.round,
+            onChoose = chosen.onChoose,
             modifier = chartSize(),
         )
         shown.forEachIndexed { index, team ->
@@ -272,7 +320,7 @@ private fun CardPreview(content: @Composable () -> Unit) = MotorsportStatsTheme 
 
 @Preview(widthDp = 400)
 @Composable
-fun ChampionshipCardPreview() = CardPreview { ChampionshipCard(previewTeams, previewTeams.teams.take(2)) }
+fun ChampionshipCardPreview() = CardPreview { ChampionshipCard(previewTeams, previewTeams.teams.take(2), ChosenRace(4, "Japanese Grand Prix")) }
 
 @Preview(widthDp = 400)
 @Composable
