@@ -1,0 +1,33 @@
+# Writes the layouts and the laps of every circuit in the branch "circuit-data", where the app looks for them once a week.
+# That branch only has the newest files. If their format changes, use another branch, so the older versions of the app keep theirs.
+name: Update circuits
+
+on:
+  schedule:
+    - cron: "17 6 * * 2" # Tuesdays, when F1DB already has the race of the weekend
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [tools/update_tracks.py, .github/workflows/update-circuits.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/update_tracks.py # it fails if a race does not match
+      - name: Publish the files
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir "$RUNNER_TEMP/files"
+          cp app/src/main/assets/tracks.json app/src/main/assets/laps.json "$RUNNER_TEMP/files"
+          cd "$RUNNER_TEMP/files"
+          git init -q -b circuit-data
+          git add .
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Circuits of $(date -u +%F)"
+          git push -q --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" circuit-data

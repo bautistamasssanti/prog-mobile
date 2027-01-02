@@ -1,5 +1,7 @@
 package com.example.motorsportstats.apiManager
 
+import retrofit2.http.Url
+import okhttp3.ResponseBody
 import com.example.motorsportstats.data.f1.response.constructor.ConstructorResponse
 import com.example.motorsportstats.data.f1.response.constructorsStandings.ConstructorStandingsResponse
 import com.example.motorsportstats.data.f1.response.driver.DriverResponse
@@ -177,6 +179,10 @@ interface ApiService {
     ): WikipediaSummary
 
     // OpenF1 has the practices, since 2023. Without a key: 3 requests per second and 30 per minute
+    /** A file as it is, asking if the saved copy is still the newest one. */
+    @GET
+    suspend fun getFile(@Url url: String, @Header("Cache-Control") cacheControl: String = "no-cache"): ResponseBody
+
     @GET("https://api.openf1.org/v1/sessions")
     suspend fun getOpenF1Sessions(
         @Query("year") year: Int,

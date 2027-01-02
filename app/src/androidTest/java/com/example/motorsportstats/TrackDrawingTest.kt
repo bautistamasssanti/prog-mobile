@@ -1,5 +1,7 @@
 package com.example.motorsportstats
 
+import com.example.motorsportstats.apiManager.createHttpClient
+import com.example.motorsportstats.apiManager.createApiService
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
@@ -40,7 +42,8 @@ class TrackDrawingTest {
     }
 
     @Test fun the_app_has_the_file() = runBlocking {
-        val tracks = Tracks(InstrumentationRegistry.getInstrumentation().targetContext)
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val tracks = Tracks(context, createApiService(createHttpClient(context.cacheDir), "https://localhost/"))
         assertEquals(listOf(4, 0), listOf("hockenheimring", "nowhere").map { tracks.layoutsOf(it).size })
     }
 }

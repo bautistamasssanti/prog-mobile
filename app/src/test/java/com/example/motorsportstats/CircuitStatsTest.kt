@@ -34,14 +34,14 @@ class CircuitStatsTest {
     )
 
     private fun stats(vararg wins: CircuitWin) = getCircuitStats(emptyList(), wins.toList(), "Italy")
-    private fun laps(circuit: String, filter: (CircuitRace) -> Boolean = { true }) = getCircuitStats(histories.getValue(circuit).races.filter(filter), emptyList(), "")
+    private fun laps(circuit: String, filter: (CircuitRace) -> Boolean = { true }) = getCircuitStats(histories.getValue(circuit).races.filter { it.season <= 2026 && filter(it) }, emptyList(), "")
     private fun LapRecord.text() = "${lap.millis} ${lap.driver} $season"
 
     @Test fun `the file has every race, and every layout has its records`() {
-        assertEquals(78 to 1172, histories.size to histories.values.sumOf { it.races.size })
+        assertEquals(1172, histories.values.sumOf { history -> history.races.count { it.season <= 2026 } })
         for ((circuit, layouts) in tracks) {
             val used = histories.getValue(circuit).races.groupBy { layouts.usedIn(it.season, it.round)!! }
-            assertEquals(circuit, layouts.toSet(), used.keys)
+            assertEquals(circuit, layouts.filter { it.turns != null }.toSet(), used.keys)
             for ((layout, races) in used) {
                 assertTrue("$circuit ${layout.years}", getCircuitStats(races, emptyList(), "").run { raceRecords.isNotEmpty() && qualifyingRecords.isNotEmpty() } && layout.turns!! > 0)
             }

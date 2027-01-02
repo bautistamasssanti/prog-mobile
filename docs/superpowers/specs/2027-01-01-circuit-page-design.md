@@ -63,6 +63,12 @@ Comprobado: las 1.172 carreras, los 78 circuitos y los 160 trazados coinciden un
 
 Lo escribe `tools/update_tracks.py`, el mismo script de los trazados, a partir de la última versión publicada de F1DB. Falla sin escribir nada si alguna carrera no coincide o si un trazado queda sin récord.
 
+### Cómo se mantiene al día
+- **GitHub** corre el script todos los martes y deja los dos archivos en la rama `circuit-data`, que solo tiene la última versión. `main` no cambia.
+- **La app** los busca una vez por semana, también cerrada, y los usa sin recompilar. Antes revisa que no haya menos carreras que antes, que cada carrera tenga su trazado, su largo y su pole, y que todos los dibujos se puedan dibujar. Si algo está mal, sigue con los que tiene.
+- Una versión nueva de la app puede traer archivos más nuevos que los bajados: usa los que tengan más carreras.
+- **Si cambia el formato de los archivos, van a otra rama,** para no romper las versiones ya instaladas.
+
 ### Pedidos
 | Pedido | Para qué | Cuándo |
 |---|---|---|

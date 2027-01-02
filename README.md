@@ -70,6 +70,8 @@ The pole and the fastest lap of every race since 1950 come from [F1DB](https://g
 
 When a layout changes or there is a new circuit, run `python tools/update_tracks.py`. It writes both files, checks that every race has exactly one layout, and writes nothing if one does not.
 
+Nobody has to do it after each race: a [workflow](.github/workflows/update-circuits.yml) runs it every Tuesday and leaves the files in the branch `circuit-data`. The app looks for them there once a week, checks them, and keeps the ones it has if something is wrong.
+
 ## Getting Started
 
 ### Prerequisites
