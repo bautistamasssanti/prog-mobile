@@ -22,7 +22,7 @@ class RaceReportScreenTest {
     @get:Rule val rule = createComposeRule()
     private var opened = ""
 
-    private fun show(report: RaceReport) = rule.setContent { RaceReportContent(report, photoUrl = "") { opened = it } }
+    private fun show(report: RaceReport) = rule.setContent { RaceReportContent(report, photoUrl = "", onNavigate = { opened = it }) }
 
     private fun read(text: @Composable () -> Unit) = rule.setContent { text() }
 
