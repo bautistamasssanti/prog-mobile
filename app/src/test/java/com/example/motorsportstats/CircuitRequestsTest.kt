@@ -87,7 +87,7 @@ class CircuitRequestsTest {
     @Test fun `a new record appears without changing the file`() = runBlocking {
         val loaded = api.getCircuit("oval", older)
         assertEquals(4, server.requestCount)
-        assertEquals(listOf(CircuitRace(2026, 13, 5.0, Lap(78_900, "Cid", "Red"), fastest = Lap(81_500, "Eve", "Red"))), loaded.newer)
+        assertEquals(listOf(CircuitRace(2026, 13, 5.0, Lap(79_000, "Cid", "Red"), best = Lap(78_900, "Cid", "Red"), fastest = Lap(81_500, "Eve", "Red"))), loaded.newer)
         val stats = getCircuitStats(older.races + loaded.newer, loaded.wins, "Italy")
         assertEquals(listOf("Eve", "Cid"), listOf(stats.raceRecords, stats.qualifyingRecords).map { it.single().lap.driver })
     }

@@ -95,17 +95,18 @@ def get_laps():
         races = {(row["year"], row["round"]): row for row in table("races")}
 
         def laps(name):
-            """The best lap of each driver in each race."""
+            """The best lap of each driver in each race, and the last one too if it was the pole."""
             for row in table(f"races-{name}"):
-                times = [int(row[key]) for key in ("timeMillis", "q1Millis", "q2Millis", "q3Millis") if row.get(key)]
+                times = [int(row[key]) for key in ("q3Millis", "q2Millis", "q1Millis", "timeMillis") if row.get(key)]
                 if times:
-                    yield (row["year"], row["round"]), (min(times), row["driverId"], row["constructorId"]), row["positionNumber"] == "1"
+                    who = row["driverId"], row["constructorId"]
+                    yield (row["year"], row["round"]), (min(times), *who), (times[0], *who) if row["positionNumber"] == "1" else None
 
         poles, best, fastest = {}, {}, {}
-        for race, lap, is_pole in laps("qualifying-results"):
+        for race, lap, pole in laps("qualifying-results"):
             best[race] = min(lap, best.get(race, lap))
-            if is_pole:
-                poles[race] = lap
+            if pole:
+                poles[race] = pole
         for session in ("qualifying-1-results", "qualifying-2-results"):
             for race, lap, _ in laps(session):
                 best[race] = min(lap, best.get(race, lap))

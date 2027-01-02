@@ -127,7 +127,7 @@ internal fun SeasonChart(
     }) {
         val textHeight = marks.values.first().size.height.toFloat()
         val right = size.width - rightMargin
-        val high = textHeight / 2
+        val high = textHeight * if (edgeMark == null) 0.5f else 1.5f // with room over it for the values that do not fit
         val low = size.height - textHeight - gap
         fun x(index: Int) = left + (right - left) * index / last.coerceAtLeast(1)
         fun y(value: Double): Float {

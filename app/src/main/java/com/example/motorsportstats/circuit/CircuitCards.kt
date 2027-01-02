@@ -1,5 +1,7 @@
 package com.example.motorsportstats.circuit
 
+import com.example.motorsportstats.ui.theme.XSSpacing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -123,7 +125,7 @@ internal fun RecordsCard(version: CircuitVersion) = AnalysisCard(stringResource(
         }
     ) { (name, record) ->
         InfoRow(name, "${record.lap.driver} · ${record.lap.team} · ${record.season}") {
-            Column(horizontalAlignment = Alignment.End) {
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(XSSpacing)) {
                 PointsBadge(lapTimeText(record.lap.millis), style = MaterialTheme.typography.titleSmall)
                 if (record.km > 0) Text(text = speedText(record.speed), style = MaterialTheme.typography.bodySmall)
             }
@@ -249,7 +251,7 @@ private fun WinnersCard(stats: CircuitStats) = AnalysisCard(stringResource(R.str
         StandingsTabButton(isTeams, { isTeams = true }, R.string.teams, Modifier.weight(1f), MaterialTheme.typography.titleMedium)
     }
     Rows(if (isTeams) stats.teams else stats.drivers, WINNERS_SHOWN) { winner ->
-        InfoRow(winner.name, winner.seasons.joinToString()) { PointsBadge("${winner.seasons.size}", style = MaterialTheme.typography.titleSmall) }
+        InfoRow(winner.name, winner.seasons.joinToString()) { PointsBadge("${winner.seasons.size}", Modifier.widthIn(min = 32.dp), MaterialTheme.typography.titleSmall) }
     }
 }
 

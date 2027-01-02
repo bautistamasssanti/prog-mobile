@@ -302,13 +302,18 @@ class ApiServiceImpl @Inject constructor(private val api: ApiService) {
                     val data = api.getCircuitPoles(circuitId, LIMIT, offset).MRData
                     data.total.toInt() to data.RaceTable.Races.flatMap { race -> race.QualifyingResults.map { race.date to it } }
                 }
-            }.associate { (date, result) -> date to lap(result.Driver, result.Constructor, listOf(result.Q1, result.Q2, result.Q3)) }
+            }.toMap()
         }
         val fastest = if (newer.isEmpty()) emptyMap() else part { results("fastest/1/results") }
-            .associate { (race, result) -> race.date to lap(result.Driver, result.Constructor, listOf(result.FastestLap?.Time?.time)) }
+            .associate { (race, result) -> race.date to lap(result.Driver, result.Constructor, result.FastestLap?.Time?.time) }
         LoadedCircuit(
             circuit = newer.lastOrNull()?.Circuit,
-            newer = newer.map { CircuitRace(it.season.toInt(), it.round.toInt(), km, poles.await()[it.date], fastest = fastest[it.date]) },
+            newer = newer.map { race ->
+                // The pole is the last lap that counted, even if an earlier one was better
+                val times = poles.await()[race.date]?.run { listOf(Q3, Q2, Q1).filter { !it.isNullOrEmpty() }.map { lap(Driver, Constructor, it) } }.orEmpty()
+                val (pole, best) = times.firstOrNull() to times.filterNotNull().minByOrNull { it.millis }
+                CircuitRace(race.season.toInt(), race.round.toInt(), km, pole, best.takeIf { it != pole }, fastest[race.date])
+            },
             wins = won.groupBy({ it.first.date }).values.map { same ->
                 val race = same.first().first
                 CircuitWin(race.season.toInt(), race.round.toInt(), same.map { it.second }, seconds.await()[race.date])
@@ -321,8 +326,8 @@ class ApiServiceImpl @Inject constructor(private val api: ApiService) {
     private fun gapMillis(second: Result): Long? =
         second.Time?.time?.takeIf { it.startsWith("+") }?.let { lapSeconds(it.drop(1)) }?.let { Math.round(it * 1000) }
 
-    private fun lap(driver: Driver, team: Constructor, times: List<String?>): Lap? =
-        times.mapNotNull { it?.let(::lapSeconds) }.filter { it > 0 }.minOrNull()?.let { Lap(Math.round(it * 1000), driver.familyName, team.name) }
+    private fun lap(driver: Driver, team: Constructor, time: String?): Lap? =
+        time?.let(::lapSeconds)?.let { Lap(Math.round(it * 1000), driver.familyName, team.name) }
 
     // The API only sorts from oldest to newest, so the total is needed to ask for the last ones
     suspend fun getDriverLastRaces(driverId: String, amount: Int): List<Race> {

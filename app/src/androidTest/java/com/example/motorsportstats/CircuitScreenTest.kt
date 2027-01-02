@@ -66,7 +66,7 @@ class CircuitScreenTest {
     @Test fun the_teams_have_their_years() {
         show()
         rule.onNodeWithText("Teams").performScrollTo().performClick()
-        rule.onNodeWithText("2022, 2023, 2025").assertIsDisplayed()
+        rule.onNodeWithText("2022, 2023, 2025").performScrollTo().assertIsDisplayed()
     }
 
     @Test fun without_the_winners_the_laps_are_there() {

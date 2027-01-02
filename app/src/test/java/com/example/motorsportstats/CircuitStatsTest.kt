@@ -74,6 +74,11 @@ class CircuitStatsTest {
         assertTrue("$poles", poles.max() < 110_000)
     }
 
+    @Test fun `the pole is the lap of the last session`() {
+        val monza = histories.getValue("monza").races
+        assertEquals(listOf(97_555L, 95_554L, 79_327L), listOf(2008, 2017, 2024).map { season -> monza.first { it.season == season }.pole!!.millis })
+    }
+
     @Test fun `only the slow years stay out of scale`() {
         fun out(circuit: String, years: IntRange) = laps(circuit) { it.season in years }.poles.let { poles -> poles.outOfScale().map { poles[it].season } }
         assertEquals(listOf(2008, 2017), out("monza", 2000..2026))

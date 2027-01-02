@@ -13,8 +13,8 @@ Título: el nombre del circuito. Debajo, estas tarjetas, en este orden:
 |---|---|
 | **Trazado** (se desliza) | Dibujo, años, largo, curvas y sentido de giro. Orden: "All layouts", el más nuevo y hacia atrás |
 | **Lap records** | El de carrera y el de clasificación: tiempo, velocidad media, piloto, equipo y año |
-| **From pole to win** | Cantidad y porcentaje de victorias largando primero; porcentaje desde los tres primeros; la victoria desde más atrás. Debajo, barras con el puesto de largada de cada ganador: 1 a 10 y "11+" |
 | **Pole time by year** | Ver "El gráfico de la pole" |
+| **From pole to win** | Cantidad y porcentaje de victorias largando primero; porcentaje desde los tres primeros; la victoria desde más atrás. Debajo, barras con el puesto de largada de cada ganador: 1 a 10 y "11+" |
 | **Winners** | Pestañas Drivers y Teams. Cada uno con su cantidad y todos sus años. Seis filas y "See all" |
 | **Highlights** | Final más ajustado, racha más larga, victorias de locales y títulos de pilotos definidos ahí |
 | **Races** | Año, ganador y equipo, de la más nueva a la más vieja. Cada fila abre su gran premio. Cinco filas y "See all" |
@@ -34,13 +34,14 @@ Los 41 circuitos que tuvieron un solo trazado no muestran puntos, ni se deslizan
 - **Históricos: dos, el de menor tiempo y el de mayor velocidad media.** Por tiempo gana el trazado más corto; por velocidad se pueden comparar largos distintos. Si es la misma vuelta, va una sola fila.
 - Cada histórico dice de qué trazado es.
 - **Velocidad media:** el largo de la pista *en esa carrera*, dividido el tiempo. En 27 trazados el largo cambió un poco con los años.
-- **Clasificación:** la mejor vuelta de toda la clasificación, de todas las sesiones, aunque no sea la de la pole. Pasó en 92 carreras: en Baréin 2024 Leclerc hizo la mejor vuelta en la segunda ronda y Verstappen la pole.
+- **Clasificación:** la mejor vuelta de toda la clasificación, de todas las sesiones, aunque no sea la de la pole. Pasó con 86 poles: en Baréin 2024 Leclerc hizo la mejor vuelta en la segunda ronda y Verstappen la pole.
 
 ## El gráfico de la pole
 - Un punto por carrera, unidos. Se arrastra el dedo y abajo se lee: año, piloto, equipo, tiempo y **cuánto cambió contra la carrera anterior** en ese trazado.
 - **En "All layouts"** muestra km/h. La línea se corta en cada cambio de trazado, marcado con una línea punteada, y no compara a través de ese corte.
 - **Tiempos fuera de escala:** los que superan en más de 10 % a la mediana de las cinco carreras de alrededor se dibujan en el borde, con una flecha y su tiempo. No se compara con todo el trazado, porque en los que duraron mucho los primeros años son lentos y normales. En km/h no se corta nada. La app no dice por qué: el clima no está para todos los años.
 - **Con menos de tres carreras no se muestra.** Pasa en 49 de los 160 trazados.
+- **El tiempo de la pole es el de la última sesión**, el oficial, aunque ese piloto haya ido más rápido antes. En Monza 2017 Hamilton hizo 1:34.660 en la segunda ronda y la pole fue 1:35.554.
 - **2005:** en las seis primeras carreras la pole era la suma de dos vueltas. Se usa la mejor de las dos, que F1DB guarda por separado.
 - El lector de pantalla lee el punto elegido, y se puede mover de a uno con acciones de accesibilidad, como en los gráficos de la temporada.
 

@@ -12,7 +12,7 @@ data class CircuitRace(
     val round: Int,
     val km: Double,
     val pole: Lap?,
-    val best: Lap? = null, // the best one in qualifying, if it was not the pole
+    val best: Lap? = null, // the best one of all the qualifying, if it was not the pole
     val fastest: Lap? = null,
     val isDecider: Boolean = false, // of the drivers' championship
 )
