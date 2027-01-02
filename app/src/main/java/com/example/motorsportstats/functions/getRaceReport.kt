@@ -73,7 +73,7 @@ fun getRaceReport(
         loser = moves.minByOrNull { placesGained(it)!! }?.takeIf { placesGained(it)!! < 0 }?.let { it.move(names) },
         drivers = drivers,
         teams = teams,
-        photoPage = first.Driver.url,
+        winnerDriver = first.Driver,
         storyPage = weekend.url,
     )
 }

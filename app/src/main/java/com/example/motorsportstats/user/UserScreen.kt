@@ -1,5 +1,6 @@
 package com.example.motorsportstats.user
 
+import com.example.motorsportstats.components.commons.DriverPhoto
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.Image
@@ -44,13 +45,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.SubcomposeAsyncImage
 import com.example.motorsportstats.R
 import com.example.motorsportstats.components.commons.CircularLoader
 import com.example.motorsportstats.components.commons.RetryLoad
@@ -465,16 +464,11 @@ fun FavoriteDriverData(
                         modifier = Modifier.width(IntrinsicSize.Max).fillMaxHeight().padding(end = SPadding),
                         verticalArrangement = Arrangement.SpaceBetween
                     ){
-                        SubcomposeAsyncImage(
-                            model = imageUrl,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            loading = {
-                                CircularLoader()
-                            },
+                        DriverPhoto(
+                            driver = Driver(givenName = driver.driverName, familyName = driver.driverSurname),
+                            url = imageUrl,
                             modifier = Modifier
-                                .width(ImageSize)
-                                .height(ImageSize * 1.5f)
+                                .size(ImageSize, ImageSize * 1.5f)
                                 .clip(RoundedCornerShape(topStart = MRadius, bottomStart = MRadius)),
                         )
                         Row (

@@ -1,5 +1,8 @@
 package com.example.motorsportstats.home
 
+import com.example.motorsportstats.data.f1.Driver
+import androidx.compose.foundation.layout.size
+import com.example.motorsportstats.components.commons.DriverPhoto
 import androidx.compose.foundation.layout.Box
 import com.example.motorsportstats.raceWeekend.ScreenLink
 import com.example.motorsportstats.raceReport.previewReport
@@ -16,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -31,13 +33,11 @@ import androidx.compose.runtime.collectAsState
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 
 import androidx.hilt.navigation.compose.hiltViewModel
-import coil3.compose.SubcomposeAsyncImage
 import com.example.motorsportstats.R
 
 import com.example.motorsportstats.components.commons.CircularLoader
@@ -136,20 +136,12 @@ fun LastRaceReport(
                 .padding(MPadding),
             horizontalArrangement = Arrangement.spacedBy(SSpacing),
         ){
-            SubcomposeAsyncImage(
-                model = imageUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                loading = {
-                    CircularLoader()
-                },
+            DriverPhoto(
+                driver = race.Results.firstOrNull()?.Driver ?: Driver(),
+                url = imageUrl,
                 modifier = Modifier
-                    .width(ImageSize)
-                    .height(ImageSize * 1.5f)
-                    .clip(RoundedCornerShape(
-                        topStart = MRadius,
-                        bottomStart = MRadius,
-                        )),
+                    .size(ImageSize, ImageSize * 1.5f)
+                    .clip(RoundedCornerShape(topStart = MRadius, bottomStart = MRadius)),
             )
             VerticalDivider(
                 thickness = XSLineWidth,

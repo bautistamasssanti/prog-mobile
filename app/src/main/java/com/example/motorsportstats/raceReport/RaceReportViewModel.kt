@@ -38,7 +38,7 @@ class RaceReportViewModel @Inject constructor(private val api: ApiServiceImpl, p
                 Log.w("RaceReport", "No report", e)
             }
             _showRetry.value = _report.value == null
-            _report.value?.let { _photoUrl.value = api.getWikipediaThumbnailUrl(getUrlEnd(it.photoPage)).orEmpty() }
+            _report.value?.let { _photoUrl.value = api.getWikipediaThumbnailUrl(getUrlEnd(it.winnerDriver.url)).orEmpty() }
         }
     }
 }

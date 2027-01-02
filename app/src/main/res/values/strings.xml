@@ -394,5 +394,6 @@
     <string name="titles_decided">Titles decided here</string>
     <string name="races_title">Races</string>
     <string name="circuit_incomplete">Some data of the races did not arrive.</string>
+    <string name="logo_credit">Logo: Wikipedia</string>
     <string name="laps_credit">Laps since 1950: F1DB, CC BY 4.0</string>
 </resources>

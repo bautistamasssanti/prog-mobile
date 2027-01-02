@@ -1,12 +1,11 @@
 package com.example.motorsportstats.season
 
+import com.example.motorsportstats.components.commons.DriverPhoto
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -27,12 +26,9 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
-import coil3.compose.AsyncImage
 import com.example.motorsportstats.R
 import com.example.motorsportstats.components.standings.f1.mockedDrivers
 import com.example.motorsportstats.data.f1.Driver
@@ -48,9 +44,7 @@ import com.example.motorsportstats.ui.theme.SSpacing
 import com.example.motorsportstats.ui.theme.WinnerCardWidth
 import com.example.motorsportstats.ui.theme.XLPadding
 import com.example.motorsportstats.ui.theme.XSLineWidth
-import com.example.motorsportstats.ui.theme.charcoal
 import com.example.motorsportstats.ui.theme.red400
-import com.example.motorsportstats.ui.theme.seaShell
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -112,28 +106,7 @@ fun WinnerCard(
             horizontalArrangement = Arrangement.spacedBy(MLSpacing),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(DriverPhotoWidth, DriverPhotoHeight)
-                    .clip(RoundedCornerShape(LRadius))
-                    .background(seaShell)
-                    .clearAndSetSemantics {}, // the text next to it already names the driver
-                contentAlignment = Alignment.Center,
-            ) {
-                // Stays visible if there is no photo
-                Text(
-                    text = "${driver.givenName.take(1)}${driver.familyName.take(1)}",
-                    style = MaterialTheme.typography.displaySmall,
-                    color = charcoal,
-                )
-                AsyncImage(
-                    model = photoUrl.ifEmpty { null },
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    alignment = Alignment.TopCenter, // faces are at the top
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
+            DriverPhoto(driver, photoUrl, Modifier.size(DriverPhotoWidth, DriverPhotoHeight).clip(RoundedCornerShape(LRadius)))
             Column(verticalArrangement = Arrangement.spacedBy(SSpacing)) {
                 Text(
                     text = "${driver.givenName} ${driver.familyName}",
