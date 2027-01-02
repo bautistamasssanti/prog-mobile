@@ -1,5 +1,7 @@
 package com.example.motorsportstats.seasonAnalysis
 
+import kotlin.math.floor
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -55,6 +57,7 @@ internal fun markStep(most: Double): Double {
 /**
  * One value of each line in each round. What passes [most] is drawn on the edge.
  * The finger chooses a round, and touching it again leaves it.
+ * The scale goes from [least], and [edgeMark] writes the values that do not fit in it. The lines are cut before each round in [cuts].
  */
 @Composable
 internal fun SeasonChart(
@@ -65,6 +68,11 @@ internal fun SeasonChart(
     description: String,
     modifier: Modifier = Modifier,
     isZeroOnTop: Boolean = false,
+    least: Double = 0.0,
+    edgeMark: ((Double) -> String)? = null,
+    cuts: Set<Int> = emptySet(),
+    label: (Int) -> String = { "$it" },
+    roundsPerMark: Int = ROUNDS_PER_MARK,
     chosen: Int? = null,
     onChoose: (Int?) -> Unit = {},
 ) {
@@ -72,12 +80,13 @@ internal fun SeasonChart(
     val measurer = rememberTextMeasurer()
     val small = MaterialTheme.typography.labelSmall.copy(color = ink)
     val longestName = with(LocalDensity.current) { LONGEST_NAME.roundToPx() }
-    val step = markStep(most)
-    val top = maxOf(most, step)
-    val heights = List((top / step + 0.0001).toInt() + 1) { it * step }.associateWith { measurer.measure(mark(it), small) }
+    val step = markStep(most - least)
+    val bottom = floor(least / step) * step
+    val top = maxOf(most, bottom + step)
+    val heights = List(((top - bottom) / step + 0.0001).toInt() + 1) { bottom + it * step }.associateWith { measurer.measure(mark(it), small) }
     val last = rounds.lastIndex
-    val marks = rounds.filterIndexed { index, round -> index == 0 || index == last || round % ROUNDS_PER_MARK == 0 && index > 2 && last - index > 2 }
-        .associateWith { measurer.measure("$it", small) }
+    val marks = rounds.filterIndexed { index, round -> index == 0 || index == last || round % roundsPerMark == 0 && index > roundsPerMark / 2 && last - index > roundsPerMark / 2 }
+        .associateWith { measurer.measure(label(it), small) }
     val named = lines.filter { it.name != null && it.values.isNotEmpty() }
     val names = named.associateWith {
         measurer.measure(it.name!!, small.copy(fontWeight = FontWeight.Bold), TextOverflow.Ellipsis, maxLines = 1, constraints = Constraints(maxWidth = longestName))
@@ -122,7 +131,7 @@ internal fun SeasonChart(
         val low = size.height - textHeight - gap
         fun x(index: Int) = left + (right - left) * index / last.coerceAtLeast(1)
         fun y(value: Double): Float {
-            val part = (value.coerceAtMost(top) / top).toFloat()
+            val part = ((value.coerceIn(bottom, top) - bottom) / (top - bottom)).toFloat()
             return if (isZeroOnTop) high + (low - high) * part else low - (low - high) * part
         }
 
@@ -130,7 +139,11 @@ internal fun SeasonChart(
             drawLine(ink.copy(alpha = 0.15f), Offset(left, y(value)), Offset(right, y(value)))
             drawText(text, topLeft = Offset(left - gap - text.size.width, y(value) - text.size.height / 2))
         }
-        for ((round, text) in marks) drawText(text, topLeft = Offset(x(rounds.indexOf(round)) - text.size.width / 2, low + gap))
+        for ((round, text) in marks) drawText(text, topLeft = Offset((x(rounds.indexOf(round)) - text.size.width / 2).coerceAtMost(size.width - text.size.width), low + gap))
+        for (round in cuts) {
+            val between = x(rounds.indexOf(round)) - (right - left) / last.coerceAtLeast(1) / 2
+            drawLine(ink.copy(alpha = 0.5f), Offset(between, high), Offset(between, low), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(gap, gap)))
+        }
 
         val chosenX = rounds.indexOf(chosen).takeIf { it >= 0 }?.let { x(it) }
         if (chosenX != null) drawLine(ink, Offset(chosenX, high), Offset(chosenX, low), 1.dp.toPx())
@@ -141,10 +154,14 @@ internal fun SeasonChart(
             rounds.forEachIndexed { index, round ->
                 val value = line.values[round] ?: return@forEachIndexed
                 val point = Offset(x(index), y(value))
-                val isJoined = index > 0 && rounds[index - 1] in line.values
+                val isJoined = index > 0 && rounds[index - 1] in line.values && round !in cuts
                 if (isJoined) path.lineTo(point.x, point.y) else path.moveTo(point.x, point.y)
-                val isAlone = !isJoined && rounds.getOrNull(index + 1) !in line.values
+                val isAlone = !isJoined && rounds.getOrNull(index + 1).let { it !in line.values || it in cuts }
                 if (isAlone) drawCircle(line.color, width, point)
+                if (edgeMark != null && value > top) {
+                    val text = measurer.measure("${edgeMark(value)} ↑", small)
+                    drawText(text, topLeft = Offset((point.x - text.size.width / 2).coerceIn(left, size.width - text.size.width), 0f))
+                }
             }
             drawPath(path, line.color, style = Stroke(width, join = StrokeJoin.Round))
         }

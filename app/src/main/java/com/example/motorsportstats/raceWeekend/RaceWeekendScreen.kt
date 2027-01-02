@@ -362,9 +362,9 @@ fun RaceWeekendInfoCard(
                     .padding(horizontal = MPadding),
                 verticalArrangement = Arrangement.spacedBy(MSpacing)
             ) {
-                RaceCircuit(
-                    circuit = raceWeekend.Circuit,
-                    onNavigate = {}//pasar un navigate cuando este la pantalla circuit
+                ArrowRow(
+                    text = "${stringResource(R.string.circuit)}: ${raceWeekend.Circuit.circuitName}",
+                    onClick = { onNavigate("${MotorsportStatsScreen.Circuit.name}/${raceWeekend.Circuit.circuitId}/${raceWeekend.season}/${raceWeekend.round}") },
                 )
                 if(sessionWinnersList.isNotEmpty()){
                     HorizontalDivider(
@@ -448,32 +448,6 @@ fun CircuitMap(
             .padding(SPadding),
         contentScale = ContentScale.FillWidth,
     )
-}
-
-@Composable
-fun RaceCircuit(
-    circuit: Circuit,
-    onNavigate: (String) -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-//            .clickable {
-//                onNavigate(MotorsportStatsScreen.Circuit.name + "/${circuit.circuitId}")
-//            }
-            ,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            text = "${stringResource(R.string.circuit)}: ${circuit.circuitName}",
-            style = MaterialTheme.typography.titleMedium,
-        )
-//        Icon(
-//            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-//            contentDescription = null,
-//        )
-    }
 }
 
 @Composable
@@ -775,15 +749,6 @@ fun CircuitMapPreview() {
     CircuitMap(
         imageUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Monte_Carlo_Formula_1_track_map.svg/330px-Monte_Carlo_Formula_1_track_map.svg.png",
         circuitName = "Circuit de Monaco",
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun RaceCircuitPreview() {
-    RaceCircuit(
-        circuit = circuit,
-        onNavigate = {}
     )
 }
 

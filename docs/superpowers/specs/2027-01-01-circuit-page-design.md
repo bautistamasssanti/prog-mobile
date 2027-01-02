@@ -39,7 +39,7 @@ Los 41 circuitos que tuvieron un solo trazado no muestran puntos, ni se deslizan
 ## El gráfico de la pole
 - Un punto por carrera, unidos. Se arrastra el dedo y abajo se lee: año, piloto, equipo, tiempo y **cuánto cambió contra la carrera anterior** en ese trazado.
 - **En "All layouts"** muestra km/h. La línea se corta en cada cambio de trazado, marcado con una línea punteada, y no compara a través de ese corte.
-- **Valores fuera de escala:** los que superan en más de 10 % a la mediana del trazado se dibujan en el borde, con una flecha y su tiempo. La app no dice por qué: el clima no está para todos los años.
+- **Tiempos fuera de escala:** los que superan en más de 10 % a la mediana de las cinco carreras de alrededor se dibujan en el borde, con una flecha y su tiempo. No se compara con todo el trazado, porque en los que duraron mucho los primeros años son lentos y normales. En km/h no se corta nada. La app no dice por qué: el clima no está para todos los años.
 - **Con menos de tres carreras no se muestra.** Pasa en 49 de los 160 trazados.
 - **2005:** en las seis primeras carreras la pole era la suma de dos vueltas. Se usa la mejor de las dos, que F1DB guarda por separado.
 - El lector de pantalla lee el punto elegido, y se puede mover de a uno con acciones de accesibilidad, como en los gráficos de la temporada.
@@ -53,10 +53,10 @@ Los 41 circuitos que tuvieron un solo trazado no muestran puntos, ni se deslizan
 - **Qué trazado le toca a cada carrera** lo decide la regla que ya usa el gran premio, incluida la excepción de Sakhir 2020.
 
 ## Datos
-### Archivo nuevo, `app/src/main/assets/circuits.json`
+### Archivo nuevo, `app/src/main/assets/laps.json`
 Nuestra API tiene vueltas de carrera desde 2004 y de clasificación desde 1994. **[F1DB](https://github.com/f1db/f1db)** (licencia CC BY 4.0) las tiene desde 1950.
 
-Una fila por carrera: año, ronda, largo, pole, mejor vuelta de clasificación si fue de otro, vuelta rápida y si definió el título de pilotos. Cada trazado suma curvas y sentido de giro. Pesa unos 90 KB, y unos 18 KB comprimido.
+Una fila por carrera: año, ronda, largo, pole, mejor vuelta de clasificación si fue de otro, vuelta rápida y si definió el título de pilotos. Las curvas y el sentido de giro van en `tracks.json`, con cada trazado. Pesa unos 200 KB, y unos 25 KB comprimido.
 
 Comprobado: las 1.172 carreras, los 78 circuitos y los 160 trazados coinciden uno a uno con nuestro calendario y con `tracks.json`. De 88 vueltas rápidas comparadas con la API, las 88 son iguales. La única carrera sin vuelta rápida es Bélgica 2021, que se corrió detrás del auto de seguridad.
 

@@ -1,5 +1,11 @@
 package com.example.motorsportstats.apiManager
 
+import com.example.motorsportstats.functions.lapSeconds
+import com.example.motorsportstats.data.f1.circuit.LoadedCircuit
+import com.example.motorsportstats.data.f1.circuit.Lap
+import com.example.motorsportstats.data.f1.circuit.CircuitWin
+import com.example.motorsportstats.data.f1.circuit.CircuitRace
+import com.example.motorsportstats.data.f1.circuit.CircuitHistory
 import com.example.motorsportstats.functions.shortNames
 import com.example.motorsportstats.functions.getRaceReport
 import com.example.motorsportstats.functions.getChampionshipChange
@@ -275,6 +281,48 @@ class ApiServiceImpl @Inject constructor(private val api: ApiService) {
         val data = api.getDriverWins(driverId, LIMIT, offset).MRData
         data.total.toInt() to data.RaceTable.Races.map { LocalDate.parse(it.date) }
     }
+
+    /** The winners of a circuit, and the laps of the races that are not in [history] yet. */
+    suspend fun getCircuit(circuitId: String, history: CircuitHistory?): LoadedCircuit = coroutineScope {
+        var isComplete = true
+        suspend fun <T> part(request: suspend () -> List<T>): List<T> = orNull(onFailure = { isComplete = false }, request).orEmpty()
+        suspend fun results(which: String) = allPages { offset ->
+            val data = api.getCircuitResults(circuitId, which, LIMIT, offset).MRData
+            data.total.toInt() to data.RaceTable.Races.flatMap { race -> race.Results.map { race to it } }
+        }
+        val seconds = async { part { results("results/2") }.associate { (race, result) -> race.date to gapMillis(result) } }
+        val won = part { results("results/1") }
+        val newest = history?.races?.lastOrNull()?.run { season * 100 + round } ?: 0
+        val km = history?.races?.lastOrNull()?.km ?: 0.0
+        val newer = won.map { it.first }.distinctBy { it.date }.filter { it.season.toInt() * 100 + it.round.toInt() > newest }
+
+        val poles = async {
+            if (newer.isEmpty()) emptyMap() else part {
+                allPages { offset ->
+                    val data = api.getCircuitPoles(circuitId, LIMIT, offset).MRData
+                    data.total.toInt() to data.RaceTable.Races.flatMap { race -> race.QualifyingResults.map { race.date to it } }
+                }
+            }.associate { (date, result) -> date to lap(result.Driver, result.Constructor, listOf(result.Q1, result.Q2, result.Q3)) }
+        }
+        val fastest = if (newer.isEmpty()) emptyMap() else part { results("fastest/1/results") }
+            .associate { (race, result) -> race.date to lap(result.Driver, result.Constructor, listOf(result.FastestLap?.Time?.time)) }
+        LoadedCircuit(
+            circuit = newer.lastOrNull()?.Circuit,
+            newer = newer.map { CircuitRace(it.season.toInt(), it.round.toInt(), km, poles.await()[it.date], fastest = fastest[it.date]) },
+            wins = won.groupBy({ it.first.date }).values.map { same ->
+                val race = same.first().first
+                CircuitWin(race.season.toInt(), race.round.toInt(), same.map { it.second }, seconds.await()[race.date])
+            },
+            isComplete = isComplete, // after all the parts
+        )
+    }
+
+    /** Null if it was lapped. */
+    private fun gapMillis(second: Result): Long? =
+        second.Time?.time?.takeIf { it.startsWith("+") }?.let { lapSeconds(it.drop(1)) }?.let { Math.round(it * 1000) }
+
+    private fun lap(driver: Driver, team: Constructor, times: List<String?>): Lap? =
+        times.mapNotNull { it?.let(::lapSeconds) }.filter { it > 0 }.minOrNull()?.let { Lap(Math.round(it * 1000), driver.familyName, team.name) }
 
     // The API only sorts from oldest to newest, so the total is needed to ask for the last ones
     suspend fun getDriverLastRaces(driverId: String, amount: Int): List<Race> {

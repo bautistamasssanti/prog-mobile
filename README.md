@@ -65,7 +65,10 @@ C -->|Returns JSON| B
 ### Track Layouts
 Each race weekend shows the layout of its own season. The drawings come from [f1-circuits-svg](https://github.com/julesr0y/f1-circuits-svg) by julesr0y, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); their coordinates were rounded. They are stored in `app/src/main/assets/tracks.json`.
 
-When a layout changes or there is a new circuit, run `python tools/update_tracks.py`. It checks that every race has exactly one layout, and writes nothing if one does not.
+### Circuits
+The pole and the fastest lap of every race since 1950 come from [F1DB](https://github.com/f1db/f1db), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They are stored in `app/src/main/assets/laps.json`. The laps of newer races come from the API, so a new record appears without updating the file.
+
+When a layout changes or there is a new circuit, run `python tools/update_tracks.py`. It writes both files, checks that every race has exactly one layout, and writes nothing if one does not.
 
 ## Getting Started
 

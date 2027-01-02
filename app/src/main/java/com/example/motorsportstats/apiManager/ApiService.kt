@@ -117,6 +117,22 @@ interface ApiService {
         @Query("offset") offset: Int
     ): RaceResultsResponse
 
+    /** One result per race: [which] is "results/1" for the winners, "results/2" or "fastest/1/results". */
+    @GET("circuits/{circuitId}/{which}/")
+    suspend fun getCircuitResults(
+        @Path("circuitId") circuitId: String,
+        @Path("which", encoded = true) which: String,
+        @Query("limit") limit: Int,
+        @Query("offset") offset: Int
+    ): RaceResultsResponse
+
+    @GET("circuits/{circuitId}/qualifying/1/")
+    suspend fun getCircuitPoles(
+        @Path("circuitId") circuitId: String,
+        @Query("limit") limit: Int,
+        @Query("offset") offset: Int
+    ): QualifyingResultsResponse
+
     @GET("{year}/{round}/qualifying/")
     suspend fun getQualifyingResults(
         @Path("year") year: Int,

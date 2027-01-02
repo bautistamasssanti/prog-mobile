@@ -1,5 +1,6 @@
 package com.example.motorsportstats.navigation
 
+import com.example.motorsportstats.circuit.CircuitScreen
 import com.example.motorsportstats.raceReport.RaceReportScreen
 import android.os.Build
 import androidx.annotation.RequiresApi
@@ -126,6 +127,20 @@ fun NavHostComposable(innerPadding: PaddingValues, navController: NavHostControl
             val round = backStackEntry.arguments?.getInt("round")
             val lap = backStackEntry.arguments?.getInt("lap")?.takeIf { it > 0 }
             if (year != null && round != null) RaceMapScreen(season = year, round = round, lap = lap)
+        }
+
+        composable(
+            route = "${MotorsportStatsScreen.Circuit.name}/{circuitId}/{year}/{round}",
+            arguments = listOf(
+                navArgument("circuitId") { type = NavType.StringType },
+                navArgument("year") { type = NavType.IntType },
+                navArgument("round") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            val circuitId = backStackEntry.arguments?.getString("circuitId")
+            val year = backStackEntry.arguments?.getInt("year")
+            val round = backStackEntry.arguments?.getInt("round")
+            if (circuitId != null && year != null && round != null) CircuitScreen(circuitId, season = year, round = round, onNavigate = { navController.navigate(it) })
         }
 
         composable(

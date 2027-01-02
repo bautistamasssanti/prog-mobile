@@ -1,5 +1,6 @@
 package com.example.motorsportstats
 
+import com.example.motorsportstats.functions.getCircuitVersions
 import com.example.motorsportstats.data.f1.Constructor
 import com.example.motorsportstats.data.f1.Driver
 import com.example.motorsportstats.data.f1.circuit.CircuitRace
@@ -112,5 +113,15 @@ class CircuitStatsTest {
         val stats = stats(win(2000, "a", gap = 500), win(2001, "b", gap = 10, nationality = "British"), win(2002, "c"))
         assertEquals(2001 to 2, stats.closest!!.season to stats.homeWins)
         assertNull(stats(win(2000, "a")).closest)
+    }
+
+    @Test fun `each layout with its races, and all of them together first`() {
+        val monza = histories.getValue("monza")
+        val versions = getCircuitVersions(tracks.getValue("monza"), monza.races, listOf(win(1971, "a"), win(2025, "b"), win(2030, "c")), "Italy")
+        assertEquals(listOf(null, 2000, 1976, 1974, 1972, 1957, 1955, 1950), versions.map { it.layout?.years?.first()?.first() })
+        assertEquals(listOf(3, 2, 0, 0, 0, 1, 0, 0), versions.map { it.stats.wins.size }) // the newest one for an unknown season
+        assertEquals(listOf("Norris", "D. Hill", "Regazzoni", "Stewart", "Pescarolo", "P. Hill", "Farina"), versions.first().records.map { it.second.lap.driver })
+        assertEquals(8, versions.first().firstPoles.size) // it went back to an old layout twice
+        assertEquals(1, getCircuitVersions(tracks.getValue("madring"), histories.getValue("madring").races, emptyList(), "Spain").size)
     }
 }

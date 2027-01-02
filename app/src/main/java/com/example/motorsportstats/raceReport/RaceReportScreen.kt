@@ -1,5 +1,6 @@
 package com.example.motorsportstats.raceReport
 
+import com.example.motorsportstats.raceAnalysis.NumbersRow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -150,17 +151,7 @@ fun RaceReportContent(report: RaceReport, photoUrl: String, onNavigate: (String)
 
 @Composable
 private fun NumbersCard(numbers: List<Pair<ReportNumber, String>>) = AnalysisCard(stringResource(R.string.in_numbers)) {
-    Row(horizontalArrangement = Arrangement.spacedBy(MSpacing)) {
-        for ((number, value) in numbers) Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .weight(1f)
-                .semantics(mergeDescendants = true) {},
-        ) {
-            Text(text = value, style = MaterialTheme.typography.headlineMedium, maxLines = 1)
-            Text(text = stringResource(number.label), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-        }
-    }
+    NumbersRow(numbers.map { (number, value) -> value to stringResource(number.label) })
 }
 
 private val ReportNumber.label

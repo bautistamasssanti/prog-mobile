@@ -10,7 +10,7 @@ private const val NEIGHBOURS = 2
 private const val SLOW = 1.1
 
 data class LapRecord(val season: Int, val lap: Lap, val km: Double) {
-    val speed get() = km / (lap.millis / 3_600_000.0) // km/h
+    val speed get() = km / (lap.millis / 3_600_000.0) // km/h, and 0 if the length is not known
 }
 
 data class Winner(val name: String, val seasons: List<Int>)
@@ -53,20 +53,20 @@ fun getCircuitStats(races: List<CircuitRace>, wins: List<CircuitWin>, country: S
 }
 
 private fun getRecords(laps: List<LapRecord>) =
-    listOfNotNull(laps.minByOrNull { it.lap.millis }, laps.maxByOrNull { it.speed }).distinct()
+    listOfNotNull(laps.minByOrNull { it.lap.millis }, laps.filter { it.km > 0 }.maxByOrNull { it.speed }).distinct()
 
 private fun getGrids(wins: List<CircuitWin>): WinnerGrids? {
     if (wins.size < 2) return null
     // Of two who shared the car, it was the one who started further back who lent it
-    val grids = wins.associateWith { win -> win.winners.maxOf { it.grid.toInt() } }
-    val (furthestWin, furthest) = grids.maxBy { it.value }
+    val grids = wins.map { win -> win.winners.maxOf { it.grid.toInt() } }
+    val furthest = grids.max()
     return WinnerGrids(
         races = wins.size,
-        fromPole = grids.values.count { it == 1 },
-        fromFirstThree = grids.values.count { it in 1..3 },
+        fromPole = grids.count { it == 1 },
+        fromFirstThree = grids.count { it in 1..3 },
         furthest = furthest,
-        furthestWin = furthestWin,
-        places = (1..LAST_BAR).map { place -> grids.values.count { it == place || place == LAST_BAR && it > place } },
+        furthestWin = wins[grids.lastIndexOf(furthest)],
+        places = (1..LAST_BAR).map { place -> grids.count { it == place || place == LAST_BAR && it > place } },
     )
 }
 
@@ -89,6 +89,32 @@ private fun getStreak(wins: List<CircuitWin>): Streak? {
         longest = (listOfNotNull(longest) + current.values).sortedBy { it.wins }.last()
     }
     return longest?.takeIf { it.wins > 1 }
+}
+
+/** What is shown of one [layout], or of all of them if it is null. */
+class CircuitVersion(
+    val layout: TrackLayout?,
+    val stats: CircuitStats,
+    val records: List<Pair<TrackLayout, LapRecord>> = emptyList(), // the race record of each layout, newest first
+    val firstPoles: Set<Int> = emptySet(), // the places in the chart where another layout begins
+)
+
+/** All the layouts together, and then each one from the newest to the oldest. Only one if the circuit never changed. */
+fun getCircuitVersions(layouts: List<TrackLayout>, races: List<CircuitRace>, wins: List<CircuitWin>, country: String): List<CircuitVersion> {
+    fun layoutOf(season: Int, round: Int) = layouts.usedIn(season, round) ?: layouts.newest()
+    val all = getCircuitStats(races, wins, country)
+    if (layouts.size < 2) return listOf(CircuitVersion(layouts.firstOrNull(), all))
+    val each = layouts.sortedByDescending { it.years.last().last() }.map { layout ->
+        CircuitVersion(layout, getCircuitStats(races.filter { layoutOf(it.season, it.round) == layout }, wins.filter { layoutOf(it.season, it.round) == layout }, country))
+    }
+    val ofPoles = races.filter { it.pole != null }.map { layoutOf(it.season, it.round) }
+    val total = CircuitVersion(
+        layout = null,
+        stats = all,
+        records = each.mapNotNull { version -> version.stats.raceRecords.firstOrNull()?.let { version.layout!! to it } },
+        firstPoles = ofPoles.indices.filter { it > 0 && ofPoles[it] != ofPoles[it - 1] }.toSet(),
+    )
+    return listOf(total) + each
 }
 
 /** The ones that are much slower than the races around them, so the rest of the chart can be seen. */
