@@ -47,7 +47,7 @@ fun getRaceReport(
         gap?.takeIf { (it.toDoubleOrNull() ?: 1.0) < 1 }?.let { RaceFact.CloseFinish(winner, it) },
         drivers?.takeIf { it.isSwing }?.let { RaceFact.Swing(it.leader.name, it.second!!.name, it.lead, isCloser = it.lead < it.leadBefore!!) },
         teams?.takeIf { it.hasNewLeader && !it.isDecided }?.let { RaceFact.NewTeamLeader(it.leader.name) },
-        RaceFact.StartToFinish(winner).takeIf { map != null && map.firstLap == 1 && lapsLed >= map.laps - 1 },
+        RaceFact.StartToFinish(winner).takeIf { map != null && leaders[1] == first.Driver.familyName && lapsLed >= map.laps - 1 },
         RaceFact.OneTwo(first.Constructor.name).takeIf { first.Constructor.constructorId == second?.Constructor?.constructorId },
     )
     val moves = results.filter { it.positionText.toIntOrNull() != null && (placesGained(it) ?: 0) != 0 }

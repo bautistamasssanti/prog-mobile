@@ -186,8 +186,7 @@ private fun MomentsCard(moments: List<KeyMoment>, onOpen: (lap: Int) -> Unit) =
 @Composable
 private fun MomentRow(moment: KeyMoment, onClick: () -> Unit) {
     val lapText = stringResource(R.string.moment_lap, moment.lap)
-    fun isLong(until: Int) = until > moment.lap
-    @Composable fun laps(until: Int) = if (isLong(until)) stringResource(R.string.moment_laps, moment.lap, until) else lapText
+    @Composable fun laps(until: Int) = if (until > moment.lap) stringResource(R.string.moment_laps, moment.lap, until) else lapText
     val (title, detail) = when (moment) {
         is KeyMoment.NewLeader ->
             if (moment.passed != null) stringResource(R.string.moment_pass, moment.name, moment.passed) to stringResource(R.string.moment_for_the_lead)

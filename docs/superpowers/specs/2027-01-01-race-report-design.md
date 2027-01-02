@@ -32,7 +32,7 @@ Se usa la primera regla que se cumple. Las dos siguientes que se cumplan van al 
 | 7 | Gana por menos de un segundo | Russell wins by 0.196 s |
 | 8 | **Vuelco en el campeonato** | Si la diferencia baja: "{segundo} closes to {n} points of {líder}". Si crece: "{líder} moves {n} points clear of {segundo}" |
 | 9 | Cambia el líder del campeonato de equipos | McLaren take the lead of the teams' championship |
-| 10 | Lidera todas las vueltas, o todas menos una | Leclerc leads from start to finish |
+| 10 | Lidera todas las vueltas, o todas menos una que no sea la primera | Leclerc leads from start to finish |
 | 11 | Primero y segundo del mismo equipo | Red Bull finish first and second |
 | 12 | Ninguna | Antonelli wins in Lusail |
 
@@ -68,17 +68,17 @@ Así aparece pocas veces y vale para cualquier sistema de puntos.
 ## Datos y pedidos
 Una función pura, `getRaceReport(...)`, recibe lo descargado y devuelve el reporte. La usan Inicio y la pantalla nueva.
 
-Pedidos nuevos la primera vez, unos nueve:
+Pedidos nuevos la primera vez, unos catorce:
 - Dos tablas del campeonato de la fecha anterior.
 - Las victorias anteriores del ganador.
-- Seis de OpenF1, que comparten el mapa y el análisis.
+- Once de OpenF1, que comparten el mapa y el análisis.
 
 Después salen de la copia guardada, con las reglas que ya existen. Inicio muestra enseguida la foto y el campeonato; el titular aparece cuando está listo.
 
-**Si faltan datos,** el reporte sale igual con lo que haya, y se completa la próxima vez. Un pedido que falla nunca oculta el resto.
+**Si faltan datos,** el reporte sale igual con lo que haya, avisa que llegó incompleto y ofrece "Retry", que pide solo lo que faltó. Un pedido que falla nunca oculta el resto.
 
 ## Abrir el mapa en una vuelta
-La ruta del mapa suma una vuelta opcional. Abre en pausa, unos segundos antes del momento elegido.
+La ruta del mapa suma una vuelta opcional. Abre en pausa, al empezar esa vuelta: al darle play se ve lo que pasó.
 
 ## Valores de referencia
 Calculados aparte, con los datos reales:
