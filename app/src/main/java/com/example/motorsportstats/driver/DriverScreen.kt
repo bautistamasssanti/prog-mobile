@@ -1,5 +1,7 @@
 package com.example.motorsportstats.driver
 
+import androidx.compose.foundation.layout.size
+import com.example.motorsportstats.components.commons.DriverPhoto
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,14 +32,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 
 import androidx.hilt.navigation.compose.hiltViewModel
 
-import coil3.compose.SubcomposeAsyncImage
 
 import com.example.motorsportstats.R
 import com.example.motorsportstats.components.commons.CircularLoader
@@ -137,16 +137,11 @@ fun DriverCard(
                 horizontalAlignment = Alignment.End,
                 modifier = Modifier.width(IntrinsicSize.Max)
             ){
-                SubcomposeAsyncImage(
-                    model = imageUrl,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    loading = {
-                        CircularLoader()
-                    },
+                DriverPhoto(
+                    driver = driver,
+                    url = imageUrl,
                     modifier = Modifier
-                        .width(ImageSize)
-                        .height(ImageSize * 1.5f)
+                        .size(ImageSize, ImageSize * 1.5f)
                         .clip(RoundedCornerShape(topStart = MRadius)),
                 )
                 Row(

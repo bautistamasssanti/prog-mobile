@@ -1,5 +1,6 @@
 package com.example.motorsportstats.data.f1.race
 
+import com.example.motorsportstats.data.f1.Driver
 import com.example.motorsportstats.functions.ChampionshipChange
 import com.example.motorsportstats.functions.PlaceChange
 
@@ -48,7 +49,7 @@ data class RaceReport(
     val loser: PlaceChange?,
     val drivers: ChampionshipChange?,
     val teams: ChampionshipChange?,
-    val photoPage: String, // of the winner
+    val winnerDriver: Driver,
     val storyPage: String,
     val isComplete: Boolean = true, // false if any request failed
 )

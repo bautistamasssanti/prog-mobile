@@ -1,5 +1,7 @@
 package com.example.motorsportstats.raceReport
 
+import com.example.motorsportstats.data.f1.Driver
+import com.example.motorsportstats.components.commons.DriverPhoto
 import com.example.motorsportstats.raceAnalysis.NumbersRow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -38,7 +39,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import coil3.compose.AsyncImage
 import com.example.motorsportstats.R
 import com.example.motorsportstats.components.commons.CircularLoader
 import com.example.motorsportstats.components.commons.RetryButton
@@ -109,15 +109,7 @@ fun RaceReportContent(report: RaceReport, photoUrl: String, onNavigate: (String)
         ) {
             AnalysisCard(factText(report.headline)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(MLSpacing)) {
-                    if (photoUrl.isNotEmpty()) AsyncImage(
-                        model = photoUrl,
-                        contentDescription = null, // the headline already names the driver
-                        contentScale = ContentScale.Crop,
-                        alignment = Alignment.TopCenter, // faces are at the top
-                        modifier = Modifier
-                            .size(DriverPhotoWidth, DriverPhotoHeight)
-                            .clip(RoundedCornerShape(MRadius)),
-                    )
+                    DriverPhoto(report.winnerDriver, photoUrl, Modifier.size(DriverPhotoWidth, DriverPhotoHeight).clip(RoundedCornerShape(MRadius)))
                     Text(text = summaryText(report), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 }
             }
@@ -280,7 +272,7 @@ val previewReport = RaceReport(
     teams = ChampionshipChange(
         Ranked("m", "Mercedes", 1, 736.0), Ranked("f", "Ferrari", 2, 545.0), null, hasNewLeader = false, isDecided = false, isSwing = false, moves = emptyList(),
     ),
-    photoPage = "", storyPage = "https://en.wikipedia.org/wiki/2026_Abu_Dhabi_Grand_Prix",
+    winnerDriver = Driver(givenName = "Max", familyName = "Verstappen"), storyPage = "https://en.wikipedia.org/wiki/2026_Abu_Dhabi_Grand_Prix",
 )
 
 @Preview(widthDp = 411, heightDp = 1300)
