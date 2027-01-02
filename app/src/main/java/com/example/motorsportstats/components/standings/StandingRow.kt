@@ -1,5 +1,6 @@
 package com.example.motorsportstats.components.standings
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -73,13 +74,19 @@ fun StandingRow(position: String?, name: String, points: String, onClick: () -> 
 }
 
 @Composable
-fun PointsBadge(points: String, modifier: Modifier = Modifier, style: TextStyle = LocalTextStyle.current) = Text(
+fun PointsBadge(
+    points: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = LocalTextStyle.current,
+    color: Color = red400,
+    ink: Color = seaShell,
+) = Text(
     text = points,
-    color = seaShell,
+    color = ink,
     style = style,
     textAlign = TextAlign.Center,
     modifier = modifier
-        .background(red400, RoundedCornerShape(MRadius))
+        .background(color, RoundedCornerShape(MRadius))
         .padding(SPadding)
 )
 

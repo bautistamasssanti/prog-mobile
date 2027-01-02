@@ -1,5 +1,6 @@
 package com.example.motorsportstats.navigation
 
+import com.example.motorsportstats.raceReport.RaceReportScreen
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.PaddingValues
@@ -114,7 +115,21 @@ fun NavHostComposable(innerPadding: PaddingValues, navController: NavHostControl
         }
 
         composable(
-            route = "${MotorsportStatsScreen.RaceMap.name}/{year}/{round}",
+            route = "${MotorsportStatsScreen.RaceMap.name}/{year}/{round}?lap={lap}",
+            arguments = listOf(
+                navArgument("year") { type = NavType.IntType },
+                navArgument("round") { type = NavType.IntType },
+                navArgument("lap") { type = NavType.IntType; defaultValue = 0 } // 0 to play it from the start
+            )
+        ) { backStackEntry ->
+            val year = backStackEntry.arguments?.getInt("year")
+            val round = backStackEntry.arguments?.getInt("round")
+            val lap = backStackEntry.arguments?.getInt("lap")?.takeIf { it > 0 }
+            if (year != null && round != null) RaceMapScreen(season = year, round = round, lap = lap)
+        }
+
+        composable(
+            route = "${MotorsportStatsScreen.RaceReport.name}/{year}/{round}",
             arguments = listOf(
                 navArgument("year") { type = NavType.IntType },
                 navArgument("round") { type = NavType.IntType }
@@ -122,7 +137,7 @@ fun NavHostComposable(innerPadding: PaddingValues, navController: NavHostControl
         ) { backStackEntry ->
             val year = backStackEntry.arguments?.getInt("year")
             val round = backStackEntry.arguments?.getInt("round")
-            if (year != null && round != null) RaceMapScreen(season = year, round = round)
+            if (year != null && round != null) RaceReportScreen(season = year, round = round, onNavigate = { navController.navigate(it) })
         }
 
         composable(

@@ -1,5 +1,6 @@
 package com.example.motorsportstats.functions
 
+import com.example.motorsportstats.data.f1.season.sprintScale
 import com.example.motorsportstats.data.f1.race.Result
 import com.example.motorsportstats.data.f1.season.SeasonEntry
 import com.example.motorsportstats.data.f1.season.pointsSystemOf
@@ -18,7 +19,7 @@ fun TitleData.without(out: Out): TitleData {
         val share = getShare(cars, year)
         cars.without(out) { share * system.pointsOf(it, isLast = round == rounds.last()) }
     }
-    val scale = if (year == 2021) listOf(3, 2, 1) else (8 downTo 1).toList()
+    val scale = sprintScale(year)
     val shortRaces = sprints.mapValues { (_, cars) ->
         cars.without(out) { car -> car.place?.let { scale.getOrNull(it - 1) }?.toDouble() ?: 0.0 }
     }

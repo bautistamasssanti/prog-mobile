@@ -30,6 +30,12 @@ class Playback(private val firstLap: Int, private val laps: Int) {
         if (lap == finish) isPlaying = false
     }
 
+    /** Waits at the beginning of that lap, so what happened in it can be played. */
+    fun openAt(target: Int) {
+        jumpTo(target)
+        isPlaying = false
+    }
+
     fun jumpTo(target: Int) {
         lap = target.coerceIn(firstLap, laps).toDouble()
         jump = lap

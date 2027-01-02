@@ -157,6 +157,7 @@ fun RaceWeekendScreen(
                         imageUrl = imageUrl,
                         track = track,
                         onNavigate = onNavigate,
+                        onOpenReport = { onNavigate("${MotorsportStatsScreen.RaceReport.name}/$season/$round") }.takeIf { raceResults.isNotEmpty() },
                         totalRounds = totalRounds
                     )
                 }
@@ -297,7 +298,8 @@ fun RaceWeekendInfoCard(
     handleFavoriteToggle: () -> Unit,
     imageUrl: String = "",
     track: Track? = null,
-    onNavigate: (String) -> Unit
+    onNavigate: (String) -> Unit,
+    onOpenReport: (() -> Unit)? = null, // once it was raced
 ) {
     val sessionWinnersList = sessionWinners(raceWinner, sprintWinner, constructorWinner, poleMan)
     Card (
@@ -389,6 +391,10 @@ fun RaceWeekendInfoCard(
                 thickness = XSLineWidth,
                 color = red400
             )
+            if (onOpenReport != null) {
+                Box(modifier = Modifier.padding(horizontal = MPadding)) { ScreenLink(R.string.race_report, onOpenReport) }
+                HorizontalDivider(thickness = XSLineWidth, color = red400)
+            }
             RoundNavigation(
                 currentRound = raceWeekend.round.toInt(),
                 season = raceWeekend.season.toInt(),

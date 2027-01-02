@@ -113,6 +113,9 @@ class RaceStoryTest {
         assertEquals(emptyMap<Any, Any>(), flags(message(2, null, "SAFETY CAR DEPLOYED")))
     }
 
+    @Test fun `in 2026 the virtual safety car has a short name`() =
+        assertEquals(mapOf(RaceFlag.VIRTUAL_SAFETY_CAR to listOf(2..3)), flags(message(2, 2, "VSC DEPLOYED"), message(3, 3, "VSC ENDING")))
+
     @Test fun `a red flag ends the safety car and lasts until the restart`() {
         val restart = message(8, 6, "SESSION STARTED", "SessionStatus")
         assertEquals(

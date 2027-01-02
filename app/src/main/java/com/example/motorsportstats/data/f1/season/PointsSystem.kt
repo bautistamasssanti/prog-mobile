@@ -74,6 +74,9 @@ fun pointsSystemOf(year: Int, isTeams: Boolean): PointsSystem {
     )
 }
 
+/** Only from 2021, when they began. */
+fun sprintScale(year: Int): List<Int> = if (year == 2021) listOf(3, 2, 1) else (8 downTo 1).toList()
+
 /** Every system until [lastYear], the newest first. With [everyRace] the ones that only dropped other results become the same. */
 fun pointsSystems(isTeams: Boolean, everyRace: Boolean, lastYear: Int): List<SystemYears> =
     ((if (isTeams) FIRST_TEAMS_SEASON else FIRST_SEASON)..lastYear)
