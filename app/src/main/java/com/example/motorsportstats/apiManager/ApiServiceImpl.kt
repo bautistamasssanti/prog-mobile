@@ -109,9 +109,13 @@ class ApiServiceImpl @Inject constructor(private val api: ApiService) {
         return response.MRData.RaceTable.Races.first().also { it.Results.forEach(::remember) }
     }
 
+    /** The API lists the new season before its calendar, and until then there is nothing to show. */
     suspend fun getSeasons(): List<Season> = allPages { offset ->
         val data = api.getSeasons(LIMIT, offset).MRData
         data.total.toInt() to data.SeasonTable.Seasons
+    }.dropLastWhile {
+        val year = it.season.toInt()
+        year >= LocalDate.now(ZoneOffset.UTC).year && orNull { getSeasonRaceWeekends(year) }?.isEmpty() == true
     }
 
     suspend fun getSeasonRaceWeekends(year: Int): List<RaceWeekend> =

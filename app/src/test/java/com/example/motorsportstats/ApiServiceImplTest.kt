@@ -62,6 +62,31 @@ class ApiServiceImplTest {
         assertEquals(1, server.requestCount)
     }
 
+    private fun enqueueSeasonsUntil(year: Int) =
+        enqueue("""{"MRData":{"total":"2","SeasonTable":{"Seasons":[{"season":"${year - 1}"},{"season":"$year"}]}}}""")
+
+    @Test fun `a season without a calendar yet is not in the list`() = runBlocking {
+        val year = LocalDate.now(ZoneOffset.UTC).year
+        enqueueSeasonsUntil(year)
+        enqueue("""{"MRData":{"total":"0","RaceTable":{"season":"$year","Races":[]}}}""")
+        assertEquals(listOf("${year - 1}"), api.getSeasons().map { it.season })
+        assertEquals(2, server.requestCount) // the past ones are not asked
+    }
+
+    @Test fun `the new season is in the list as soon as it has a calendar`() = runBlocking {
+        val year = LocalDate.now(ZoneOffset.UTC).year
+        enqueueSeasonsUntil(year)
+        enqueue("""{"MRData":{"total":"1","RaceTable":{"season":"$year","Races":[{"season":"$year","round":"1"}]}}}""")
+        assertEquals(listOf("${year - 1}", "$year"), api.getSeasons().map { it.season })
+    }
+
+    @Test fun `the list of seasons does not fail with the calendar`() = runBlocking {
+        val year = LocalDate.now(ZoneOffset.UTC).year
+        enqueueSeasonsUntil(year)
+        server.enqueue(MockResponse().setResponseCode(400))
+        assertEquals(listOf("${year - 1}", "$year"), api.getSeasons().map { it.season })
+    }
+
     @Test fun `constructors before 1958 do not use the network`() = runBlocking {
         assertEquals(emptyList<Any>(), api.getConstructorStandings(1955))
         assertEquals(emptyList<Any>(), api.getRoundConstructorStandings(1955, 1))
