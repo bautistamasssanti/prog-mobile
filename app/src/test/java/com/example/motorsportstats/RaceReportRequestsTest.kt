@@ -1,5 +1,6 @@
 package com.example.motorsportstats
 
+import com.example.motorsportstats.data.f1.circuit.TitleRounds
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertFalse
 import com.example.motorsportstats.apiManager.ApiServiceImpl
@@ -75,6 +76,12 @@ class RaceReportRequestsTest {
         assertEquals(8, server.requestCount)
         assertEquals(report, api.getRaceReport(2024, 2))
         assertEquals(8, server.requestCount)
+    }
+
+    @Test fun `it can know where each title was decided`() = runBlocking {
+        val report = api.getRaceReport(2024, 2, TitleRounds(drivers = 2, teams = 3))!!
+        assertEquals(RaceFact.Champion("Ann"), report.headline)
+        assertEquals(true to false, report.drivers!!.isDecided to report.teams!!.isDecided)
     }
 
     @Test fun `a failure of one championship leaves the rest`() = runBlocking {

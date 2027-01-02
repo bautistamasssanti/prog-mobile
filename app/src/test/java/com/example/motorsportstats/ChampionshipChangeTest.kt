@@ -13,7 +13,8 @@ class ChampionshipChangeTest {
 
     private fun change(
         before: List<Ranked>, after: List<Ranked>, year: Int = 2024, isTeams: Boolean = false, races: Int = 10, sprints: Int = 0, hadSprint: Boolean = false,
-    ) = getChampionshipChange(before, after, year, isTeams, races, sprints, hadSprint)!!
+        toTitle: Int? = null,
+    ) = getChampionshipChange(before, after, year, isTeams, races, sprints, hadSprint, toTitle)!!
 
     private val ChampionshipChange.flags get() = Triple(isDecided, hasNewLeader, isSwing)
 
@@ -48,9 +49,12 @@ class ChampionshipChangeTest {
         assertEquals(listOf(true, false), listOf(isDecided(0), isDecided(1))) // 26 or 34 left
     }
 
-    @Test fun `with dropped results only the last race decides`() {
-        val (before, after) = table("Senna" to 79, "Prost" to 40) to table("Senna" to 88, "Prost" to 40)
-        assertEquals(listOf(false, true), listOf(change(before, after, 1988, races = 1).isDecided, change(before, after, 1988, races = 0).isDecided))
+    @Test fun `if the race that decided it is known, the points do not matter`() {
+        // Japan, 1988: one race left and 3 points ahead, but Prost had to drop more results
+        val (before, after) = table("Prost" to 84, "Senna" to 79) to table("Senna" to 87, "Prost" to 84)
+        fun decided(toTitle: Int?) = change(before, after, 1988, races = 1, toTitle = toTitle).isDecided
+        assertEquals(listOf(false, true, false, false), listOf(decided(1), decided(0), decided(-1), decided(null)))
+        assertEquals(false, change(table("a" to 100, "b" to 50), table("a" to 100, "b" to 59), 1988, races = 0, toTitle = -1).isSwing)
     }
 
     @Test fun `the first race has nothing before`() {

@@ -49,8 +49,9 @@ El límite sale de medir temporadas completas:
 Así aparece pocas veces y vale para cualquier sistema de puntos.
 
 ### Cuándo se define un campeonato
-- La ventaja es mayor que los puntos que quedan, contando los sprints y, de 2019 a 2024, la vuelta rápida.
-- **Hasta 1990 se descartaban resultados** y esa cuenta no alcanza. En esos años solo se dice en la última carrera.
+- **Lo dice F1DB,** que marca en qué carrera se definió cada título, de pilotos y de equipos. Viene en `laps.json`.
+- **En la temporada en curso, que todavía no está en el archivo,** se calcula: la ventaja es mayor que los puntos que quedan, contando los sprints y, de 2019 a 2024, la vuelta rápida.
+- **Hasta 1990 se descartaban resultados** y esa cuenta no alcanzaría, pero todas esas temporadas están en el archivo. En 25 de 41 el título de pilotos se definió antes de la última carrera.
 
 ## "In the championship"
 - Una línea con los dos primeros y cómo cambió la diferencia.

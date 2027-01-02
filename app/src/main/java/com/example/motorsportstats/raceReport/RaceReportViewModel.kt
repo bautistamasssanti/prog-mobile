@@ -1,5 +1,6 @@
 package com.example.motorsportstats.raceReport
 
+import com.example.motorsportstats.storage.Tracks
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -14,7 +15,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class RaceReportViewModel @Inject constructor(private val api: ApiServiceImpl) : ViewModel() {
+class RaceReportViewModel @Inject constructor(private val api: ApiServiceImpl, private val tracks: Tracks) : ViewModel() {
 
     private val _report = MutableStateFlow<RaceReport?>(null)
     val report = _report.asStateFlow()
@@ -30,7 +31,7 @@ class RaceReportViewModel @Inject constructor(private val api: ApiServiceImpl) :
         _showRetry.value = false
         viewModelScope.launch {
             try {
-                _report.value = api.getRaceReport(season, round)
+                _report.value = api.getRaceReport(season, round, tracks.titleRoundsOf(season))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

@@ -1,5 +1,6 @@
 package com.example.motorsportstats.apiManager
 
+import com.example.motorsportstats.data.f1.circuit.TitleRounds
 import com.example.motorsportstats.functions.lapSeconds
 import com.example.motorsportstats.data.f1.circuit.LoadedCircuit
 import com.example.motorsportstats.data.f1.circuit.Lap
@@ -241,7 +242,7 @@ class ApiServiceImpl @Inject constructor(private val api: ApiService) {
     }
 
     /** Null without results. If any of the other requests fails, the report only tells less. */
-    suspend fun getRaceReport(season: Int, round: Int): RaceReport? = coroutineScope {
+    suspend fun getRaceReport(season: Int, round: Int, titles: TitleRounds = TitleRounds()): RaceReport? = coroutineScope {
         val calendar = getSeasonRaceWeekends(season)
         val weekend = calendar.first { it.round == "$round" }
         val results = getRaceResults(season, round).ifEmpty { return@coroutineScope null }
@@ -252,7 +253,10 @@ class ApiServiceImpl @Inject constructor(private val api: ApiService) {
         suspend fun <T> part(request: suspend () -> T): T? = orNull(onFailure = { isComplete = false }, request)
         suspend fun getChange(isTeams: Boolean, table: suspend (round: Int) -> List<Ranked>): ChampionshipChange? = part {
             val before = if (round > 1) table(round - 1) else emptyList()
-            getChampionshipChange(before, table(round), season, isTeams, left.size, left.count { it.Sprint != null }, hadSprint = weekend.Sprint != null)
+            getChampionshipChange(
+                before, table(round), season, isTeams, left.size, left.count { it.Sprint != null }, hadSprint = weekend.Sprint != null,
+                toTitle = (if (isTeams) titles.teams else titles.drivers)?.minus(round),
+            )
         }
         val drivers = async {
             getChange(isTeams = false) { getRoundDriverStandings(season, it).ranked() }

@@ -1,5 +1,6 @@
 package com.example.motorsportstats.storage
 
+import com.example.motorsportstats.data.f1.circuit.TitleRounds
 import android.content.Context
 import androidx.compose.ui.graphics.vector.PathParser
 import com.example.motorsportstats.apiManager.ApiService
@@ -49,9 +50,9 @@ class Tracks(
     private suspend fun circuits(): Circuits = mutex.withLock {
         current ?: withContext(Dispatchers.IO) {
             val own = Circuits(bundled)
-            // A new version of the app can come with newer files than the saved ones
+            // A new version of the app can come with newer files than the saved ones, or with more data of the same races
             val saved = runCatching { Circuits { File(folder, it).readText() } }.getOrNull()
-            if (saved != null && saved.races >= own.races) saved else own
+            if (saved != null && saved.races > own.races) saved else own
         }.also { current = it }
     }
 
@@ -59,6 +60,11 @@ class Tracks(
 
     /** Null if the circuit is newer than the file. */
     suspend fun historyOf(circuitId: String): CircuitHistory? = circuits().histories[circuitId]
+
+    suspend fun titleRoundsOf(season: Int): TitleRounds {
+        val races = circuits().histories.values.flatMap { it.races }.filter { it.season == season }
+        return TitleRounds(races.find { it.isDecider }?.round, races.find { it.isTeamDecider }?.round)
+    }
 
     /** Saves the newest files. If they are broken it throws, and the ones of before stay. */
     suspend fun update() {
