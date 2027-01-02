@@ -1,5 +1,6 @@
 package com.example.motorsportstats
 
+import com.example.motorsportstats.functions.getTeamLogo
 import com.example.motorsportstats.apiManager.ApiServiceImpl
 import com.example.motorsportstats.apiManager.createApiService
 import com.example.motorsportstats.apiManager.createHttpClient
@@ -121,6 +122,14 @@ class ApiServiceImplTest {
         enqueue("""{"thumbnail":{"source":"photo.jpg","width":1,"height":1}}""")
         assertEquals("photo.jpg", api.getWikipediaThumbnailUrl("Sergio_P%C3%A9rez"))
         assertEquals("/api/rest_v1/page/summary/Sergio_P%C3%A9rez", server.takeRequest().path)
+    }
+
+    @Test fun `only a team without a logo of its own asks wikipedia`() = runBlocking {
+        assertEquals(getTeamLogo("Team_Lotus"), api.getTeamLogoUrl("http://en.wikipedia.org/wiki/Team_Lotus"))
+        assertEquals("", api.getTeamLogoUrl("http://en.wikipedia.org/wiki/Porsche_in_motorsport"))
+        assertEquals(0, server.requestCount)
+        enqueue("""{"thumbnail":{"source":"ferrari.png","width":1,"height":1}}""")
+        assertEquals("ferrari.png", api.getTeamLogoUrl("http://en.wikipedia.org/wiki/Scuderia_Ferrari"))
     }
 
     @Test fun `a missing photo is null and an api error is an exception`() {

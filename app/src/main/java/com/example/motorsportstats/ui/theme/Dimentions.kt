@@ -45,5 +45,6 @@ val RaceCardWidth = 260.dp
 val WinnerCardWidth = 320.dp
 val DriverPhotoWidth = 120.dp
 val DriverPhotoHeight = 160.dp
+val TeamLogoHeight = 180.dp
 val FavoriteIcon = 32.dp
 

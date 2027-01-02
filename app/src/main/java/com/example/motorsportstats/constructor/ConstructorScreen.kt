@@ -1,5 +1,12 @@
 package com.example.motorsportstats.constructor
 
+import com.example.motorsportstats.ui.theme.XSButtonHeight
+import com.example.motorsportstats.ui.theme.TeamLogoHeight
+import com.example.motorsportstats.raceWeekend.ArrowRow
+import com.example.motorsportstats.functions.getFilePage
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -129,7 +136,8 @@ fun ConstructorCard(
             verticalArrangement = Arrangement.spacedBy(SSpacing),
         ){
             var isMissing by remember(imageUrl) { mutableStateOf(false) }
-            if(imageUrl.isNotEmpty() && !isMissing) {
+            val hasLogo = imageUrl.isNotEmpty() && !isMissing
+            if (hasLogo) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth(),
@@ -138,7 +146,7 @@ fun ConstructorCard(
                     SubcomposeAsyncImage(
                         model = imageUrl,
                         contentDescription = null,
-                        contentScale = ContentScale.FillWidth,
+                        contentScale = ContentScale.Fit,
                         loading = {
                             CircularLoader()
                         },
@@ -146,6 +154,7 @@ fun ConstructorCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = MPadding)
+                            .height(TeamLogoHeight)
                             .clip(RoundedCornerShape(LRadius))
                             // Most of the logos have black letters, so the panel is light in dark mode too
                             .background(seaShell)
@@ -166,6 +175,15 @@ fun ConstructorCard(
                     text = "${constructor.nationality} ${stringResource(R.string.f1_constructor)}",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.secondary
+                )
+            }
+            if (hasLogo) {
+                val browser = LocalUriHandler.current
+                ArrowRow(
+                    text = stringResource(R.string.logo_credit),
+                    onClick = { browser.openUri(getFilePage(imageUrl)) },
+                    modifier = Modifier.heightIn(min = XSButtonHeight),
+                    style = MaterialTheme.typography.bodySmall,
                 )
             }
             //comented till favorite constructors component is made

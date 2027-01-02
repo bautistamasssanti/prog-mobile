@@ -9,7 +9,6 @@ import androidx.lifecycle.viewModelScope
 import com.example.motorsportstats.apiManager.ApiServiceImpl
 import com.example.motorsportstats.data.entity.FavoriteConstructor
 import com.example.motorsportstats.data.f1.Constructor
-import com.example.motorsportstats.functions.getUrlEnd
 import com.example.motorsportstats.storage.MotorsportStatsDatabase
 
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -58,7 +57,7 @@ class ConstructorViewModel @Inject constructor(
             } finally {
                 _loading.value = false
             }
-            apiServiceImpl.getWikipediaThumbnailUrl(getUrlEnd(_constructor.value.url))?.let { _constructorImageUrl.value = it }
+            apiServiceImpl.getTeamLogoUrl(_constructor.value.url)?.let { _constructorImageUrl.value = it }
         }
     }
 

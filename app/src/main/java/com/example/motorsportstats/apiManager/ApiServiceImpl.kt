@@ -1,5 +1,7 @@
 package com.example.motorsportstats.apiManager
 
+import com.example.motorsportstats.functions.getTeamLogo
+import com.example.motorsportstats.functions.getUrlEnd
 import com.example.motorsportstats.data.f1.circuit.TitleRounds
 import com.example.motorsportstats.functions.lapSeconds
 import com.example.motorsportstats.data.f1.circuit.LoadedCircuit
@@ -349,6 +351,9 @@ class ApiServiceImpl @Inject constructor(private val api: ApiService) {
     /** A missing photo never blocks a screen, so failures are null. */
     suspend fun getWikipediaThumbnailUrl(title: String): String? =
         orNull { if (title.isEmpty()) null else api.getWikipediaSummary(title).thumbnail?.source }
+
+    /** [url] is the Wikipedia page of the team. */
+    suspend fun getTeamLogoUrl(url: String): String? = getUrlEnd(url).let { getTeamLogo(it) ?: getWikipediaThumbnailUrl(it) }
 
     private fun staleHeader(raceDate: LocalDate) =
         "max-stale=${maxStaleDays(raceDate, LocalDate.now(ZoneOffset.UTC)) * 24 * 60 * 60}"

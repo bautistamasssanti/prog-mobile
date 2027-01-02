@@ -67,13 +67,13 @@ Adams, Butterworth, Deidt, Derrington, Elder, ENB, ERA, EuroBrun, Ewing, JBW, Ka
 - **No es algo nuevo:** de los logos que la app ya muestra, 54 están en la misma situación, entre ellos Ferrari, McLaren y Red Bull.
 - **Van incluidos, y marcados en la tabla,** para poder sacarlos juntos. Antes de publicar la app en una tienda hay que revisar los 61.
 - Los logos siguen siendo marcas registradas de cada equipo, aunque el archivo sea libre.
-- Los CC BY-SA piden nombrar al autor. La página del equipo suma al pie "Logo: Wikimedia Commons", con enlace a la ficha del archivo.
+- Los CC BY-SA piden nombrar al autor. La página del equipo suma al pie "Logo: Wikipedia", con enlace a la ficha del archivo, en todos los logos y no solo en los de la tabla.
 
 ### Detalles
-- Se baja el archivo con `Special:FilePath` a 500 px de ancho, que convierte los SVG en imagen. Los 27 enlaces responden.
+- Se baja el archivo con `Special:FilePath` de Wikipedia a 500 px de ancho, que convierte los SVG en imagen. Sirve también los archivos de Commons, así que hay una sola dirección.
 - Con un logo de la tabla no se hace el pedido a Wikipedia: uno menos.
-- El panel claro de atrás se mantiene. Cambia el tamaño: el logo entra completo en un alto máximo, así uno cuadrado como el de Lotus no ocupa media pantalla.
-- Si el archivo desaparece de Commons, no se muestra nada, como hoy.
+- El panel claro de atrás se mantiene. Pasa a tener un alto fijo y el logo entra completo: uno cuadrado como el de Lotus no ocupa media pantalla, y todos los equipos se ven iguales.
+- Si el archivo desaparece, no se muestra nada, como hoy.
 
 ## Pilotos
 Un componente único, `DriverPhoto`, sacado de la tarjeta de ganadores, que ya lo resuelve: un panel claro con las iniciales, y la foto encima cuando llega. Si no hay foto, quedan las iniciales.
