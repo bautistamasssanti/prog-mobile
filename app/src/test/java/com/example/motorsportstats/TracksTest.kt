@@ -1,5 +1,6 @@
 package com.example.motorsportstats
 
+import com.example.motorsportstats.data.f1.circuit.TitleRounds
 import com.example.motorsportstats.apiManager.createApiService
 import com.example.motorsportstats.apiManager.createHttpClient
 import com.example.motorsportstats.storage.Tracks
@@ -88,5 +89,14 @@ class TracksTest {
         folder.mkdirs()
         File(folder, "laps.json").writeText("{")
         assertEquals(listOf(2026), open().seasons())
+    }
+
+    @Test fun `every season has one race for each title`() = runBlocking {
+        val tracks = Tracks(folder, createApiService(createHttpClient(temporary.root), "https://localhost/"), {}, { File("src/main/assets/$it").readText() })
+        val rounds = (1950..2026).associateWith { tracks.titleRoundsOf(it) }
+        assertTrue(rounds.values.all { it.drivers != null })
+        assertEquals((1958..2026).toList(), rounds.filterValues { it.teams != null }.keys.toList()) // the teams began in 1958
+        assertEquals(listOf(TitleRounds(15, 11), TitleRounds(22, 24), TitleRounds(19, 20)), listOf(1988, 2024, 2026).map(rounds::getValue))
+        assertEquals(TitleRounds(), tracks.titleRoundsOf(2050))
     }
 }

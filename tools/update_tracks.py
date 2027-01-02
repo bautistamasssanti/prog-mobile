@@ -134,6 +134,8 @@ def get_laps():
             result[race]["fastest"] = describe(fastest[race])
         if row["driversChampionshipDecider"] == "true":
             result[race]["isDecider"] = True
+        if row["constructorsChampionshipDecider"] == "true":
+            result[race]["isTeamDecider"] = True
     return races, result
 
 
