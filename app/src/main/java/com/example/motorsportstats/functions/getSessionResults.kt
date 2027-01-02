@@ -38,6 +38,8 @@ fun fillMissingTimes(results: List<QualifyingResult>, fallback: List<QualifyingR
 
 private fun lapTime(seconds: JsonElement?): String? {
     if (seconds == null || seconds.isJsonNull) return null
-    val millis = Math.round(seconds.asDouble * 1000)
-    return "%d:%02d.%03d".format(Locale.US, millis / 60_000, millis / 1000 % 60, millis % 1000)
+    return lapTimeText(Math.round(seconds.asDouble * 1000))
 }
+
+/** 1:04.314 */
+fun lapTimeText(millis: Long): String = "%d:%02d.%03d".format(Locale.US, millis / 60_000, millis / 1000 % 60, millis % 1000)

@@ -1,5 +1,13 @@
 package com.example.motorsportstats
 
+import okhttp3.ResponseBody.Companion.toResponseBody
+import okhttp3.Response
+import okhttp3.Protocol
+import okhttp3.OkHttpClient
+import java.io.File
+import androidx.compose.ui.graphics.vector.PathParser
+import com.example.motorsportstats.apiManager.createHttpClient
+import com.example.motorsportstats.apiManager.createApiService
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
@@ -40,7 +48,23 @@ class TrackDrawingTest {
     }
 
     @Test fun the_app_has_the_file() = runBlocking {
-        val tracks = Tracks(InstrumentationRegistry.getInstrumentation().targetContext)
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val tracks = Tracks(context, createApiService(createHttpClient(context.cacheDir), "https://localhost/"))
         assertEquals(listOf(4, 0), listOf("hockenheimring", "nowhere").map { tracks.layoutsOf(it).size })
+    }
+
+    /** If one of them did not, the weekly update would never work. */
+    @Test fun the_files_pass_their_own_checks() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        fun asset(name: String) = context.assets.open(name).reader().use { it.readText() }
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("")
+                .body(asset(chain.request().url.pathSegments.last()).toResponseBody()).build()
+        }.build()
+        val folder = File(context.cacheDir, "circuits_test").apply { deleteRecursively() }
+        Tracks(folder, createApiService(client, "https://localhost/"), { PathParser().parsePathString(it) }, ::asset).update()
+        assertEquals(setOf("tracks.json", "laps.json"), folder.list()!!.toSet())
+        folder.deleteRecursively()
+        Unit
     }
 }

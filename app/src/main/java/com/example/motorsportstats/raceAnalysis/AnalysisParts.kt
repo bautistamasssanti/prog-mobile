@@ -1,5 +1,6 @@
 package com.example.motorsportstats.raceAnalysis
 
+import androidx.compose.ui.text.style.TextAlign
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -126,6 +127,20 @@ internal fun AnalysisCard(title: String, help: String? = null, content: @Composa
             if (help != null) Text(text = help, style = MaterialTheme.typography.bodySmall)
             content()
         }
+    }
+}
+
+/** Each big number with what it is under it. */
+@Composable
+internal fun NumbersRow(numbers: List<Pair<String, String>>) = Row(horizontalArrangement = Arrangement.spacedBy(MSpacing)) {
+    for ((value, text) in numbers) Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .weight(1f)
+            .semantics(mergeDescendants = true) {},
+    ) {
+        Text(text = value, style = MaterialTheme.typography.headlineMedium, maxLines = 1)
+        Text(text = text, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
     }
 }
 
